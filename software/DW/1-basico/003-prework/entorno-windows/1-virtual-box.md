@@ -1,86 +1,123 @@
-# Virtual Box
+# VirtualBox
 
 ## Instalación
 
-[Tutorial](https://www.youtube.com/watch?v=YFlowDwE-1E)      
-[Página Virtualbox](https://www.virtualbox.org/)
-- Download VirtualBox 7.0
-- VirtualBox 7.0.0 platform packages 
-	- **Windows hosts** 
+- [Página oficial de VirtualBox](https://www.virtualbox.org/)
+- [Descargas](https://www.virtualbox.org/wiki/Downloads)
+- [Manual oficial](https://www.virtualbox.org/manual/)
 
-- Doble clic sobre el ejecutable 
-- Next x2
-- Yes x2
-- Install 
-- Finish 
+Pasos:
 
+1. Entrar a **Downloads** y descargar la **última versión estable 7.2.x**
+2. Elegir **Windows hosts**
+3. (Opcional) Descargar también el **Extension Pack** de la misma versión
+4. Doble clic sobre el ejecutable
+5. Next x2
+6. Yes x2 (aviso de interfaces de red)
+7. Install
+8. Finish
 
-# Instalar W10 en Virtual Box
+> Nota: si usas Hyper-V, WSL2 o Memory Integrity en Windows, VirtualBox puede funcionar más lento. Es normal.
 
-## Descargar imagen ISO
+---
 
-[Windows 10](https://www.microsoft.com/es-es/software-download/windows10)
-- Control + Shift + i 
-- Recargar página 
-- Selecciona una edición 
-	- Windows 10 (multi-edition ISO)
-	- Confirmar 
-- Seleccionar idioma 
-	- Elegir uno
-	- Confirmar 
-- Descargas
-	- 64-bit Descargar 
+## Instalar Windows 11 en VirtualBox
 
-## Crear máquina virtual 
+### Requisitos previos
 
-Debemos tener activada la virtualización 
+- Tener activada la **virtualización** en la BIOS/UEFI (Intel VT-x / AMD-V)
+- Mínimo recomendado para la VM: 4 GB de RAM, 2 CPU, 64 GB de disco
+- Windows 10 terminó su soporte el 14 de octubre de 2025, por eso se usa Windows 11
 
-🔥Nueva    
-Virtual machine Name and Operating System 
-- Nombre: Windows-10
-- ISO Image: Buscar ISO descargada 
-- Edition: Windows 10 Pro
+### Descargar imagen ISO
+
+[Windows 11](https://www.microsoft.com/es-es/software-download/windows11)
+
+1. Ir a la sección **Descargar imagen de disco de Windows 11 (ISO) para dispositivos x64**
+2. Seleccionar **Windows 11 (multi-edition ISO for x64 devices)**
+3. Clic en **Descargar ahora**
+4. Seleccionar idioma del producto
+    - Elegir uno
+    - Confirmar
+5. Clic en **Descarga de 64 bits**
+
+> Ya no hace falta usar `Control + Shift + I` ni recargar la página. Eso era un truco de la página de Windows 10.
+
+---
+
+### Crear máquina virtual
+
+Clic en **Nueva**
+
+**Virtual machine Name and Operating System**
+
+- Nombre: `Windows-11`
+- ISO Image: buscar la ISO descargada
+- Edition: **Windows 11 Pro**
+- Marcar **Proceed with Unattended Guest OS Installation** (instalación desatendida)
 - Next
 
-Unattended Guest OS Install Setup 
-- Username: ghost-code
-- Password: -689923
+**Unattended Guest OS Install Setup**
 
-Hardware
-- Memoria base:
-	- 4000 MB 
-- Processors: 
-	- 3
+- Username: `tu-usuario`
+- Password: `tu-contraseña-segura` _(no guardes la contraseña real en los apuntes)_
+- Marcar **Install Guest Additions** (así queda la pantalla completa lista desde el inicio)
+- Next
 
-Virtual Hard disk
-- Create a Virtual Hard Disk Now:
-	- 50 GB
-- Terminar
+**Hardware**
 
-Empieza a instalar windows...
+- Memoria base: `4096 MB` (mínimo) u `8192 MB` si tu PC lo permite
+- Processors: `2` o `4`
+- Marcar **Enable EFI (special OSes only)** (recomendado para Windows 11)
+- Next
 
-🔥 Eliminar ISO  
-- Clic derecho sobre la máquina creada 
-- Configuración 
-- Almacenamiento 
-	- Controlador: SATA
-			- Clic derecho ISO: Eliminar
+**Virtual Hard disk**
 
+- Create a Virtual Hard Disk Now: `80 GB` (mínimo oficial: 64 GB)
+- Finish
 
+Empieza a instalar Windows... (VirtualBox 7.x omite automáticamente la validación de TPM, Secure Boot y requisitos mínimos de Windows 11 en la instalación desatendida)
 
-🔥 **Virtual box pantalla completa**    
-- Iniciar maquina virtual
-- Dispositivos
-	- Insertar imagen de CD de las "Guest Additions"
-	- Abrir una carpeta 
-		- **Este equipo**
-		- Unidad de CD (D:) VirtualBox Guest Additions 
-			- Panel superior: 
-				- Vista: 
-					- Extensiones de nombre de archivo
-					- Elementos ocultos 
-			- Doble clic: `VBoxWindowsAdditions.exe`
-			- Next y Install
-			- Reiniciar 
+---
 
-[Explicación Resolución a pantalla completa](https://www.profesionalreview.com/2019/02/06/pantalla-completa-en-virtualbox/#:~:text=solucionaremos%20esto%20tambi%C3%A9n.-,Pantalla%20completa%20en%20VirtualBox%20con%20el%20men%C3%BA%20de%20la%20m%C3%A1quina,opci%C3%B3n%20%E2%80%9CModo%20pantalla%20completa%E2%80%9D.)
+### Eliminar ISO (si no se expulsó sola)
+
+1. Apagar la máquina virtual
+2. Clic derecho sobre la máquina creada
+3. Configuración
+4. Almacenamiento
+    - Controlador: SATA
+5. Clic derecho sobre la ISO: **Quitar disco de la unidad virtual**
+
+---
+
+### Pantalla completa (Guest Additions)
+
+**Si marcaste "Install Guest Additions" al crear la máquina:** ya está instalado. Solo ajusta lo siguiente.
+
+1. Con la VM apagada: Configuración > Pantalla
+    - Controlador gráfico: **VBoxSVGA**
+    - Memoria de vídeo: **128 MB**
+2. Iniciar la máquina virtual
+3. Menú **Ver**
+    - **Ajustar tamaño de pantalla automáticamente** (Auto-resize Guest Display)
+    - **Modo pantalla completa** → atajo: `Ctrl derecho + F`
+
+**Si NO se instalaron automáticamente:**
+
+1. Iniciar máquina virtual
+2. Menú **Dispositivos**
+    - **Insertar imagen de CD de las "Guest Additions"**
+3. Abrir el **Explorador de archivos**
+    - Este equipo
+    - Unidad de CD (D:) VirtualBox Guest Additions
+4. Doble clic: `VBoxWindowsAdditions.exe`
+5. Next y Install
+6. Reiniciar
+
+---
+
+### Referencias
+
+- [Manual oficial: Guest Additions](https://www.virtualbox.org/manual/ch04.html)
+- [Manual oficial: instalación desatendida](https://www.virtualbox.org/manual/ch01.html)
