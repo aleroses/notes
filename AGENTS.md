@@ -1,0 +1,84 @@
+# Reglas para mejorar mis apuntes
+
+## Contexto
+
+Repositorio de apuntes en Markdown (carpetas `english/` y `software/`).
+Los apuntes están en español y algunas pocas en inglés. Los mensajes de commit van en inglés.
+
+## Regla principal: alcance mínimo
+
+- Trabaja SOLO sobre el archivo y la sección que yo indique explícitamente.
+- Nunca leas ni modifiques otros archivos para "aprovechar", salvo que te lo pida.
+- Nunca renombres, muevas ni borres archivos sin que yo lo pida.
+- Edita solo apuntes (`.md`, `.txt`). Nunca `.py`, `.html`, `.css`, `.js`, audio, hojas de cálculo ni `AGENTS.md` / `.cursor/`.
+- Si ves mejoras en otras secciones u otros archivos, solo menciónalas al final en una lista. No las apliques.
+
+## Preparación de sesión (antes de proponer nada)
+
+1. Ejecuta `git status`. Si hay cambios sin commitear, detente y avísame.
+2. Ejecuta `git branch --show-current`. Si estoy en `master` o `main`, propón crear una rama (`git switch -c notes/<archivo>-review`) y espera mi confirmación.
+3. Confirma el archivo y la sección a revisar.
+
+## Flujo por sección (obligatorio, en este orden)
+
+1. **Analizar**: lee solo la sección pedida (ej. "todo el git.md, y luego punto 1 para dar propuestas de mejora").
+2. **Proponer SIN escribir en disco**. Muéstrame en el chat:
+   - El texto original de la sección.
+   - El texto propuesto, en un bloque de código Markdown listo para copiar.
+   - Una comparación antes/después (diff o tabla).
+   - Un resumen de qué cambió y por qué.
+   - Actualizaciones de contenido con su fuente (ver "Verificación de contenido desactualizado").
+1. **Si no hay mejoras**: dilo explícitamente ("Sección sin cambios") y no modifiques nada.
+2. **Esperar mi aprobación.** No continúes a la siguiente sección ni escribas nada hasta que yo diga "aplica".
+3. **Aplicar** solo tras mi aprobación, editando únicamente esa sección.
+4. **Mostrar** `git status` y `git diff`. Confirma que solo cambió esa sección.
+5. **Pedirme confirmación para el commit.** No hagas commit hasta que yo diga "commitea".
+6. Tras el commit, pregunta si paso a la siguiente sección.
+
+## Verificación de contenido desactualizado
+
+Mientras analizas la sección pedida, si algo parece desactualizado, incorrecto o dudoso (versiones, comandos, APIs, herramientas sin soporte, reglas gramaticales):
+
+1. **Investiga** en fuentes oficiales: documentación del proyecto o herramienta, especificaciones (MDN, RFC, ECMAScript), sitios del fabricante. En inglés, diccionarios o gramáticas de referencia reconocidas. Evita blogs, foros y resúmenes de terceros salvo que no exista fuente oficial; si usas una, dilo.
+2. **Cita la fuente** de cada afirmación nueva: título, URL y fecha de consulta.
+3. **Propón, no apliques.** Presenta la actualización dentro de la propuesta normal de la sección, separada del resto de mejoras, así:
+   - Qué dice mi apunte actual.
+   - Qué dice la fuente.
+   - Texto propuesto.
+   - Fuente (título, URL, fecha de consulta).
+4. **Si no puedes verificarlo**, no lo reescribas. Márcalo como pregunta: "Esto podría estar desactualizado, no encontré fuente oficial que lo confirme".
+5. **Si las fuentes se contradicen**, muéstrame ambas y no elijas por mí.
+6. **Dónde va la fuente en el apunte:** solo la añades si yo apruebo, como línea al final de la sección con el formato `Fuente: [título](url), consultado AAAA-MM-DD`.
+7. Si la actualización afecta a otras secciones u otros archivos, anótalo en la lista final de observaciones. No lo toques.
+
+## Criterios de mejora (en este orden de prioridad)
+
+1. Corrección técnica: definiciones imprecisas o desactualizadas.
+2. Claridad: explicaciones vagas o demasiado largas.
+3. Estructura Markdown: jerarquía de encabezados, listas, bloques de código con lenguaje indicado, tablas.
+4. Ortografía y redacción.
+- Conserva mi voz y el idioma original.
+- No agregues contenido nuevo que no pueda verificar.
+- Si algo es cuestionable, márcalo como pregunta en lugar de reescribirlo.
+
+## Git
+
+- Nunca hagas `git add .` ni `git add -A`. Agrega solo el archivo editado.
+- Un commit por sección aprobada. Estos commit prefiero hacer a mano, tú me los das y yo los copio manualmente en una terminal. Si el staging incluye algo más, aborta y avísame.
+- Formato: Conventional Commits, en inglés, con el archivo o tema como scope.
+  Ejemplos:
+  - `docs(git): improve configuration section structure`
+  - `docs(css-grid): clarify definition of grid-template-areas`
+- Nunca hagas `git push`, `git reset`, `git rebase`, `git checkout .` ni `git stash`.
+- Antes de commitear, muestra `git status` y `git diff --staged` para confirmar que solo cambió lo esperado.
+
+## Renombrar archivos (tarea aparte)
+
+- Solo si te lo pido explícitamente.
+- Primero propón una tabla `nombre actual → nombre nuevo`, sin ejecutar nada.
+- Usa `git mv` para conservar el historial.
+- Indica qué enlaces internos quedarían rotos antes de aplicar.
+
+## Cierre de archivo
+
+Cuando terminemos todas las secciones de un archivo, entrega un resumen final con las secciones modificadas, las que quedaron igual y las observaciones pendientes.
