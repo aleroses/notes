@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(git:status*)",
+      "Shell(git:diff*)",
+      "Shell(git:log*)"
+    ],
+    "deny": [
+      "Shell(git:push*)",
+      "Shell(git:reset*)",
+      "Shell(git:rebase*)",
+      "Shell(git:stash*)",
+      "Shell(git:clean*)",
+      "Shell(git:restore*)",
+      "Shell(git:checkout*)",
+      "Shell(git:commit --amend*)",
+      "Shell(git:add .)",
+      "Shell(git:add -A*)",
+      "Shell(git:add --all*)",
+      "Shell(rm)",
+      "Shell(mv)",
+      "Write(AGENTS.md)",
+      "Write(.cursor/**)",
+      "Write(LICENSE)",
+      "Write(**/*.py)",
+      "Write(**/*.js)",
+      "Write(**/*.html)",
+      "Write(**/*.css)",
+      "Write(**/*.mp3)",
+      "Write(**/*.xlsx)",
+      "Write(**/*.ttf)",
+      "Read(**/*.mp3)",
+      "Read(**/*.xlsx)"
+    ]
+  }
+}
