@@ -2633,7 +2633,7 @@ We use **it** for time / day / distance / weather.
 |+ too (también)    |+ so am I (Yo también)      |
 |- either (tampoco) |- Neither am I (Yo tampoco) |
 
-Ver [[Basic - Explanation#40. too/either so am I / neither do I, etc.]]
+Ver [[basic-explanation#40. too/either so am I / neither do I, etc.]]
 
 #### 40.1 Write too or either
 
@@ -5405,7 +5405,7 @@ Now answer the same questions with complete sentences. Use not + anybody / anyth
 |**either**  |uno de los dos (cualquiera) |cualquiera de los dos |
 |**neither** |ninguno de los dos          |ninguno de los dos    |
 
-Ver [[Basic - Explanation#80. both · either · neither]]
+Ver [[basic-explanation#80. both · either · neither]]
 
 #### 80.1 Write both / either / neither. Use of where necessary.
 
