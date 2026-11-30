@@ -8,7 +8,7 @@
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/eating-out)
 
-![[A2_eating_out.mp3]]
+![[a2-eating-out.mp3]]
 
 <b>Waiter:</b> Hello.<br><br>
 
@@ -50,7 +50,7 @@
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/free-time)
 
-![[A2_free_time.mp3]]
+![[a2-free-time.mp3]]
 
 <b>Receptionist:</b> Good morning, Brownton swimming pool.<br><br>
 
@@ -96,7 +96,7 @@
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/giving-directions)
 
-![[A2_giving_directions.mp3]]
+![[a2-giving-directions.mp3]]
 
 <b>A</b><br>
 
@@ -118,7 +118,7 @@ Go straight on. Go past the traffic lights and take the second right on to King�
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/going-cinema)
 
-![[A2_going_to-the_cinema.mp3]]
+![[a2-going-to-the-cinema.mp3]]
 
 <b>Tamara:</b> Hi, Mario. Do you want to go and watch a film?<br><br>
 
@@ -158,7 +158,7 @@ Go straight on. Go past the traffic lights and take the second right on to King�
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/shopping-clothes)
 
-![[A2_shopping_for_clothes.mp3]]
+![[a2-shopping-for-clothes.mp3]]
 
 <b>Shop assistant:</b> Can I help you?<br><br>
 
@@ -197,7 +197,7 @@ Go straight on. Go past the traffic lights and take the second right on to King�
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/stop-wasting-time)
 
-![[A2_Stop_wasting_time.mp3]]
+![[a2-stop-wasting-time.mp3]]
 
 <b>Tom:</b> I don't know what to do. I start off studying but I always end up doing something else.<br><br>
 
@@ -252,7 +252,7 @@ This audio is for you to practise your listening skills. Some of the information
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/taking-notes)
 
-![[A2_Taking_notes.mp3]]
+![[a2-taking-notes.mp3]]
 
 <b>Mark:</b> What's the matter?<br><br>
 
@@ -288,7 +288,7 @@ This audio is for you to practise your listening skills. Some of the information
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/tour-london)
 
-![[A2_tour_of_london.mp3]]
+![[a2-tour-of-london.mp3]]
 
 <b>Tour guide:</b> Good afternoon, ladies and gentlemen and welcome to this fantastic tour of London by bus. My name’s Greg and I’m your guide this afternoon on our tour of London. As you can see, we’re on an open-top bus, so you can see all the attractions from your seat and you don’t need to walk anywhere. And please don’t worry about the rain, I’m sure it’ll stop soon. A-a-and please ask any questions at any time.<br><br>
 
@@ -319,7 +319,7 @@ This audio is for you to practise your listening skills. Some of the information
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/trains-travel)
 
-![[A2_trains_and_travel.mp3]]
+![[a2-trains-and-travel.mp3]]
 
 <b>A</b><br><br>
 
@@ -387,7 +387,7 @@ This audio is for you to practise your listening skills. Some of the information
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/travelling-abroad)
 
-![[A2_travelling_abroad.mp3]]
+![[a2-travelling-abroad.mp3]]
 
 <b>A</b><br><br>
 
@@ -413,7 +413,7 @@ Good evening, ladies and gentlemen. We have landed at JFK airport in New York wh
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/using-colours-do-homework)
 
-![[A2_Using_colours_to_do_homework.mp3]]
+![[a2-using-colours-to-do-homework.mp3]]
 
 <b>Girl:</b> My presentation is about how you can use colour coding to organise your homework.<br><br>
 
@@ -435,7 +435,7 @@ Has anyone got any questions?<br>
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/weather-forecast)
 
-![[A2_weather_forecast.mp3]]
+![[a2-weather-forecast.mp3]]
 
 <b>News reporter:</b> Here is the weather.<br><br>
 
@@ -445,7 +445,7 @@ Has anyone got any questions?<br>
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a2-listening/work)
 
-![[A2_work.mp3]]
+![[a2-work.mp3]]
 
 <b>A</b><br><br>
 
@@ -475,7 +475,7 @@ I work in a hospital in the city centre. It's a very big hospital. I help the do
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/request-your-boss)
 
-![[LE_listening_A2_Morning_briefing.mp3]]
+![[le-listening-a2-morning-briefing.mp3]]
 
 Hi, everyone. I know you're all busy so I'll keep this briefing quick. I have some important information about a change in the management team. As you already know, our head of department, James Watson, is leaving his position at the end of this week. His replacement is starting at the end of the next month. In the meantime, we'll continue with our projects as usual.<br><br>
 
@@ -491,7 +491,7 @@ OK. That's it? Are there any questions?<br>
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/invitation-party)
 
-![[LE_listening_A2_An_invitation_to_a_party.mp3]]
+![[le-listening-a2-an-invitation-to-a-party.mp3]]
 
 <b>Automated message:</b> You have two new messages. Message number one, received today at 3.45 p.m.<br><br>
 
@@ -509,7 +509,7 @@ OK. That's it? Are there any questions?<br>
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/changing-meeting-time)
 
-![[LE_listening_A2_Changing_a_meeting_time.mp3]]
+![[le-listening-a2-changing-a-meeting-time.mp3]]
 
 <b>Lucy:</b> Hi, Anna. Do you have a minute to talk about the meeting next Tuesday?<br><br>
 
@@ -547,7 +547,7 @@ OK. That's it? Are there any questions?<br>
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/changing-plans)
 
-![[LE_listening_A2_Changing_plans.mp3]]
+![[le-listening-a2-changing-plans.mp3]]
 
 <b>Francesco:</b> Sachi? Sachi? Sachiko!<br><br>
 
@@ -599,7 +599,7 @@ OK. That's it? Are there any questions?<br>
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/facts-figures)
 
-![[LE_listening_A2_Facts_and_figures.mp3]]
+![[le-listening-a2-facts-and-figures.mp3]]
 
 … and the next part of this talk is on the Panama Canal. It's amazing how this one small section of a small country can be so important to the world. Let's learn a little bit about the canal itself, before we look at how it connects to everything else.<br><br>
 
@@ -615,7 +615,7 @@ Let's now turn to the role of the Panama Canal in the global economy …<br>
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/four-conversations)
 
-![[LE_listening_A2_Four_conversations.mp3]]
+![[le-listening-a2-four-conversations.mp3]]
 
 <b>A</b><br><br>
 
@@ -721,7 +721,7 @@ Let's now turn to the role of the Panama Canal in the global economy …<br>
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/instructions-assignment)
 
-![[LE_listening_A2_Academic_Instructions_for_an_assignment.mp3]]
+![[le-listening-a2-academic-instructions-for-an-assignment.mp3]]
 
 I want to explain a few things about your essay.<br><br>
 
@@ -737,7 +737,7 @@ And lastly, make it easy for me to read! That means use a clear font. Arial is 
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/leaving-message)
 
-![[LE_listening_A2_Leaving_a_message.mp3]]
+![[le-listening-a2-leaving-a-message.mp3]]
 
 <b>Jane:</b> Hello, this is the sales department. Jane Solomon speaking.<br><br>
 
@@ -785,7 +785,7 @@ And lastly, make it easy for me to read! That means use a clear font. Arial is 
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/missing-class)
 
-![[LE_listening_A2_Missing_a_class.mp3]]
+![[le-listening-a2-missing-a-class.mp3]]
 
 <b>Student:</b> Excuse me, Ms Henderson?<br><br>
 
@@ -827,7 +827,7 @@ And lastly, make it easy for me to read! That means use a clear font. Arial is 
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/transport-announcements)
 
-![[LE_listening_A2_Transport_announcements.mp3]]
+![[le-listening-a2-transport-announcements.mp3]]
 
 <b>A</b><br><br>
 
@@ -855,7 +855,7 @@ This is a London Underground service to Liverpool Street. The next station is Li
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/understanding-explanation)
 
-![[LE_listening_A2_Understanding_an_explanation.mp3]]
+![[le-listening-a2-understanding-an-explanation.mp3]]
 
 <b>Professor</b>: OK, before we continue, does anybody have a question? Oh, lots of questions, I see. OK, we'll go one at a time. Yes?<br><br>
 
@@ -887,7 +887,7 @@ This is a London Underground service to Liverpool Street. The next station is Li
 
 [Learnenglish](https://learnenglish.britishcouncil.org/free-resources/listening/a2/whos-who-office)
 
-![[LE_listening_A2_Who's_who_in_the_office.mp3]]
+![[le-listening-a2-whos-who-in-the-office.mp3]]
 
 <b>Jani</b>: Welcome to the department, Yuki. Let me show you around and tell you about your new colleagues. I'll introduce you to them all later.<br><br>
 
