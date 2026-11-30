@@ -3843,7 +3843,7 @@ Answer with Neither... I.
 
 > Page: 115 or 126
 
-[[Lección 28 - Can y Should + Pronombres Objeto. Cuándo y cómo usarlos]]
+[[leccion-28-can-y-should-pronombres-objeto-cuando-y-como-usarlos]]
 
 #### 57.1 Complete the sentences with him / her / them.
 
