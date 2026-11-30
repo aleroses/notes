@@ -8,7 +8,7 @@
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/good-nights-sleep)
 
-![[Listening/A1-A2/Audio-files/A1_A_good_nights_sleep.mp3]]
+![[A1_A_good_nights_sleep.mp3]]
 
 <b>Host:</b> At exam time it is important to sleep well. Today we have Doctor Baker with us in the studio and he is going to give us five top tips for getting a good night’s sleep. Welcome to the show, Doctor Baker.<br><br>
 
@@ -49,7 +49,7 @@ No te vayas a la cama con el televisor encendido. Algunas personas creen que pue
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/library-giving-personal-information)
 
-![[A1_at_the_library.mp3]]
+![[a1-at-the-library.mp3]]
 
 <b>Lucy:</b> Hello.<br><br>
 
@@ -87,7 +87,7 @@ No te vayas a la cama con el televisor encendido. Algunas personas creen que pue
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/band-auditions)
 
-![[A1_band_audition.mp3]]
+![[a1-band-audition.mp3]]
 
 <b>Boy:</b> Ah, band auditions. Great! I'd love to be in a band! ... Hi. Is this the band audition?<br><br>
 
@@ -125,7 +125,7 @@ No te vayas a la cama con el televisor encendido. Algunas personas creen que pue
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/describing-people)
 
-![[A1_describing_people.mp3]]
+![[a1-describing-people.mp3]]
 
 <b>Aurelia:</b> Who’s that boy over there, Hannah?<br><br>
 
@@ -154,7 +154,7 @@ No te vayas a la cama con el televisor encendido. Algunas personas creen que pue
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/first-day-school)
 
-![[A1_first_day_at_school.mp3]]
+![[a1-first-day-at-school.mp3]]
 
 <b>Tania:</b> Hi. I'm Tania. What's your name?<br><br>
 
@@ -180,7 +180,7 @@ No te vayas a la cama con el televisor encendido. Algunas personas creen que pue
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/getting-id-card)
 
-![[A1_getting_an_ID_card.mp3]]
+![[a1-getting-an-id-card.mp3]]
 
 <b>Admin worker:</b> International Student ID card?<br><br>
 
@@ -236,7 +236,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/interview-swimmer)
 
-![[A1_interview_with_a_swimmer.mp3]]
+![[a1-interview-with-a-swimmer.mp3]]
 
 <b>Interviewer:</b> Hello, Dan.<br><br>
 
@@ -276,7 +276,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/introducing-friend)
 
-![[A1_introducing_a_friend.mp3]]
+![[a1-introducing-a-friend.mp3]]
 
 <b>Sumi:</b> Hi, Pablo. How are you?<br><br>
 
@@ -300,7 +300,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/inviting-someone-cinema)
 
-![[A1_inviting_someone_to_the_cinema.mp3]]
+![[a1-inviting-someone-to-the-cinema.mp3]]
 
 <b>Jack:</b> Hi, Ismael. How are you?<br><br>
 
@@ -346,7 +346,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/online-safety-conversation)
 
-![[A1_Online_safety_conversation.mp3]]
+![[a1-online-safety-conversation.mp3]]
 
 <b>Charlie:</b> Mum! That's my computer!<br><br>
 
@@ -439,7 +439,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/ordering-food-cafe)
 
-![[A1_ordering_food.mp3]]
+![[a1-ordering-food.mp3]]
 
 <b>Café worker:</b> Next, please! What would you like?<br><br>
 
@@ -471,7 +471,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/spelling-colours)
 
-![[A1_spelling_colours.mp3]]
+![[a1-spelling-colours.mp3]]
 
 <b>Number 1:</b> R-E-D<br><br>
 
@@ -497,7 +497,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/spelling-names)
 
-![[A1_spelling_names.mp3]]
+![[a1-spelling-names.mp3]]
 
 <b>A:</b> What’s your name?<br><br>
 
@@ -523,7 +523,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/study-tips)
 
-![[A1_Study_tips.mp3]]
+![[a1-study-tips.mp3]]
 
 <b>Ben:</b> You always get good marks at school. You're lucky! I study but I don't always get good marks.<br><br>
 
@@ -555,7 +555,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglishteens](https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening/understanding-numbers)
 
-![[A1_understanding_numbers.mp3]]
+![[a1-understanding-numbers.mp3]]
 
 0208 542 8976<br><br>
 
@@ -585,7 +585,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/request-your-boss)
 
-![[LE_listening_A1_A_request_from_your_boss.mp3]]
+![[le-listening-a1-a-request-from-your-boss.mp3]]
 
 <b>Susanne:</b> Hi, Mario. Can you help me prepare some things for the next month?<br><br>
 
@@ -617,7 +617,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/voicemail-message)
 
-![[LE_listening_A1_A_voicemail_message.mp3]]
+![[le-listening-a1-a-voicemail-message.mp3]]
 
 <b>John:</b> Hi, this is John. Thanks for calling. I'm not here at the moment, so please leave a message and I'll call you back.<br><br>
 
@@ -633,7 +633,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/booking-table)
 
-![[LE_listening_A1_Booking_a_table.mp3]]
+![[le-listening-a1-booking-a-table.mp3]]
 
 <b>Staff:</b> Hello, Gino's.<br><br>
 
@@ -697,7 +697,7 @@ _This audio is for you to practise your listening skills. Some of the informatio
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/business-cards)
 
-![[LE_listening_A1_Business_cards.mp3]]
+![[le-listening-a1-business-cards.mp3]]
 
 <b>A</b><br><br>
 
@@ -725,7 +725,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/finding-library)
 
-![[LE_listening_A1_Finding_ the_library.mp3]]
+![[le-listening-a1-finding-the-library.mp3]]
 
 <b>Student:</b> Hi. Excuse me.<br><br>
 
@@ -791,7 +791,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/meeting-new-team-member)
 
-![[LE_listening_A1_Meeting_a_new_team_member.mp3]]
+![[le-listening-a1-meeting-a-new-team-member.mp3]]
 
 <b>Peter:</b> Hi, my name's Peter. What's your name?<br><br>
 
@@ -835,7 +835,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/meeting-other-students)
 
-![[LE_listening_A1_Meeting_other_students.mp3]]
+![[le-listening-a1-meeting-other-students.mp3]]
 
 <b>Teacher:</b> So, now you've got the important information, it's time to meet each other. Everyone turn to the people next to you and introduce yourselves.<br><br>
 
@@ -881,7 +881,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/meeting-people-dinner)
 
-![[LE_listening_A1_Meeting_people_at_a_dinner.mp3]]
+![[le-listening-a1-meeting-people-at-a-dinner.mp3]]
 
 <b>Charles:</b> Hello, Julian.<br><br>
 
@@ -923,7 +923,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/ordering-cafe)
 
-![[LE_listening_A1_Ordering_in_a_café.mp3]]
+![[le-listening-a1-ordering-in-a-cafe.mp3]]
 
 <b>Customer 1:</b> Can I have an orange juice, please?<br><br>
 
@@ -999,7 +999,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/organising-group-project)
 
-![[LE_Listening_A1_Organising_a_ group_ project.mp3]]
+![[le-listening-a1-organising-a-group-project.mp3]]
 
 <b>Cara:</b> So for our group project, do you want to start this week?<br><br>
 
@@ -1049,7 +1049,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/shopping-clothes)
 
-![[LE_listening_A1_Shopping_for_clothes.mp3]]
+![[le-listening-a1-shopping-for-clothes.mp3]]
 
 <b>Shop assistant:</b> Hello, can I help you?<br><br>
 
@@ -1097,7 +1097,7 @@ Hello, everyone. My name's Andres Mulligan. I'm very happy to be joining this te
 
 [Learnenglish](https://learnenglish.britishcouncil.org/skills/listening/a1-listening/first-english-class)
 
-![[LE_listening_A1_The_first_English_class.mp3]]
+![[le-listening-a1-the-first-english-class.mp3]]
 
 Hello, everyone. Hello! It's nice to see you all here. Welcome to British Life and Language. I am your teacher. My name is Lindsay Black. That's L-I-N-D-S-A-Y Black. Before we begin, some information about the class.<br><br>
 

@@ -17,7 +17,7 @@
 - Juan goes `to` France. (lugar)
 - I came `to` see you. (alguien)
 
-Apuntes relacionados: [[Cuando usar TO antes de un verbo y cuando NO usarlo]]
+Apuntes relacionados: [[cuando-usar-to-antes-de-un-verbo-y-cuando-no-usarlo]]
 
 ## For
 
