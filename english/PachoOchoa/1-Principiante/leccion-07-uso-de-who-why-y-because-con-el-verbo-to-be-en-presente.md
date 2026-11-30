@@ -61,5 +61,5 @@
 
 ### Obsidian links
 
-- [[Cuando usar TO antes de un verbo y cuando NO usarlo]]
-- [[Diferencias entre TO y FOR en inglés]]
+- [[cuando-usar-to-antes-de-un-verbo-y-cuando-no-usarlo]]
+- [[diferencias-entre-to-y-for-en-ingles]]
