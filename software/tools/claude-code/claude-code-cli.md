@@ -154,6 +154,8 @@ Los siguientes comandos se escriben en el prompt de una sesión interactiva.
 
 # Abre Claude FM, una radio lo-fi, en el navegador
 /radio
+
+/skills
 ```
 
 #### Comandos para gestionar la conversación
@@ -668,21 +670,430 @@ Ejemplo conceptual: escribir «nunca hagas push directo a `main`» en `CLAUDE.md
 
 ## 8. Extensibilidad
 
-Extender el funcionamiento de Claude
+Extender el funcionamiento de Claude.
 
-### 8.1 comandos personalizados 
+### 8.1 Comandos personalizados
+
+Un comando personalizado es un prompt reutilizable que invocas con `/new-name`. Sirve cuando repites siempre las mismas instrucciones o el mismo procedimiento en el chat.
+
+Los comandos se fusionaron con los skills: `.claude/commands/deploy.md` y `.claude/skills/deploy/SKILL.md` crean el mismo `/deploy`. Los archivos de `commands/` siguen funcionando, pero para trabajo nuevo se recomienda el skill, porque admite archivos de apoyo. Si hay un skill y un comando con el mismo nombre, gana el skill.
+
+**Dónde se crean**
+
+```text
+~/.claude/                          # Personales: todos tus proyectos
+└── skills/
+    └── summarize-changes/
+        └── SKILL.md                # /summarize-changes
+
+project/                            # Del proyecto: se comparten con git
+└── .claude/
+    ├── commands/
+    │   ├── review.md               # /review
+    │   └── frontend/
+    │       └── component.md        # /frontend:component
+    └── skills/
+        └── deploy/
+            └── SKILL.md            # /deploy
+```
+
+- El nombre del comando es el nombre del archivo sin `.md`. Una subcarpeta lo agrupa con `:`.
+- En un skill, el nombre es el de la carpeta, o el campo `name` si lo defines.
+
+**Cómo es un comando**
+
+Un archivo Markdown con frontmatter opcional arriba y las instrucciones abajo:
+
+```markdown
+---
+description: Corrige un issue de GitHub
+argument-hint: [issue-number]
+disable-model-invocation: true
+---
+
+Corrige el issue $ARGUMENTS siguiendo nuestros estándares:
+
+1. Lee la descripción del issue
+2. Entiende los requisitos
+3. Implementa la corrección
+4. Escribe las pruebas
+```
+
+```bash
+# Campos del frontmatter (todos opcionales)
+
+# Qué hace y cuándo usarlo (recomendado): Claude lo usa para decidir si lo carga solo
+description:
+
+# Pista que aparece al autocompletar
+argument-hint:
+
+# true: Claude no lo invoca solo, solo tú con /nombre
+disable-model-invocation:
+
+# Herramientas que Claude puede usar sin pedir permiso durante ese turno
+allowed-tools:
+```
+
+**Cómo se usa**
+
+```bash
+# El nombre va al inicio del mensaje
+/fix-issue 123
+
+# Varios argumentos; las comillas agrupan palabras
+/migrate-component "Search Bar" JavaScript TypeScript
+
+# Lista los skills disponibles
+/skills
+```
+
+Si escribes el nombre después de texto (`ve y /deploy a staging`), no se ejecuta directo: solo le das permiso a Claude para usarlo.
+
+**Cómo funciona**
+
+- Al invocarlo, el contenido del archivo entra a la conversación como **un solo mensaje** y se queda en el contexto en los turnos siguientes. Claude no vuelve a leer el archivo.
+- Los argumentos se sustituyen en el texto:
+
+```bash
+# Todo lo que escribiste después del nombre
+$ARGUMENTS
+
+# Por posición, empezando en 0
+$0   $1   $2
+
+# Con nombre: se declaran en el frontmatter, por ejemplo arguments: [issue, branch]
+$issue   $branch
+```
+
+- Si ningún marcador recibe los argumentos, Claude Code los agrega al final como `ARGUMENTS: <valor>`.
+- Claude también puede invocar un comando por su cuenta cuando encaja con la `description`. Para acciones con efectos (`/commit`, `/deploy`), usa `disable-model-invocation: true`.
+- Con `` !`comando` `` se ejecuta un comando de shell **antes** de enviar el prompt, y su salida reemplaza esa línea:
+
+```markdown
+## Cambios actuales
+
+!`git diff HEAD`
+
+Resume los cambios de arriba y señala riesgos.
+```
+
+- Si ese comando falla, se cancela toda la invocación.
+
+**Convertir un comando en skill**
+
+```bash
+# Mueve el archivo; sigues escribiendo /deploy
+.claude/commands/deploy.md  →  .claude/skills/deploy/SKILL.md
+```
+
+Fuente: [Extend Claude with skills](https://code.claude.com/docs/en/skills.md), consultado 2026-12-03
 
 ### 8.2 Skills
 
+Un skill es una carpeta con un archivo `SKILL.md` que contiene instrucciones. Claude lo usa cuando es relevante, o tú lo invocas con `/nombre`. Siguen el estándar abierto Agent Skills, con extras propios de Claude Code.
+
+Crea uno cuando pegas siempre las mismas instrucciones en el chat, o cuando una sección de `CLAUDE.md` ya es un procedimiento y no un dato. A diferencia del `CLAUDE.md`, el cuerpo de un skill solo se carga cuando se usa, así que el material largo casi no cuesta contexto.
+
+**Estructura**
+
+```text
+mi-skill/
+├── SKILL.md          # Obligatorio: frontmatter + instrucciones
+├── reference.md      # Detalle: se carga solo cuando hace falta
+├── examples.md       # Ejemplos: se carga solo cuando hace falta
+└── scripts/
+    └── helper.py     # Se ejecuta, no se carga al contexto
+```
+
+- Referencia los archivos de apoyo desde `SKILL.md` para que Claude sepa qué contiene cada uno.
+- Mantén `SKILL.md` por debajo de 500 líneas.
+
+**Cómo se crea**
+
+```bash
+# Un skill personal sirve en todos tus proyectos
+mkdir -p ~/.claude/skills/summarize-changes
+```
+
+```markdown
+---
+description: Resume los cambios sin commitear y señala riesgos. Úsalo cuando pregunten qué cambió o pidan un mensaje de commit.
+---
+
+## Cambios actuales
+
+!`git diff HEAD`
+
+## Instrucciones
+
+Resume los cambios en dos o tres puntos y lista los riesgos que veas.
+```
+
+- Se guarda como `~/.claude/skills/summarize-changes/SKILL.md`.
+- Todos los campos del frontmatter son opcionales, pero `description` es recomendado.
+- El nombre del comando es el de la carpeta, o el campo `name` si lo defines.
+
+**Dónde viven**
+
+```text
+Enterprise                          # Todos los usuarios de la organización
+└── .claude/skills/<nombre>/SKILL.md
+
+~/.claude/skills/<nombre>/          # Personal: todos tus proyectos
+└── SKILL.md
+
+tu-proyecto/.claude/skills/<nombre>/   # Proyecto: se comparte con git
+└── SKILL.md
+
+<plugin>/skills/<nombre>/           # Plugin: se invoca como /plugin:nombre
+└── SKILL.md
+```
+
+Si hay el mismo nombre en varios niveles, gana enterprise sobre personal, y personal sobre proyecto.
+
+**Cómo se usa**
+
+```bash
+# Directo: el nombre va al inicio del mensaje
+/summarize-changes
+
+# Automático: pides algo que coincide con la description
+¿Qué cambié?
+
+# Lista tus skills (no muestra los incluidos)
+/skills
+
+# Si un skill nuevo no aparece
+/reload-skills
+```
+
+Claude Code incluye skills propios, como `/code-review`, `/debug`, `/batch`, `/loop`, `/doctor` y `/claude-api`.
+
+**Cómo funciona**
+
+- Las `description` de todos tus skills están siempre en el contexto, para que Claude sepa qué existe. El cuerpo solo se carga al invocarlo.
+- `description` y `when_to_use` juntos se recortan a 1 536 caracteres, así que pon el caso de uso principal al principio.
+- Tras invocarlo, el contenido entra como un solo mensaje y **se queda en el contexto** de los turnos siguientes. Claude no relee el archivo.
+- Por eso, escribe instrucciones válidas para toda la tarea: "Ejecuta las pruebas tras cada edición" y no "Ejecuta las pruebas".
+- Con `/compact`, Claude Code vuelve a adjuntar cada skill invocado, pero solo conserva sus primeros 5 000 tokens, con un tope combinado de 25 000. Pon lo importante al principio.
+- Si Claude deja de seguir un skill a mitad de sesión, invócalo otra vez. Y si algo debe cumplirse siempre, usa un hook.
+
+**Tipos de contenido**
+
+```yaml
+# Referencia: conocimiento que Claude aplica a tu trabajo
+---
+name: api-conventions
+description: Patrones de diseño de API de este código
+---
+Usa nombres RESTful. Devuelve errores con un formato consistente.
+```
+
+```yaml
+# Tarea: pasos para una acción concreta, que sueles invocar tú
+---
+name: deploy
+description: Despliega la aplicación a producción
+disable-model-invocation: true
+---
+1. Ejecuta las pruebas
+2. Compila
+3. Despliega
+```
+
+**Quién puede invocarlo**
+
+```bash
+# (por defecto) Tú y Claude
+
+# Solo tú; Claude no lo usa por su cuenta (para /commit, /deploy...)
+disable-model-invocation: true
+
+# Solo Claude; no aparece en el menú / (conocimiento de fondo)
+user-invocable: false
+```
+
+**Campos extra respecto a los comandos**
+
+```bash
+# Ejecuta el skill en un subagente aislado, sin tu historial
+# Solo tiene sentido si el skill trae una tarea con instrucciones explícitas
+context: fork
+agent: Explore
+
+# Herramientas que Claude puede usar sin pedir permiso durante ese turno
+# El permiso se borra con tu siguiente mensaje; no restringe qué herramientas existen
+allowed-tools: Bash(git add *) Bash(git commit *)
+
+# Glob de archivos que activan el skill (mismo formato que las reglas por ruta)
+paths: "src/api/**/*.ts"
+
+# Modelo y esfuerzo para ese turno
+model:
+effort:
+```
+
+**Si no se activa**
+
+- Revisa que la `description` tenga las palabras que dirías de forma natural.
+- Invócalo directo con `/nombre`. Si tampoco funciona, el nombre puede tener caracteres no permitidos.
+- Si el YAML del frontmatter está mal, el skill carga sin metadatos y `/nombre` funciona, pero Claude no puede emparejarlo por la `description`. Usa `claude --debug` para ver el error.
+- Si Claude lo activa demasiado, haz la descripción más específica o añade `disable-model-invocation: true`.
+
+**Compartir y gestionar**
+
+- Proyecto: haz commit de `.claude/skills/`.
+- Plugin: crea una carpeta `skills/` dentro del plugin.
+- `/skill-doctor` muestra el costo de contexto de cada skill y cuáles nunca usaste (requiere v2.1.252 o posterior).
+- `skillOverrides` en los ajustes controla la visibilidad sin editar el `SKILL.md`: `on`, `name-only`, `user-invocable-only` y `off`.
+
+Tambien existen [Skills](https://www.skills.sh/) creadas por la comunidad.
+
+Fuente: [Extend Claude with skills](https://code.claude.com/docs/en/skills.md), consultado 2026-12-03
 
 ### 8.3. Hooks
 
 
-### 8.4. MCP (*Model Context Protocol*)
+
+
+### 8.4 MCP (*Model Context Protocol*)
+
+MCP es un estándar abierto para conectar herramientas de IA con sistemas externos. Un servidor MCP da a Claude Code acceso a tus herramientas, bases de datos y APIs.
+
+Conecta un servidor cuando te encuentres copiando datos al chat desde otra herramienta, como un gestor de incidencias o un panel de monitoreo. Con el servidor conectado, Claude lee y actúa sobre ese sistema directamente.
+
+```bash
+# Ejemplos de lo que puedes pedir con servidores conectados
+Implementa la funcionalidad del issue ENG-4521 y crea un PR en GitHub
+Busca en la base de datos PostgreSQL los emails de 10 usuarios aleatorios
+Revisa Sentry para ver el uso de esta funcionalidad
+```
+
+**Cómo se añade un servidor**
+
+```bash
+# Remoto por HTTP (la opción recomendada)
+claude mcp add --transport http <nombre> <url>
+claude mcp add --transport http notion https://mcp.notion.com/mcp
+
+# Remoto con token en una cabecera
+claude mcp add --transport http secure-api https://api.example.com/mcp \
+  --header "Authorization: Bearer tu-token"
+
+# Local por stdio: Claude Code lanza el servidor como un proceso en tu máquina
+# El -- separa las opciones de Claude de la orden que arranca el servidor
+claude mcp add --transport stdio airtable --env AIRTABLE_API_KEY=TU_CLAVE \
+  -- npx -y airtable-mcp-server
+
+# Desde un JSON
+claude mcp add-json <nombre> '{"type":"http","url":"https://api.example.com/mcp"}'
+```
+
+- **HTTP:** para servicios en la nube.
+- **stdio:** para herramientas con acceso directo al sistema o scripts propios.
+- **SSE:** está obsoleto. Usa HTTP donde puedas.
+- **WebSocket:** solo con `add-json` o `.mcp.json`, y sin OAuth.
+- Una entrada JSON con `url` pero sin `type` es un error, porque Claude Code la lee como stdio.
+
+**Alcances (dónde se guarda)**
+
+```text
+~/.claude.json
+├── projects
+│   └── /ruta/a/tu/proyecto
+│       └── mcpServers          # local: solo tú, solo este proyecto (por defecto)
+└── mcpServers                  # user: solo tú, todos tus proyectos
+
+tu-proyecto
+└── .mcp.json                   # project: todo el equipo, vía git
+```
+
+```bash
+# Local (por defecto)
+claude mcp add --transport http stripe https://mcp.stripe.com
+
+# Para todos tus proyectos
+claude mcp add --transport http hubspot --scope user https://mcp.hubspot.com/anthropic
+
+# Para el equipo: escribe en .mcp.json
+claude mcp add --transport http shared --scope project https://example.com/mcp
+```
+
+Si el mismo servidor está definido en varios sitios, Claude Code usa una sola definición completa, sin mezclar campos. El orden de prioridad es: local, proyecto, usuario, plugins y conectores de claude.ai.
+
+**`.mcp.json`**
+
+```json
+{
+  "mcpServers": {
+    "api-server": {
+      "type": "http",
+      "url": "${API_BASE_URL:-https://api.example.com}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${API_KEY}"
+      }
+    }
+  }
+}
+```
+
+- `${VAR}` y `${VAR:-valor}` permiten compartir el archivo sin subir claves.
+- Cuando alguien clona el repo, Claude Code pide aprobar los servidores del proyecto antes de usarlos. Para reiniciar esa decisión: `claude mcp reset-project-choices`.
+
+**Gestionar y comprobar**
+
+```bash
+# Lista los servidores con su estado de salud
+claude mcp list
+
+# Detalles de uno
+claude mcp get notion
+
+# Quita uno
+claude mcp remove notion
+
+# Dentro de la sesión: estado, autenticación, activar o desactivar
+/mcp
+```
+
+Estados que verás: conectado, necesita autenticación, falló la conexión y pendiente de aprobación. Para quitar un servidor de un proyecto sin borrar su configuración, desactívalo desde `/mcp`.
+
+**Autenticación**
+
+```bash
+# Dentro de la sesión: abre el flujo OAuth en el navegador
+/mcp
+
+# Desde la terminal
+claude mcp login <nombre>
+claude mcp logout <nombre>
+```
+
+OAuth 2.0 funciona con servidores HTTP. Los tokens se guardan de forma segura y se renuevan solos. Si pasas una cabecera `Authorization` propia, Claude Code la usa como credencial y no recurre a OAuth.
+
+**Cómo funciona**
+
+- No necesitas nombrar el servidor en tu prompt: Claude elige las herramientas relevantes por su cuenta.
+- Un servidor puede cambiar sus herramientas mientras está conectado, y Claude Code actualiza la lista sin que reconectes.
+- Si un servidor remoto se cae a mitad de sesión, Claude Code intenta reconectar hasta cinco veces.
+- Una llamada a una herramienta MCP que dura más de dos minutos pasa a una tarea en segundo plano, que ves en `/tasks`.
+- Los prompts de un servidor MCP pueden aparecer como comandos en el menú `/`.
+- Un servidor puede empujar mensajes a tu sesión (por ejemplo, resultados de CI) mediante los canales.
+
+**Seguridad**
+
+- Conecta solo servidores en los que confíes: los que traen contenido externo pueden exponerte a inyección de prompts.
+- Para bases de datos, usa un usuario de solo lectura en la cadena de conexión.
+- Las claves de tu propia cuenta de Claude o de tu proveedor cloud no se expanden en `url` ni en `headers` de un servidor remoto. Se leen como vacías.
+
+Fuente: [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp.md), consultado 2026-12-03
 
 
 ### 8.5. Subagents
 
+
+Créame un pequeño resumen sobre la extensibillidad de claude code cli en este caso comandos personalizados, como se crean, como se usan y como funcionan. Solo puntos importantes sin extenderte demasiado. Si creas una estructura de archivos usa tree para que se vea ordenado.
 
 ## Vinculante y determinista
 
