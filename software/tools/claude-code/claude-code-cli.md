@@ -2,6 +2,11 @@
 
 [Claude Code](https://claude.com/product/claude-code)
 
+Cursos:
+
+- [Claude Code: Curso completo desde cero](https://www.youtube.com/live/TCq7eZ9Lhc8?si=Tz6yLAe5Ryh_MClt)
+- [Domina la IA local: Ollama, LM Studio](https://www.youtube.com/live/LQqv4M_NtNc?si=pc4l8gz-0kOnWwAJ)
+
 ## 1. Introducción
 
 ### 1.1 ¿Qué es Claude Code?
@@ -51,6 +56,17 @@ se centran en la CLI.
 - Desktop
 - Web
 - Mobile
+
+#### Uso junto a editores de código y extensión para VS Code
+
+Usar **Claude Code CLI** no te obliga a trabajar únicamente desde la terminal ni te impide abrir el proyecto en **VS Code**, Cursor u otro editor para navegar, editar o revisar los cambios visualmente. Ambos trabajan sobre los mismos archivos del repositorio en tiempo real: puedes pedirle tareas a Claude en la terminal mientras inspeccionas el código o los *diffs* de Git en tu editor (de hecho, desde la propia sesión puedes abrir el editor con `! code .` o `! cursor .`).
+
+Además, existe la extensión oficial **Claude Code for VS Code**, que integra el agente directamente dentro del entorno gráfico del editor (disponible también para derivados como Cursor o Windsurf). Sirve para:
+
+- **Interfaz visual integrada:** interactuar con Claude desde un panel lateral sin depender de la terminal pura.
+- **Revisión de cambios (*diffs*) en línea:** visualizar las modificaciones propuestas directamente sobre los archivos abiertos, permitiendo aceptar o rechazar cambios de forma visual.
+- **Contexto automático del editor:** compartir fácilmente con Claude el archivo activo, las líneas seleccionadas o los errores/diagnósticos detectados por el IDE.
+- **Paridad de configuración:** reutiliza los mismos archivos `CLAUDE.md`, reglas, *skills*, *hooks* y servidores MCP que ya tengas configurados en la CLI[cite: 1].
 
 ### 2.2 Instalación
 
@@ -156,6 +172,24 @@ Los siguientes comandos se escriben en el prompt de una sesión interactiva.
 /radio
 
 /skills
+
+/loop
+
+/goal
+
+/schedule
+
+/fork
+
+/recap
+
+/permissions
+
+/feedback
+
+/code-review
+
+/export
 ```
 
 #### Comandos para gestionar la conversación
@@ -791,6 +825,10 @@ Fuente: [Extend Claude with skills](https://code.claude.com/docs/en/skills.md), 
 
 ### 8.2 Skills
 
+```bash
+/skills
+```
+
 Un skill es una carpeta con un archivo `SKILL.md` que contiene instrucciones. Claude lo usa cuando es relevante, o tú lo invocas con `/nombre`. Siguen el estándar abierto Agent Skills, con extras propios de Claude Code.
 
 Crea uno cuando pegas siempre las mismas instrucciones en el chat, o cuando una sección de `CLAUDE.md` ya es un procedimiento y no un dato. A diferencia del `CLAUDE.md`, el cuerpo de un skill solo se carga cuando se usa, así que el material largo casi no cuesta contexto.
@@ -950,14 +988,24 @@ effort:
 
 Tambien existen [Skills](https://www.skills.sh/) creadas por la comunidad.
 
+Pudes probar añadiendo [Playwright](https://playwright.dev/) en algo como:
+
+```bash
+Añade el MCP a nivel del proyecto de playwright
+```
+
+```bash
+# También con el npx de la misma web de playwright
+! claude mcp add playwright npx @playwright/mcp@latest
+```
+
 Fuente: [Extend Claude with skills](https://code.claude.com/docs/en/skills.md), consultado 2026-12-03
 
-### 8.3. Hooks
+### 8.3 MCP (*Model Context Protocol*)
 
-
-
-
-### 8.4 MCP (*Model Context Protocol*)
+```bash
+/mcp
+```
 
 MCP es un estándar abierto para conectar herramientas de IA con sistemas externos. Un servidor MCP da a Claude Code acceso a tus herramientas, bases de datos y APIs.
 
@@ -1087,13 +1135,284 @@ OAuth 2.0 funciona con servidores HTTP. Los tokens se guardan de forma segura y 
 - Para bases de datos, usa un usuario de solo lectura en la cadena de conexión.
 - Las claves de tu propia cuenta de Claude o de tu proveedor cloud no se expanden en `url` ni en `headers` de un servidor remoto. Se leen como vacías.
 
+[Model Context Protocol](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro)
+
 Fuente: [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp.md), consultado 2026-12-03
 
+### 8.4 Plugins
 
-### 8.5. Subagents
+Un plugin es una carpeta de componentes (skills, agentes, hooks, servidores MCP u otros) que Claude Code instala y carga como una sola unidad. Sirve para empaquetar y compartir una configuración completa en vez de copiar archivos sueltos.
 
+Los skills, subagentes, hooks y MCP funcionan por separado sin ningún plugin. Úsalo cuando quieras varios de ellos juntos: para instalar el montaje de otra persona con un comando, o para compartir el tuyo y publicar versiones.
 
-Créame un pequeño resumen sobre la extensibillidad de claude code cli en este caso comandos personalizados, como se crean, como se usan y como funcionan. Solo puntos importantes sin extenderte demasiado. Si creas una estructura de archivos usa tree para que se vea ordenado.
+**Estructura**
+
+```text
+my-plugin
+├── .claude-plugin
+│   └── plugin.json         # Manifiesto: nombre, versión, descripción
+├── skills
+│   └── review
+│       └── SKILL.md        # Se invoca como /my-plugin:review
+├── agents
+│   └── reviewer.md         # Subagente al que Claude puede delegar
+├── hooks
+│   └── hooks.json          # Hooks que corren en eventos del ciclo de vida
+└── .mcp.json               # Servidores MCP que se conectan con el plugin
+```
+
+- Solo el manifiesto es el identificador del plugin: le da su nombre.
+- Los skills de un plugin llevan el nombre del plugin como prefijo (`/plugin:skill`), así que no chocan con los tuyos.
+
+**Marketplaces**
+
+Un marketplace es un catálogo, no una tienda: un repositorio o carpeta con un archivo `.claude-plugin/marketplace.json` que lista plugins y dónde descargar cada uno. Se añade una vez, y luego se instalan plugins por nombre.
+
+```bash
+# Abre el gestor de plugins: pestañas Discover, Installed y Marketplaces
+/plugin
+
+# Añade un marketplace
+/plugin marketplace add anthropics/claude-plugins-official
+
+# Instala un plugin: nombre@marketplace
+/plugin install commit-commands@claude-plugins-official
+
+# Desinstala
+/plugin uninstall commit-commands@claude-plugins-official
+
+# Aplica los cambios sin reiniciar
+/reload-plugins
+
+# Lo apaga sin desinstalarlo (desde la terminal)
+claude plugin disable
+```
+
+- Claude Code añade solo el marketplace oficial de Anthropic la primera vez que abres una sesión interactiva. Los demás los añades tú.
+- El marketplace de plugins no es el sitio web Claude Marketplace (claude.com/marketplace).
+
+**Alcances de instalación**
+
+```text
+User     # Solo tú, en todos tus proyectos
+Project  # Todos los del repositorio, vía .claude/settings.json (cada uno lo instala en su máquina)
+Local    # Solo tú, solo en este repositorio
+```
+
+**Cómo funciona**
+
+- Para que un plugin funcione tiene que estar en tres capas: en los ajustes (marketplaces y plugins habilitados), en disco (`~/.claude/plugins/`) y cargado en la sesión (al iniciar o con `/reload-plugins`).
+- Un plugin habilitado forma parte de **todas** las sesiones, aunque no lo uses. El nombre y la descripción de sus skills y agentes están en el contexto en cada turno, y el texto completo solo se carga cuando se usan.
+- Sus servidores MCP corren junto a cada sesión y sus hooks se disparan en sus eventos.
+- Para ver el costo antes de instalar, abre el plugin desde la pestaña **Marketplaces** de `/plugin`: los del marketplace oficial muestran un **Context cost**. Después, la pestaña **Installed** agrupa los **Not used recently**.
+
+**Crear uno**
+
+```bash
+# Sin marketplace: carga el plugin directo desde su carpeta mientras lo desarrollas
+claude --plugin-dir ./my-plugin
+```
+
+**Seguridad**
+
+Un plugin ejecuta código con tus permisos de usuario, sea oficial o de terceros. Revisa qué contiene antes de instalarlo. Una organización puede restringir los marketplaces o forzar plugins con ajustes gestionados.
+
+Fuente: [Plugins overview](https://code.claude.com/docs/en/plugins/overview.md), consultado 2026-12-03
+
+### 8.5 Subagents
+
+Un subagente es un asistente especializado que trabaja en su **propia ventana de contexto**, con su propio system prompt, sus propias herramientas y tus reglas de permisos. Hace la tarea y devuelve solo el resumen a la conversación principal.
+
+Úsalo cuando una tarea secundaria inundaría tu conversación con resultados de búsqueda, logs o contenido de archivos que no volverás a necesitar. Define uno propio cuando sueles lanzar el mismo tipo de trabajador con las mismas instrucciones. Cada subagente hace sus propias peticiones, que cuentan para el mismo límite de uso que tu conversación principal.
+
+**Los que ya vienen incluidos**
+
+```bash
+Explore            # Búsqueda y análisis del código; solo lectura (sin Edit ni Write)
+Plan               # Investigación durante el plan mode; solo lectura
+general-purpose    # Tareas de varios pasos que exploran y modifican; todas las herramientas
+```
+
+Claude los usa solo cuando conviene. Explore y Plan arrancan sin tus `CLAUDE.md`, para ser rápidos y baratos.
+
+**Dónde se guardan**
+
+```text
+~/.claude                       # Personales: todos tus proyectos
+└── agents
+    └── code-reviewer.md
+
+tu-proyecto                     # Del proyecto: se comparten con git
+└── .claude
+    └── agents
+        ├── code-reviewer.md
+        └── review                  # Las subcarpetas son solo para organizar
+            └── security.md
+```
+
+- Se escanean de forma recursiva, y la identidad del subagente es su campo `name`, no la ruta.
+- Si hay el mismo nombre en varios sitios, gana el de mayor prioridad: gestionado por la organización, flag `--agents` (solo esa sesión), proyecto, usuario y, al final, plugin.
+
+**Cómo se crea**
+
+La forma más simple es pedírselo a Claude:
+
+```bash
+# Descríbelo y di dónde guardarlo
+Crea un subagente personal code-improver en ~/.claude/agents/ que revise
+archivos y sugiera mejoras. Que sea de solo lectura y use Sonnet.
+```
+
+```markdown
+---
+name: code-improver
+description: Revisa código y sugiere mejoras. Úsalo después de escribir o modificar código.
+tools: Read, Grep, Glob
+model: sonnet
+---
+
+Eres un especialista en mejorar código. Para cada problema, explica la causa,
+muestra el código actual y propón una versión mejorada.
+```
+
+- Es un archivo Markdown: el frontmatter configura y el **cuerpo es el system prompt**.
+- Solo `name` y `description` son obligatorios. La `description` es lo que Claude usa para decidir cuándo delegar. Incluir "use proactively" anima a delegar solo.
+- Claude Code vigila las carpetas `agents/`: detecta un archivo nuevo en unos segundos. Solo hace falta reiniciar si `~/.claude/agents/` no existía cuando empezó la sesión.
+- Desde la v2.1.198, `/agents` ya no abre un asistente de creación: solo te recuerda que se lo pidas a Claude o que edites los archivos.
+
+**Campos del frontmatter**
+
+```bash
+# Herramientas permitidas. Si se omite, hereda todas
+tools: Read, Grep, Glob
+
+# Herramientas a quitar de las heredadas
+disallowedTools: Write, Edit
+
+# sonnet, opus, haiku, fable, un ID completo o inherit
+model:
+
+# Modo de permisos propio (si tu sesión está en auto o acceptEdits, se ignora)
+permissionMode:
+
+# Skills que se precargan completos en su contexto al arrancar
+skills:
+
+# Servidores MCP solo para este subagente (así no ocupan contexto en la conversación principal)
+mcpServers:
+
+# Hooks que corren solo mientras está activo
+hooks:
+
+# Memoria persistente entre conversaciones: user, project o local
+memory: project
+
+# Límite de turnos antes de detenerse
+maxTurns:
+
+# worktree: trabaja en una copia aislada del repositorio
+isolation: worktree
+```
+
+Si escribes mal un campo, Claude Code lo ignora sin avisar. Para encontrarlo, usa `claude --debug`.
+
+**Cómo se usa**
+
+```bash
+# Automático: Claude decide según tu pedido y la description
+Revisa los cambios que hice
+
+# Lenguaje natural: nómbralo
+Usa el subagente test-runner para arreglar los tests que fallan
+
+# @-mención: elígelo del autocompletado, para una tarea
+@"code-reviewer (agent)" revisa los cambios de auth
+
+# Toda la sesión actúa como ese subagente
+claude --agent code-reviewer
+
+# Predeterminado para un proyecto: en .claude/settings.json
+"agent": "code-reviewer"
+```
+
+**Cómo funciona**
+
+- Empieza con un contexto **nuevo**: no ve tu historial, ni los archivos que Claude ya leyó. Claude le escribe un mensaje de delegación con la tarea, y el subagente trabaja desde ahí.
+- Sí recibe tus `CLAUDE.md` (salvo Explore y Plan), el estado de git y los skills que listes en `skills`. No recibe tu auto memory ni tu estilo de salida.
+- Si una regla debe llegar al subagente, repítela en el prompt cuando delegues.
+- Por defecto, los subagentes que Claude lanza desde la conversación principal corren **en segundo plano**, y en ese caso tienen un conjunto de herramientas más reducido. Los ves con `/tasks`.
+- Puede lanzar sus propios subagentes hasta tres capas de profundidad. Para cortarlo, quita `Agent` de su lista `tools`.
+- Cada invocación crea una instancia nueva. Para continuar una, pídele a Claude que la reanude: conserva todo su historial.
+- La salida de un subagente se escanea antes de que Claude la lea, por si trae instrucciones que imitan al sistema. No sustituye restringir qué puede alcanzar.
+
+**Ejemplos de uso**
+
+```bash
+# Aislar operaciones con mucha salida
+Usa un subagente para correr los tests y reportar solo los que fallan
+
+# Investigación en paralelo
+Investiga los módulos de auth, base de datos y API en paralelo con subagentes distintos
+
+# Encadenar
+Usa code-reviewer para encontrar problemas de rendimiento, y luego optimizer para corregirlos
+```
+
+Varios subagentes que devuelven resultados largos pueden consumir mucho contexto de la conversación principal.
+
+**Fork**
+
+Un fork es un subagente que hereda **toda** la conversación hasta ese momento, en vez de empezar de cero. Úsalo cuando cualquier otro subagente necesitaría demasiado contexto.
+
+```bash
+# Crea un fork que corre en segundo plano mientras sigues trabajando
+/subtask redacta tests unitarios para los cambios del parser
+```
+
+Su resultado llega como un mensaje a tu conversación. Como comparte el system prompt y las herramientas con la conversación principal, reutiliza su caché y cuesta menos que un subagente nuevo.
+
+**¿Subagente o conversación principal?**
+
+- **Conversación principal:** si necesitas ir y venir, si varias fases comparten mucho contexto, o si es un cambio rápido y puntual.
+- **Subagente:** si la tarea genera mucha salida que no necesitas, si quieres restringir herramientas, o si el trabajo es autocontenido y devuelve un resumen.
+- **Skill:** si quieres un procedimiento reutilizable que corra en el contexto principal.
+- **`/btw`:** para una pregunta sobre algo que ya está en la conversación.
+
+Fuente: [Create custom subagents](https://code.claude.com/docs/en/sub-agents.md), consultado 2026-12-03
+
+### 8.6. Hooks
+
+Los **hooks** son comandos de shell automáticos y **deterministas** que se ejecutan en momentos fijos del ciclo de vida de Claude Code (por ejemplo, antes/después de editar archivos o antes de un commit). A diferencia de `CLAUDE.md` o las reglas —que son contexto y pueden pasarse por alto—, un hook se cumple sí o sí.
+
+#### ¿Solo se usan a través de `/hooks` o hay otras formas?
+
+**No**, no se limitan a un comando interactivo `/hooks`. De hecho, se configuran principalmente mediante **archivos de configuración JSON** (y también pueden venir empaquetados dentro de plugins o definirse de forma acotada en subagentes):
+
+- **Archivos `settings.json`:** se definen en la configuración del usuario (`~/.claude/settings.json`), del proyecto (`.claude/settings.json`) o local (`.claude/settings.local.json`) asociando eventos del ciclo de vida con comandos a ejecutar.
+    
+- **Plugins:** un plugin puede incluir su propio `hooks/hooks.json` que se activa al cargar el plugin.
+    
+- **Subagentes:** pueden declarar `hooks` en su frontmatter para que apliquen solo mientras ese subagente está activo.
+    
+- **Gestión interactiva:** dentro de la sesión puedes revisar o gestionar hooks configurados desde los ajustes/menús interactivos (como `/config` o el gestor correspondiente).
+    
+
+#### Estructura de archivos típica
+
+```bash
+proyecto/
+├── .claude/
+│   ├── settings.json          # Hooks compartidos del proyecto (vía Git)
+│   └── settings.local.json    # Hooks personales solo para tu entorno local
+└── scripts/
+    └── lint-check.sh          # Script invocado por el hook
+```
+
+#### Puntos clave
+
+- **Deterministas y obligatorios:** se ejecutan según el evento configurado, sin depender de que el modelo decida seguir una instrucción.
+- **Ideales para controles estrictos:** formateo automático, linters, validaciones de seguridad o bloqueos antes de acciones sensibles.
+- **Cuidado con permisos y seguridad:** corren con tus permisos de usuario, por lo que conviene revisar bien qué comandos ejecutan (especialmente en repositorios o plugins de terceros).
 
 ## Vinculante y determinista
 
