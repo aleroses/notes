@@ -93,6 +93,21 @@ out
 .yarn/install-state.gz
 .pnp.*
 
+# ===== Solo anki/ =====
+anki/**/*.jpg
+anki/**/*.png
+anki/**/*.mp4
+anki/**/*.pdf
+anki/**/*.epub
+anki/**/*.xlsx
+anki/**/*.apkg
+anki/**/*.apk
+anki/**/*.zip
+anki/**/*.rar
+anki/**/*.tar
+anki/**/*.srt
+anki/**/*.ts
+
 # ===== Solo english/ =====
 english/**/*.jpg
 english/**/*.png

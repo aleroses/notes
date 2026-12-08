@@ -4,7 +4,8 @@ Mis apuntes personales de inglés y software, escritos en Markdown con Obsidian 
 
 ## Contenido
 
-- [english/](english/): apuntes de inglés tomados del canal de YouTube Francisco Ochoa Inglés Fácil, entre otros canales, además de tarjetas de Anki y ejercicios de listening.
+- [anki/](anki/): plantillas, notas y material de tarjetas de Anki.
+- [english/](english/): apuntes de inglés tomados del canal de YouTube Francisco Ochoa Inglés Fácil, entre otros canales, y ejercicios de listening.
 - [software/](software/): apuntes de la Escuela de DW de Platzi, Devtalles y YouTube, además de otros temas (Git, Linux, Django, Excel) y proyectos.
 
 ## Cómo usarlo
