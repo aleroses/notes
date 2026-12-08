@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Repositorio de apuntes en Markdown (carpetas `english/` y `software/`).
+Repositorio de apuntes en Markdown (carpetas `english/`, `anki/` y `software/`).
 Los apuntes están en español y algunas pocas en inglés. Los mensajes de commit van en inglés.
 
 ## Regla principal: alcance mínimo
