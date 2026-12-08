@@ -1,6 +1,6 @@
 # Notes 📚
 
-Mis apuntes personales de inglés y software, escritos en Markdown con Obsidian y versionados con Git.
+Mis apuntes personales de anki, inglés y software, escritos en Markdown con Obsidian y versionados con Git.
 
 ## Contenido
 
@@ -11,7 +11,7 @@ Mis apuntes personales de inglés y software, escritos en Markdown con Obsidian 
 ## Cómo usarlo
 
 1. Clona el repositorio: `git clone git@github.com:aleroses/notes.git`
-2. Abre la carpeta `notes/` en Obsidian con "Abrir carpeta como bóveda" para navegar ambos temas en una sola bóveda.
+2. Abre la carpeta `notes/` en Obsidian con "Abrir carpeta como bóveda" para navegar todos los temas en una sola bóveda.
 3. Modifica y mejora los apuntes según tu criterio: son solo una base para crear los tuyos. ✨
 
 ## Licencia
