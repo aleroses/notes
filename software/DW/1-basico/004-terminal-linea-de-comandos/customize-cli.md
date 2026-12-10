@@ -153,6 +153,75 @@ Para que el `font` funcione dentro de la terminal de VSC debes entrar a los `set
 "terminal.integrated.fontFamily": "MesloLGM Nerd Font",
 ```
 
+## Zsh: autocompletado, sugerencias y resaltado de sintaxis
+
+Configuración para tener autocompletado con Tab (incluido Git), sugerencias basadas en el historial y colores en los comandos. Probado en Pop!_OS con COSMIC y zsh.
+
+### 1. Comprobar la shell
+
+```bash
+echo $0        # debe mostrar /usr/bin/zsh
+```
+
+### 2. Instalar los plugins
+
+```bash
+sudo apt install zsh-autosuggestions zsh-syntax-highlighting
+```
+
+- **zsh-autosuggestions**: muestra en gris un comando usado antes; se acepta con la flecha →.
+- **zsh-syntax-highlighting**: colorea los comandos (verde si existen, rojo si no).
+
+### 3. Configurar `~/.zshrc`
+
+```bash
+nano ~/.zshrc
+```
+
+Contenido completo:
+
+```zsh
+export PATH="$HOME/.local/bin:$PATH"
+eval "$(oh-my-posh init zsh --config ~/.config/oh-my-posh/bubbles.omp.json)"
+
+# Historial (necesario para que las sugerencias persistan entre sesiones)
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt SHARE_HISTORY        # comparte historial entre terminales abiertas
+setopt HIST_IGNORE_DUPS     # no guarda comandos repetidos seguidos
+
+# Autocompletado nativo de zsh (incluye Git)
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select                       # menú navegable con flechas
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'   # ignora mayúsculas/minúsculas
+
+# Plugins (syntax-highlighting SIEMPRE al final)
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+```
+
+### 4. Aplicar los cambios
+
+```bash
+source ~/.zshrc
+```
+
+### 5. Probar
+
+- `git checkout <Tab>` → lista las ramas.
+- `git add <Tab>` → lista los archivos modificados.
+- Escribir el inicio de un comando ya usado → aparece en gris; → para aceptarlo.
+- Escribir un comando inexistente → se ve en rojo.
+
+### Notas
+
+- `compinit` es lo que activa el autocompletado; zsh lo trae pero viene desactivado.
+- El orden importa: `zsh-syntax-highlighting` debe cargarse en la última línea.
+- El prompt lo gestiona Oh My Posh (tema `bubbles`); no hace falta Oh My Zsh.
+- Si el autocompletado falla tras instalar algo nuevo, regenerar la caché:
+  `rm -f ~/.zcompdump* && exec zsh`
+
 ---
 
 ```
