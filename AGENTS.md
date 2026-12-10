@@ -15,9 +15,12 @@ Los apuntes están en español y algunas pocas en inglés. Los mensajes de commi
 
 ## Preparación de sesión (antes de proponer nada)
 
-1. Ejecuta `git status`. Si hay cambios sin commitear, detente y avísame.
-2. Ejecuta `git branch --show-current`. Si estoy en `master` o `main`, propón crear una rama (`git switch -c notes/<archivo>-review`) y espera mi confirmación.
-3. Confirma el archivo y la sección a revisar.
+1. Ejecuta solo lecturas: `git status` y `git branch --show-current`. Con eso avísame del estado actual antes de proponer cambios o de pedirme cualquier comando: rama, si hay cambios sin commitear, y si hace falta `git pull` u otra cosa.
+2. No ejecutes `git pull`, `git fetch`, `git switch`, `git add`, `git commit` ni ningún comando que modifique el repositorio o lo sincronice con el remoto. Dime el comando y espera: lo ejecuto yo.
+3. Si hay cambios sin commitear, detente y avísame. No pidas un `git pull` encima de cambios locales.
+4. Si el árbol está limpio y, según el estado, la rama va detrás de su remoto o no consta que esté al día, avísame y espera a que yo haga `git pull`. Si te digo que falló, detente.
+5. Si estoy en `master` o `main`, propón la rama (`git switch -c notes/<archivo>-review`) y espera. No la crees tú.
+6. Confirma el archivo y la sección a revisar.
 
 ## Flujo por sección (obligatorio, en este orden)
 
@@ -63,6 +66,7 @@ Mientras analizas la sección pedida, si algo parece desactualizado, incorrecto 
 
 ## Git
 
+- Antes de cualquier comando que no sea de lectura, avísame del estado actual y de si hace falta `git pull` u otro comando. Esos comandos los ejecuto yo. Tú solo corres lecturas: `git status`, `git branch --show-current`, `git diff` y `git log`.
 - Nunca hagas `git add .` ni `git add -A`. Agrega solo el archivo editado.
 - Un commit por sección aprobada. Estos commit prefiero hacer a mano, tú me los das y yo los copio manualmente en una terminal. Si el staging incluye algo más, aborta y avísame.
 - Formato: Conventional Commits, en inglés, con el archivo o tema como scope.
