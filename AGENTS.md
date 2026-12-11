@@ -64,6 +64,18 @@ Mientras analizas la sección pedida, si algo parece desactualizado, incorrecto 
 - No agregues contenido nuevo que no pueda verificar.
 - Si algo es cuestionable, márcalo como pregunta en lugar de reescribirlo.
 
+## Ejemplos
+
+Los identificadores de los ejemplos van en inglés. Las explicaciones se quedan en el idioma del apunte. Los diagramas se quedan en castellano.
+
+- Tablas, columnas, bases de datos, claves y valores de JSON, y argumentos de comandos (`createdb`, `psql`, `\c`) van en inglés.
+- Si pego un ejemplo con un identificador en castellano, cámbialo a inglés y dime qué token cambió. Una columna `nombre` pasa a `name`. Una base `tienda` pasa a `store`.
+- No uses `clientes`, `pedidos`, `cliente_id`, `nombre` ni `tienda` como nombres de ejemplo.
+- Una columna de importe de ejemplo se llama `amount`, no `total`.
+- Los nombres de personas en los ejemplos van en inglés, como Ann y Luke.
+- Si una explicación cita un ejemplo, cambia solo ese token para que coincida. No reescribas la explicación.
+- Los diagramas (Mermaid y los cuadros) se quedan en castellano, incluidas sus etiquetas. El diagrama relacional de `software/BD/postgresql/postgreSQL.md` conserva `clientes`, `pedidos`, `nombre`, `cliente_id`, `total`, Ana y Luis.
+
 ## Git
 
 - Antes de cualquier comando que no sea de lectura, avísame del estado actual y de si hace falta `git pull` u otro comando. Esos comandos los ejecuto yo. Tú solo corres lecturas: `git status`, `git branch --show-current`, `git diff` y `git log`.
