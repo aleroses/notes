@@ -412,3 +412,31 @@ Con `local` conectado, en el Object Explorer: clic derecho en **local** → **Cr
 La base aparece dentro de **Databases**, debajo de `local`. Si no sale, clic derecho en **Databases** → **Refresh…**. Si el nombre ya existe (porque se creó antes con `createdb`), pgAdmin avisa de que está duplicada y hay que elegir otro.
 
 Para trabajar en ella: clic derecho en `store` → **Query Tool**. El editor queda abierto sobre esa base, igual que `\c store` en `psql`.
+
+## Crear una tabla e insertar filas
+
+Hay que estar dentro de `store`. En `psql` el prompt es `store=#`. En pgAdmin, el Query Tool es el que se abre con clic derecho en `store`.
+
+`CREATE TABLE` crea la tabla. `INSERT INTO` mete filas en esa tabla. Se subraya la orden y se ejecuta con **Ejecutar script** o `F5`.
+
+```sql
+CREATE TABLE clients (
+    id INTEGER,
+    name VARCHAR(100),
+    email VARCHAR(150)
+);
+
+INSERT INTO clients (id, name, email) VALUES
+(1, 'John Smith', 'john@test.com'),
+(2, 'Mary Guns', 'mary@test.com');
+```
+
+`'John Smith'` y los correos van entre comillas simples: son valores. `clients`, `id`, `name` y `email` son nombres.
+
+Sin esquema en el nombre, PostgreSQL la guarda en `public`. Cada base nueva ya trae ese esquema, y en la instalación por defecto es el destino de un `CREATE TABLE` sin esquema. En el Object Explorer: `local` → **Databases** → `store` → **Schemas** → **public** → **Tables**. Ahí aparece `clients`. Las dos filas quedan dentro de esa tabla. Si no sale, clic derecho en **Tables** → **Refresh…**.
+
+En `psql`, `\dt` la lista en el esquema `public`.
+
+Si el editor estaba abierto sobre `postgres` y no sobre `store`, la tabla se crea en `postgres`, por el mismo camino **Schemas** → **public** → **Tables**, y no aparece dentro de `store`.
+
+Fuente: [PostgreSQL 16 — Schemas, The Public Schema](https://www.postgresql.org/docs/16/ddl-schemas.html), consultado 2026-12-10.
