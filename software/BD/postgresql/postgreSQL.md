@@ -33,12 +33,12 @@ Antes de guardar nada se decide la forma: qué tablas hay, qué columnas, y de q
 Una base no relacional no parte de tablas enlazadas. Cada registro suele llevar consigo todo lo que necesita. El mismo ejemplo, como documentos sueltos:
 
 ```text
-{ "cliente": "Ana",  "total": 12.00 }
-{ "cliente": "Ana",  "total":  4.50 }
-{ "cliente": "Luis", "total":  9.00 }
+{ "client": "Ann",  "amount": 12.00 }
+{ "client": "Ann",  "amount":  4.50 }
+{ "client": "Luke", "amount":  9.00 }
 ```
 
-«Ana» va repetida en cada pedido. No hay una fila de clientes a la que apuntar, ni una forma fija que todos los documentos deban cumplir: uno puede traer un teléfono y el siguiente no. No se consultan con SQL. Sirven cuando los registros son muy distintos entre sí o cuando se lee cada documento entero, sin cruzarlo con otros.
+«Ann» va repetida en cada pedido. No hay una fila de clientes a la que apuntar, ni una forma fija que todos los documentos deban cumplir: uno puede traer un teléfono y el siguiente no. No se consultan con SQL. Sirven cuando los registros son muy distintos entre sí o cuando se lee cada documento entero, sin cruzarlo con otros.
 
 Postgres puede guardar un JSON dentro de una columna. El sitio de los datos sigue siendo la tabla, así que la base sigue siendo relacional.
 
@@ -186,33 +186,49 @@ SELECT version();
 
 Un servidor guarda varias bases. Cada proyecto suele tener la suya. Al instalar ya existen tres: `postgres` (a la que entra `psql` si no dices otra), `template1` y `template0`. Una base nueva es una copia de `template1`.
 
-El nombre empieza por una letra y puede tener hasta 63 bytes. En este ejemplo se llama `tienda`.
+El nombre empieza por una letra y puede tener hasta 63 bytes. En este ejemplo se llama `store`.
 
 Dentro de `psql`, con el prompt `postgres=#`:
 
 ```sql
-CREATE DATABASE tienda;
+CREATE DATABASE store;
 ```
 
 El punto y coma cierra la orden. Si sale `CREATE DATABASE`, ya está creada. Para verla y entrar en ella:
 
 ```text
 \l
-\c tienda
+\c store
 ```
 
-`\l` lista las bases. `\c tienda` cambia a esa. El prompt pasa a `tienda=#`. Las órdenes SQL que escribas a partir de ahí ocurren dentro de `tienda`.
+`\l` lista las bases. `\c store` cambia a esa. El prompt pasa a `store=#`. Las órdenes SQL que escribas a partir de ahí ocurren dentro de `store`.
 
 Lo mismo, desde la terminal, sin abrir `psql` antes. `createdb` es el programa que envía ese `CREATE DATABASE` por ti:
 
 ```bash
-sudo -u postgres createdb tienda
-sudo -u postgres psql tienda
+sudo -u postgres createdb store
+sudo -u postgres psql store
 ```
 
-La segunda línea abre `psql` ya dentro de `tienda`. Si la base ya existe, `createdb` responde que `tienda` está duplicada.
+La segunda línea abre `psql` ya dentro de `store`. Si la base ya existe, `createdb` responde que `store` está duplicada.
 
 Lo mismo desde pgAdmin: clic derecho en el servidor `local` → **Create** → **Database…**. Los campos están en «Crear una base desde pgAdmin».
+
+## Comillas simples y dobles
+
+La comilla simple guarda un valor de texto. La doble guarda un nombre (tabla, columna o base) y distingue mayúsculas.
+
+```sql
+SELECT * FROM clients WHERE name = 'Ann';
+```
+
+`'Ann'` es el texto que se compara. `clients` y `name` van sin comillas: PostgreSQL los guarda en minúsculas. `"clients"` es el mismo nombre. `"Clients"` es otro, porque las comillas dobles no pasan el nombre a minúsculas.
+
+`"Ann"` no es el texto Ann. Es un nombre, y Postgres lo busca como tabla o columna.
+
+Para meter una comilla simple dentro del valor se escribe dos veces: `'Ann''s order'`. Eso no es una comilla doble.
+
+Fuente: [PostgreSQL 16 — Lexical Structure](https://www.postgresql.org/docs/16/sql-syntax-lexical.html), consultado 2026-12-10.
 
 ## Por qué al instalar no hay contraseña
 
@@ -226,7 +242,7 @@ Hay dos «postgres» distintos, y ninguno recibe una contraseña el día de la i
 Peer solo vale para conexiones locales (el enchufe de `/var/run/postgresql/`). Si te conectas por red, al puerto TCP, ese método no se usa. Ahí sí haría falta una contraseña, y como el rol no tiene ninguna, esa vía no entra hasta que la crees. Desde `psql`:
 
 ```sql
-ALTER USER postgres PASSWORD 'una_clave';
+ALTER USER postgres PASSWORD 'a_password';
 ```
 
 Hasta que no hagas eso, la forma normal de trabajar en esta máquina es `sudo -u postgres psql`.
@@ -353,7 +369,7 @@ Al abrir pgAdmin, **Servers** sale vacío. No falta ningún servidor: una instal
 pgAdmin entra por TCP, así que `peer` no aplica y el rol necesita contraseña. Si `postgres` no tiene una:
 
 ```bash
-sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'tu_contraseña';"
+sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'your_password';"
 ```
 
 Si la ventana pide una contraseña maestra, es de pgAdmin: cifra en este equipo las claves de los servidores que registres. No es la de Linux ni la de PostgreSQL.
@@ -380,15 +396,19 @@ El servidor ya registrado sigue en el Object Explorer. Con el mismo icono **Show
 3. Despliega `local`. Aparecen **Databases**, **Login/Group Roles** y **Tablespaces**. Dentro de **Databases** está la base `postgres`.
 4. Clic derecho en `postgres` → **Query Tool** abre el editor para escribir SQL.
 
+Para ejecutar una orden nueva, se subraya ese texto en el editor. El botón **Ejecutar script**, o `F5`, manda al servidor lo subrayado. Si no hay nada subrayado, corre el editor entero.
+
+Fuente: [pgAdmin 4 — Query Tool Toolbar](https://www.pgadmin.org/docs/pgadmin4/latest/query_tool_toolbar.html), consultado 2026-12-10.
+
 ### Crear una base desde pgAdmin
 
 Con `local` conectado, en el Object Explorer: clic derecho en **local** → **Create** → **Database…**. pgAdmin abre un formulario y, al guardar, ejecuta un `CREATE DATABASE` como el de la terminal. La base nueva es una copia de `template1`.
 
-1. Pestaña **General**, campo **Database:** el nombre, por ejemplo `tienda`. Empieza por una letra. **Owner** se queda en `postgres`, que es el rol con el que entraste.
+1. Pestaña **General**, campo **Database:** el nombre, por ejemplo `store`. Empieza por una letra. **Owner** se queda en `postgres`, que es el rol con el que entraste.
 2. Pestaña **Definition:** no hace falta cambiarla. **Template** vale `template1` y el resto hereda el idioma y la codificación de esa plantilla.
 3. La pestaña **SQL** muestra la orden que se va a enviar. Sirve para comprobar el nombre antes de guardar.
 4. **Save**.
 
 La base aparece dentro de **Databases**, debajo de `local`. Si no sale, clic derecho en **Databases** → **Refresh…**. Si el nombre ya existe (porque se creó antes con `createdb`), pgAdmin avisa de que está duplicada y hay que elegir otro.
 
-Para trabajar en ella: clic derecho en `tienda` → **Query Tool**. El editor queda abierto sobre esa base, igual que `\c tienda` en `psql`.
+Para trabajar en ella: clic derecho en `store` → **Query Tool**. El editor queda abierto sobre esa base, igual que `\c store` en `psql`.
