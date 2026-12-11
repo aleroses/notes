@@ -1,0 +1,394 @@
+# PostgreSQL
+
+Apuntes para esta máquina: **Pop!_OS 24.04** (basada en Ubuntu), con **PostgreSQL 16** ya instalado y el servicio en marcha.
+
+Fuentes: [Qué es PostgreSQL](https://www.postgresql.org/docs/16/intro-whatis.html), [descarga para Ubuntu](https://www.postgresql.org/download/linux/ubuntu/), [autenticación peer](https://www.postgresql.org/docs/16/auth-peer.html), [puerto y escucha](https://www.postgresql.org/docs/16/runtime-config-connection.html), [quién puede entrar](https://www.postgresql.org/docs/16/auth-pg-hba-conf.html), [cómo entrar a la base](https://www.postgresql.org/docs/16/tutorial-accessdb.html), [crear una base](https://www.postgresql.org/docs/16/tutorial-createdb.html), [`CREATE DATABASE`](https://www.postgresql.org/docs/16/sql-createdatabase.html), [`psql`](https://www.postgresql.org/docs/16/app-psql.html), [pgAdmin](https://www.pgadmin.org/), [DBeaver](https://dbeaver.io/), [TablePlus](https://tableplus.com/) y [DataGrip](https://www.jetbrains.com/datagrip/).
+
+## Qué es
+
+PostgreSQL (se dice «Postgres») es una base de datos **relacional**. La documentación la llama objeto-relacional: sigue siendo relacional, y además deja definir tipos de datos propios. No es una base no relacional.
+
+### Qué significa que sea relacional
+
+«Relacional» describe **cómo se organizan los datos**. En este modelo cada tabla es una relación: un conjunto de filas con las mismas columnas. Las tablas se enlazan con un número compartido, no copiando el mismo texto en todos lados.
+
+Un cliente y sus pedidos, en Postgres, van en dos tablas:
+
+```text
+clientes                         pedidos
+┌────┬────────┐                  ┌────┬────────────┬─────────┐
+│ id │ nombre │                  │ id │ cliente_id │ total   │
+├────┼────────┤                  ├────┼────────────┼─────────┤
+│ 1  │ Ana    │                  │ 10 │ 1          │ 12.00   │
+│ 2  │ Luis   │                  │ 11 │ 1          │  4.50   │
+└────┴────────┘                  └────┴────────────┴─────────┘
+```
+
+Ana está escrita **una vez**. Los pedidos 10 y 11 no repiten su nombre: `cliente_id = 1` apunta a la fila de Ana. Si Ana cambia de nombre, se cambia una fila y los pedidos siguen siendo suyos. La base puede impedir un pedido cuyo `cliente_id` no exista.
+
+Antes de guardar nada se decide la forma: qué tablas hay, qué columnas, y de qué tipo es cada una (texto, número, fecha). Después cada fila nueva tiene que caber en esa forma. Para leer y cruzar tablas se usa SQL.
+
+### Qué sería no relacional
+
+Una base no relacional no parte de tablas enlazadas. Cada registro suele llevar consigo todo lo que necesita. El mismo ejemplo, como documentos sueltos:
+
+```text
+{ "cliente": "Ana",  "total": 12.00 }
+{ "cliente": "Ana",  "total":  4.50 }
+{ "cliente": "Luis", "total":  9.00 }
+```
+
+«Ana» va repetida en cada pedido. No hay una fila de clientes a la que apuntar, ni una forma fija que todos los documentos deban cumplir: uno puede traer un teléfono y el siguiente no. No se consultan con SQL. Sirven cuando los registros son muy distintos entre sí o cuando se lee cada documento entero, sin cruzarlo con otros.
+
+Postgres puede guardar un JSON dentro de una columna. El sitio de los datos sigue siendo la tabla, así que la base sigue siendo relacional.
+
+Es de código abierto: se puede usar, modificar y repartir sin pagar, para uso personal, de clase o de trabajo. Sirve para una lista pequeña o para una aplicación grande. Un cambio se confirma entero o no se confirma, y varias personas pueden escribir a la vez sin pisarse.
+
+### Servidor y cliente
+
+En el día a día hay dos programas. Uno guarda los datos y el otro sirve para pedirlos. Aquí «cliente» es ese programa, no la persona de la tabla `clientes`.
+
+El **servidor** es el programa de PostgreSQL que queda encendido en segundo plano. En esta máquina lo arranca el servicio `postgresql`. Es el único que abre los archivos de `/var/lib/postgresql/16/main/`. Escucha por el enchufe local y por el puerto **5432**. Si el servicio está parado, los archivos siguen en el disco, pero nadie puede consultarlos.
+
+El servidor no es el ordenador. El ordenador puede llamarse servidor cuando otros equipos se conectan a él. En estos apuntes, servidor es el programa. Cliente y servidor están los dos en este Pop!_OS.
+
+El **cliente** es cualquier programa que se conecta al servidor, le manda una orden SQL y muestra la respuesta. No abre los archivos de datos. El cliente de la terminal se llama `psql`: por eso el trabajo de cada día empieza con `sudo -u postgres psql`. Una aplicación hecha en otro lenguaje, o un programa con ventanas, también son clientes. Varios pueden hablar con el mismo servidor a la vez.
+
+```mermaid
+flowchart LR
+  tu["Tú"] -->|"sudo -u postgres psql"| psql["Cliente: psql"]
+  app["Una aplicación"] --> otro["Otro cliente"]
+  psql -->|"SQL"| servidor["Servidor PostgreSQL\npuerto 5432"]
+  otro -->|"SQL"| servidor
+  servidor -->|"lee y escribe"| datos["/var/lib/postgresql/16/main"]
+```
+
+El comando del diagrama, de izquierda a derecha:
+
+```bash
+sudo -u postgres psql
+```
+
+`sudo`
+Ejecuta el programa que va al final con otra identidad. Tu usuario de todos los días no es el dueño del servidor, así que hace falta este paso para poder entrar.
+
+`-u`
+Bandera de `sudo`. La `u` viene de *user* (usuario). Avisa que la palabra siguiente es el nombre de la cuenta con la que hay que ejecutar el programa. Sin `-u`, `sudo` usaría la cuenta de administrador `root`.
+
+`postgres`
+El nombre que lee `-u`. Es la cuenta de Linux que se creó al instalar PostgreSQL, la misma que arranca el servidor. No es una contraseña ni el nombre de una base.
+
+`psql`
+El programa que `sudo` pone en marcha. Es el cliente de la terminal: se conecta al servidor que ya está encendido y deja el prompt para escribir SQL.
+
+## Cómo se instala en Linux
+
+En Pop!_OS y Ubuntu el paquete ya viene en los repositorios del sistema. Con esto basta:
+
+```bash
+sudo apt update
+sudo apt install postgresql postgresql-contrib
+```
+
+`postgresql` instala el servidor. `postgresql-contrib` añade utilidades extra que casi siempre conviene tener. Al terminar, el sistema crea el servicio, lo arranca y deja un clúster listo. No hace falta configurar nada para empezar.
+
+Comprobar que está vivo:
+
+```bash
+pg_lsclusters
+```
+
+En esta máquina la salida es un clúster `16 / main`, puerto `5432`, estado `online`.
+
+Si más adelante quieres una versión distinta de la que trae Pop!_OS, el proyecto publica su propio repositorio: [postgresql.org/download/linux/ubuntu](https://www.postgresql.org/download/linux/ubuntu/). Para estos apuntes no hace falta; la 16 del sistema es la que se usa aquí.
+
+## Dónde se empieza a trabajar
+
+No se editan los archivos de datos a mano. Se entra con `psql` y se escriben órdenes SQL. Los archivos del disco solo importan para saber dónde está cada cosa.
+
+Hay tres sitios. La versión y el nombre del clúster (`16` y `main`) salen en la ruta.
+
+**Configuración.** Aquí se cambia el puerto, quién puede entrar y desde dónde. Es el sitio que se abre si hay que ajustar algo.
+
+```text
+/etc/postgresql/
+└── 16/
+    └── main/
+        ├── conf.d/
+        ├── environment
+        ├── pg_ctl.conf
+        ├── pg_hba.conf
+        ├── pg_ident.conf
+        ├── postgresql.conf
+        └── start.conf
+```
+
+`postgresql.conf` es la configuración general (incluye el puerto). `pg_hba.conf` dice quién puede conectarse y si hace falta contraseña.
+
+**Datos.** Aquí vive la base de verdad: tablas, índices y el registro de cambios. El dueño es el usuario del sistema `postgres`. Tu usuario normal no puede listar el interior, y no debe mover esos archivos.
+
+```text
+/var/lib/postgresql/
+└── 16/
+    └── main/
+```
+
+**Programas.** Los ejecutables de esta versión están aquí. `psql` también está en el `PATH`, así que se llama directo.
+
+```text
+/usr/lib/postgresql/16/
+├── bin/
+└── lib/
+```
+
+Dos carpetas más, por si hay que mirarlas:
+
+- `/var/run/postgresql/` — el enchufe local por el que `psql` habla con el servidor sin salir de la máquina.
+- `/var/log/postgresql/` — el registro. El de este clúster es `postgresql-16-main.log`.
+
+Para arrancar, parar o ver el estado:
+
+```bash
+sudo systemctl status postgresql
+sudo systemctl start postgresql
+sudo systemctl stop postgresql
+```
+
+## Cómo entrar: `sudo -u postgres psql`
+
+```bash
+sudo -u postgres psql
+```
+
+Cada parte hace una cosa. El detalle está debajo del diagrama de «Servidor y cliente».
+
+- `sudo` ejecuta el programa final con otra identidad.
+- `-u` avisa que lo siguiente es el nombre de esa cuenta.
+- `postgres` es la cuenta de Linux del servidor. Su carpeta personal es `/var/lib/postgresql`.
+- `psql` abre la consola SQL.
+
+El prompt `postgres=#` significa que estás dentro, como administrador de la base. Para salir: `\q`.
+
+Primeras órdenes útiles, ya dentro:
+
+```bash
+SELECT version();
+\h
+\?
+\l
+\dt
+\q
+```
+
+`SELECT version();` muestra la versión. `\l` lista las bases. `\q` cierra `psql`.
+
+## Crear una base de datos
+
+Un servidor guarda varias bases. Cada proyecto suele tener la suya. Al instalar ya existen tres: `postgres` (a la que entra `psql` si no dices otra), `template1` y `template0`. Una base nueva es una copia de `template1`.
+
+El nombre empieza por una letra y puede tener hasta 63 bytes. En este ejemplo se llama `tienda`.
+
+Dentro de `psql`, con el prompt `postgres=#`:
+
+```sql
+CREATE DATABASE tienda;
+```
+
+El punto y coma cierra la orden. Si sale `CREATE DATABASE`, ya está creada. Para verla y entrar en ella:
+
+```text
+\l
+\c tienda
+```
+
+`\l` lista las bases. `\c tienda` cambia a esa. El prompt pasa a `tienda=#`. Las órdenes SQL que escribas a partir de ahí ocurren dentro de `tienda`.
+
+Lo mismo, desde la terminal, sin abrir `psql` antes. `createdb` es el programa que envía ese `CREATE DATABASE` por ti:
+
+```bash
+sudo -u postgres createdb tienda
+sudo -u postgres psql tienda
+```
+
+La segunda línea abre `psql` ya dentro de `tienda`. Si la base ya existe, `createdb` responde que `tienda` está duplicada.
+
+Lo mismo desde pgAdmin: clic derecho en el servidor `local` → **Create** → **Database…**. Los campos están en «Crear una base desde pgAdmin».
+
+## Por qué al instalar no hay contraseña
+
+Hay dos «postgres» distintos, y ninguno recibe una contraseña el día de la instalación.
+
+1. **El usuario de Linux** `postgres` existe para que el servicio tenga dueño. No es una cuenta para iniciar sesión en el escritorio. Por eso no se le pone contraseña: entras en su nombre con `sudo`, y el que se identifica eres tú.
+2. **El rol de la base** `postgres` es el administrador dentro de PostgreSQL. En las conexiones locales, Pop!_OS y Ubuntu usan el método **peer**: el servidor le pregunta al núcleo de Linux «¿qué usuario del sistema es este?» y, si el nombre coincide con el rol, deja pasar. No mira ninguna contraseña.
+
+`sudo -u postgres psql` funciona por las dos cosas a la vez: `sudo` te convierte en el usuario de Linux `postgres`, y peer acepta esa conexión porque el nombre coincide.
+
+Peer solo vale para conexiones locales (el enchufe de `/var/run/postgresql/`). Si te conectas por red, al puerto TCP, ese método no se usa. Ahí sí haría falta una contraseña, y como el rol no tiene ninguna, esa vía no entra hasta que la crees. Desde `psql`:
+
+```sql
+ALTER USER postgres PASSWORD 'una_clave';
+```
+
+Hasta que no hagas eso, la forma normal de trabajar en esta máquina es `sudo -u postgres psql`.
+
+## Puerto por defecto
+
+**5432.** Es el puerto TCP que escucha el servidor. En esta instalación está escrito en `/etc/postgresql/16/main/postgresql.conf` (`port = 5432`) y `pg_lsclusters` lo confirma.
+
+Por defecto solo acepta conexiones desde la propia máquina (`localhost`). Cambiar el puerto obliga a reiniciar el servicio.
+
+## Conexiones desde otra máquina
+
+Hoy el servidor solo acepta clientes de esta laptop. Para que entre otro equipo (el celular, pgAdmin en otra computadora) hay que abrir dos puertas: dónde escucha, y a quién se le deja pasar. Abrir la primera no abre la segunda.
+
+Los dos archivos están en `/etc/postgresql/16/main/`. Hay que editarlos con `sudo`, porque son del usuario `postgres`.
+
+**Dónde escucha:** `postgresql.conf`. La línea viene comentada, y comentada vale `localhost`:
+
+```text
+#listen_addresses = 'localhost'
+```
+
+Se le quita el `#` y se elige la dirección. `'*'` escucha en todas las redes de esta máquina, que es lo práctico en una laptop cuya IP cambia. También se puede poner solo la IP de la red de casa. El puerto sigue en la línea de abajo, `port = 5432`. Este cambio obliga a reiniciar:
+
+```bash
+sudo systemctl restart postgresql
+```
+
+**A quién se le deja pasar:** `pg_hba.conf`. Cada línea es una regla. Postgres usa la primera que coincide con la conexión; si ninguna coincide, la rechaza. Una regla de red tiene cinco campos: tipo, base, usuario, dirección del cliente y método. Para el celular, una sola IP y con contraseña:
+
+```text
+host    all    postgres    192.168.1.50/32    scram-sha-256
+```
+
+`host` es una conexión por red. `all` vale para cualquier base. `192.168.1.50/32` es un solo equipo; se cambia por la IP real del cliente. `scram-sha-256` pide la contraseña del rol y no la manda en claro. `peer` no sirve aquí: solo vale para programas de esta misma máquina.
+
+Ese archivo se recarga sin cortar el servicio:
+
+```bash
+sudo systemctl reload postgresql
+```
+
+Antes de probar, el rol tiene que tener clave (`ALTER USER postgres PASSWORD '...'`). Si el cortafuegos de Pop!_OS está activo, también tiene que permitir el puerto `5432`. Conviene autorizar la IP del cliente o la red de casa, y no la red entera de internet.
+
+## Clientes y herramientas
+
+El servidor es uno. El cliente es el programa que se conecta, manda SQL y muestra la respuesta. `psql` es el que ya viene con la instalación. Los demás hacen el mismo trabajo con ventanas, o desde el código de una aplicación.
+
+**`psql`.** El cliente oficial de la terminal. Viene con PostgreSQL. Es el que se abre con `sudo -u postgres psql`. Sirve para escribir SQL, ver las bases (`\l`) y salir (`\q`). No tiene ventanas.
+
+**pgAdmin 4.** El cliente gráfico del propio proyecto PostgreSQL. En esta máquina está la aplicación de escritorio: una ventana, sin Apache y sin abrirse en el navegador. Muestra las bases y las tablas en un árbol, trae un editor de SQL y permite crear usuarios, hacer copias y revisar el servidor sin memorizar cada orden. Es libre. La instalación está en la sección siguiente.
+
+**DBeaver.** Programa de escritorio para mirar y editar bases de varios tipos, PostgreSQL entre ellas. La edición Community es libre. Sirve para recorrer tablas, escribir consultas y ver los resultados en una cuadrícula.
+
+**TablePlus.** Cliente nativo, con ventana propia, para Linux, macOS y Windows. Se usa para conectar, revisar tablas y lanzar SQL con una interfaz más simple. La versión gratuita tiene un límite de uso; la de pago lo quita.
+
+**DataGrip.** El cliente de JetBrains, de pago. Es un editor de SQL con autocompletado y con las mismas ideas que sus otros entornos. También se conecta a otros motores, no solo a PostgreSQL.
+
+**Aplicaciones externas.** Una web, un script o el programa de un celular también son clientes. No abren los archivos de `/var/lib/postgresql/16/main/`: usan una librería que habla con el servidor. Para conectar les hace falta el equipo (`localhost` si están en esta máquina), el puerto `5432`, el nombre de la base, el usuario y, si la conexión va por red, la contraseña del rol. En esta instalación la vía local sigue siendo `peer`, así que una aplicación que entre por el puerto necesita la clave creada con `ALTER USER`.
+
+## Instalar pgAdmin 4
+
+La que se usa aquí es la **aplicación de escritorio**. Se abre desde el menú, como cualquier programa. No hace falta Apache ni un sitio web.
+
+pgAdmin publica tres paquetes distintos. Conviene instalar solo el primero:
+
+- `pgadmin4-desktop` abre una ventana en este equipo. Trae consigo `pgadmin4-server`, que es el programa de pgAdmin, no un servidor web.
+- `pgadmin4` instala el escritorio y el modo web.
+- `pgadmin4-web` es solo el modo web. Instala Apache y, al configurarlo, pide un correo y una contraseña. Esa cuenta sirve para entrar a pgAdmin en el navegador. No es el usuario de Linux ni el rol de PostgreSQL.
+
+Al pegar de una vez el bloque de la documentación se ejecutaron las tres instalaciones, porque en esta zsh una línea que empieza por `#` no se trata como comentario. Apache quedó instalado y `setup-web.sh` se detuvo pidiendo ese correo. Se canceló quitando el modo web. La app de escritorio no pide ese correo.
+
+Pop!\_OS 24.04 no aparece en la [página APT de pgAdmin](https://www.pgadmin.org/download/pgadmin-4-apt/), pero Ubuntu 24.04 (Noble) sí, desde la versión 8.7. La documentación dice que los comandos valen en derivadas que guardan esa base en `/etc/os-release`. El equipo de pgAdmin no prueba las derivadas, así que el primer paso es comprobar el nombre:
+
+```bash
+. /etc/os-release && echo ${UBUNTU_CODENAME:-$VERSION_CODENAME}
+```
+
+Tiene que imprimir `noble`. En esta máquina lo imprimió.
+
+Luego se añade la clave, el repositorio y se instala solo el escritorio:
+
+```bash
+curl -fsS https://www.pgadmin.org/static/packages_pgadmin_org.pub | sudo gpg --dearmor --yes -o /etc/apt/keyrings/packages-pgadmin-org.gpg
+
+sudo tee /etc/apt/sources.list.d/pgadmin4.sources > /dev/null <<EOF
+Types: deb
+URIs: https://ftp.postgresql.org/pub/pgadmin/pgadmin4/apt/$(. /etc/os-release && echo ${UBUNTU_CODENAME:-$VERSION_CODENAME})
+Suites: pgadmin4
+Components: main
+Signed-By: /etc/apt/keyrings/packages-pgadmin-org.gpg
+EOF
+
+sudo rm -f /etc/apt/sources.list.d/pgadmin4.list
+sudo apt update
+sudo apt install pgadmin4-desktop
+```
+
+`apt update` debe mostrar una línea de `ftp.postgresql.org/pub/pgadmin/pgadmin4/apt/noble`. En esta máquina quedó instalada la **9.19**. Las actualizaciones llegan con el resto del sistema: `sudo apt update && sudo apt upgrade`.
+
+El modo web se quitó con:
+
+```bash
+sudo apt remove pgadmin4-web pgadmin4
+sudo apt autoremove
+sudo systemctl disable --now apache2
+```
+
+Apache sigue en el disco, apagado y sin arranque al encender. La ventana de pgAdmin no lo usa.
+
+Tampoco hace falta conservarlo. `pgadmin4-desktop` depende de `pgadmin4-server`, y ese pide Python y la librería cliente de PostgreSQL (`libpq5`). Apache no está en esa lista: lo pedía `pgadmin4-web`, que ya se quitó. `javascript-common` solo lo sugiere. Para borrarlo, y las librerías que se instalaron solo por él:
+
+```bash
+sudo apt remove apache2
+sudo apt autoremove
+```
+
+### Registrar el servidor local
+
+Al abrir pgAdmin, **Servers** sale vacío. No falta ningún servidor: una instalación nueva no trae ninguno. Los «PostgreSQL 12» y «PostgreSQL 18» de un tutorial ya estaban registrados en el pgAdmin de ese curso. Aquí el motor es PostgreSQL 16 y hay que añadirlo a mano.
+
+`ALTER USER` solo guarda la contraseña del rol `postgres`. No crea la entrada en el árbol. La contraseña es el texto que va entre las comillas; un espacio al final también cuenta.
+
+pgAdmin entra por TCP, así que `peer` no aplica y el rol necesita contraseña. Si `postgres` no tiene una:
+
+```bash
+sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'tu_contraseña';"
+```
+
+Si la ventana pide una contraseña maestra, es de pgAdmin: cifra en este equipo las claves de los servidores que registres. No es la de Linux ni la de PostgreSQL.
+
+El panel de la izquierda es el **Object Explorer**. Si no se ve, el icono **Show/hide object explorer** de la barra lo muestra o lo oculta. **Servers** está ahí dentro. El registro se hace en ese panel:
+
+1. Clic derecho en **Servers** → **Register** → **Server…**
+2. Pestaña **General**, campo **Name:** `local`. Es solo la etiqueta dentro de pgAdmin.
+3. Pestaña **Connection**:
+   - **Host name/address:** `localhost`
+   - **Port:** `5432`
+   - **Maintenance database:** `postgres`
+   - **Username:** `postgres`
+   - **Password:** la contraseña del rol
+   - Marcar **Save password** si no se quiere escribirla cada vez
+4. **Save**.
+
+### Conectarse al servidor `local`
+
+El servidor ya registrado sigue en el Object Explorer. Con el mismo icono **Show/hide object explorer** se abre el panel si estaba oculto.
+
+1. Clic en `local`. Si pide contraseña, es la del rol `postgres`.
+2. Si el clic derecho muestra **Disconnect from server**, la conexión ya está hecha. **Connect Server** solo sale cuando el servidor está desconectado.
+3. Despliega `local`. Aparecen **Databases**, **Login/Group Roles** y **Tablespaces**. Dentro de **Databases** está la base `postgres`.
+4. Clic derecho en `postgres` → **Query Tool** abre el editor para escribir SQL.
+
+### Crear una base desde pgAdmin
+
+Con `local` conectado, en el Object Explorer: clic derecho en **local** → **Create** → **Database…**. pgAdmin abre un formulario y, al guardar, ejecuta un `CREATE DATABASE` como el de la terminal. La base nueva es una copia de `template1`.
+
+1. Pestaña **General**, campo **Database:** el nombre, por ejemplo `tienda`. Empieza por una letra. **Owner** se queda en `postgres`, que es el rol con el que entraste.
+2. Pestaña **Definition:** no hace falta cambiarla. **Template** vale `template1` y el resto hereda el idioma y la codificación de esa plantilla.
+3. La pestaña **SQL** muestra la orden que se va a enviar. Sirve para comprobar el nombre antes de guardar.
+4. **Save**.
+
+La base aparece dentro de **Databases**, debajo de `local`. Si no sale, clic derecho en **Databases** → **Refresh…**. Si el nombre ya existe (porque se creó antes con `createdb`), pgAdmin avisa de que está duplicada y hay que elegir otro.
+
+Para trabajar en ella: clic derecho en `tienda` → **Query Tool**. El editor queda abierto sobre esa base, igual que `\c tienda` en `psql`.
