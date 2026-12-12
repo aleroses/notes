@@ -235,6 +235,48 @@ input {
   letter-spacing: 0.02em;
 }
 
+.header__verbs ul {
+  list-style: none;
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 10px;
+
+  width: 100%;
+
+  margin: 0;
+
+  padding: 0;
+}
+
+.header__verbs li {
+  padding: 0.45rem 0.9rem;
+
+  border-radius: 999px;
+
+  background: rgba(255, 255, 255, 0.1);
+
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  font-family: var(--font-family);
+
+  font-size: 0.95rem;
+
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 480px) {
+  .header__verbs li {
+    font-size: 0.9rem;
+  }
+}
+
 /*==================================================
 = Definitions
 ==================================================*/
@@ -289,6 +331,8 @@ input {
   margin: 0;
   padding: 0;
 
+  padding-inline-start: 0;
+
   width: 100%;
 
   display: flex;
@@ -312,11 +356,17 @@ input {
 .definitions__panel li {
   width: 100%;
 
+  list-style: none;
+
   font-size: 1.05rem;
 
   line-height: 1.5;
 
   text-align: center;
+}
+
+.definitions__panel li::marker {
+  content: none;
 }
 
 .definitions__panel .category {
@@ -522,40 +572,16 @@ code {
 ==================================================*/
 
 .definition {
-  /* perspective: 1200px; */
-
   font-family: var(--font-family);
 
   width: 100%;
   max-width: 100%;
   min-width: 0;
-}
-
-.definition__card {
-  position: relative;
-
-  width: 100%;
-
   min-height: 120px;
-
-  transform-style: preserve-3d;
-
-  transition: transform 0.45s ease-in-out;
-}
-
-.definition__card.is-flipped {
-  transform: rotateY(180deg);
-}
-
-.definition__face {
-  position: absolute;
-
-  inset: 0;
 
   display: flex;
 
   justify-content: center;
-
   align-items: center;
 
   padding: 18px;
@@ -565,22 +591,16 @@ code {
   background: rgba(255, 255, 255, 0.08);
 
   border: 1px solid rgba(255, 255, 255, 0.12);
-
-  backface-visibility: hidden;
-
-  -webkit-backface-visibility: hidden;
 }
 
-.definition__face--back {
-  transform: rotateY(180deg);
-}
-
-.definition__list {
+.definition ul {
   list-style: none;
 
   margin: 0;
 
   padding: 0;
+
+  padding-inline-start: 0;
 
   width: 100%;
 
@@ -588,39 +608,35 @@ code {
 
   flex-direction: column;
 
+  align-items: center;
+
   gap: 10px;
 
   text-align: center;
 }
 
-.definition__list li {
+.definition li {
+  width: 100%;
+
+  list-style: none;
+
   font-size: 1.05rem;
 
   line-height: 1.5;
+
+  text-align: center;
 }
 
-.definition__verbs {
-  display: flex;
-
-  flex-wrap: wrap;
-
-  justify-content: center;
-
-  gap: 10px;
+.definition li::marker {
+  content: none;
 }
 
-.definition__verb {
-  padding: 0.45rem 0.9rem;
+.definition .category {
+  color: var(--text-secondary);
 
-  border-radius: 999px;
+  font-size: var(--font-title);
 
-  background: rgba(255, 255, 255, 0.1);
-
-  border: 1px solid rgba(255, 255, 255, 0.15);
-
-  font-family: var(--font-family);
-
-  font-size: 0.95rem;
+  font-weight: 500;
 
   letter-spacing: 0.04em;
 }
@@ -661,22 +677,6 @@ code {
   line-height: 1.6;
 }
 
-/*==================================================
-= Flip
-==================================================*/
-
-.definition__card {
-  cursor: pointer;
-}
-
-.definition__card:hover {
-  transform: translateY(-2px);
-}
-
-.definition__card.is-flipped:hover {
-  transform: rotateY(180deg) translateY(-2px);
-}
-
 @media (max-width: 480px) {
   .panel {
     padding: 18px;
@@ -684,32 +684,9 @@ code {
     gap: 18px;
   }
 
-  .definition__card {
+  .definition {
     min-height: 110px;
   }
-
-  .definition__verb {
-    font-size: 0.9rem;
-  }
-}
-
-.definition__card {
-  perspective: 1200px;
-}
-
-.definition__inner {
-  position: relative;
-  min-height: 120px;
-  transform-style: preserve-3d;
-  transition: transform 0.45s ease-in-out;
-
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.definition__inner.is-flipped {
-  transform: rotateY(180deg);
 }
 
 @font-face {

@@ -1,57 +1,16 @@
 <div class="flashcard card--back">
   <header class="header">
     <h1 class="header__word">{{word}}</h1>
+
+    {{#irregular_verbs}}
+    <div class="header__verbs">{{irregular_verbs}}</div>
+    {{/irregular_verbs}}
   </header>
 
   <section class="panel">
     <!-- Definition -->
 
-    <section class="definition">
-      <div class="definition__card">
-        <div class="definition__inner">
-          <!-- FRONT -->
-
-          <div
-            class="definition__face definition__face--front"
-          >
-            <!-- <ul class="definition__list">
-              <li>{{definition_01}}</li>
-
-              {{#definition_02}}
-              <li>{{definition_02}}</li>
-              {{/definition_02}}
-            </ul> -->
-            {{definitions}}
-          </div>
-
-          <!-- BACK -->
-
-          {{#irregular_verb_01}}
-
-          <div
-            class="definition__face definition__face--back"
-          >
-            <div class="definition__verbs">
-              <span class="definition__verb">
-                {{irregular_verb_01}}
-              </span>
-
-              {{#irregular_verb_02}}
-              <span class="definition__verb">
-                {{irregular_verb_02}}
-              </span>
-              {{/irregular_verb_02}} {{#irregular_verb_03}}
-              <span class="definition__verb">
-                {{irregular_verb_03}}
-              </span>
-              {{/irregular_verb_03}}
-            </div>
-          </div>
-
-          {{/irregular_verb_01}}
-        </div>
-      </div>
-    </section>
+    <section class="definition">{{definitions}}</section>
 
     <!-- Sentence -->
 
