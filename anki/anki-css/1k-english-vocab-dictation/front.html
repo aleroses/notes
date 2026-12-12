@@ -1,11 +1,26 @@
 <div class="flashcard card--front">
-  <header class="header glass">
-    <p class="header__title">
-      Write the sentence you hear.
-    </p>
+  <header class="header">
+    <p class="header__title">Write the sentence you hear.</p>
 
     <h1 class="header__word">{{word}}</h1>
   </header>
+
+  <section class="definitions" aria-label="Definitions">
+    <input
+      class="definitions__toggle"
+      id="definitions-reveal"
+      type="checkbox"
+    />
+
+    <label
+      class="definitions__panel glass"
+      for="definitions-reveal"
+    >
+      {{definitions}}
+    </label>
+  </section>
+
+  <div class="answer">{{type:sentence}}</div>
 
   <section class="audio" aria-label="Word audio controls">
     <div class="audio__button">{{word_audio}}</div>
@@ -14,6 +29,4 @@
 
     <div class="audio__button">{{sentence_audio}}</div>
   </section>
-
-  <section class="answer">{{type:sentence}}</section>
 </div>
