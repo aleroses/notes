@@ -34,7 +34,7 @@
 
   /* Typography */
 
-  --font-family: 'Roboto', 'Helvetica', sans-serif;
+  --font-family: Inter, sans-serif;
 
   --font-title: 0.95rem;
   --font-word: 2.3rem;
@@ -109,6 +109,7 @@ input {
 
   /* margin: 0; */
   color: var(--text-color);
+  font-family: var(--font-family);
   /* background-color: var(--second-bg-color); */
 
   background-image:
@@ -202,6 +203,8 @@ input {
 .header {
   text-align: center;
 
+  font-family: var(--font-family);
+
   display: flex;
 
   flex-direction: column;
@@ -228,7 +231,7 @@ input {
 
   font-size: var(--font-word);
 
-  font-weight: 700;
+  font-weight: 600;
 
   letter-spacing: 0.02em;
 }
@@ -270,6 +273,8 @@ input {
 
   justify-content: center;
   align-items: center;
+
+  font-family: var(--font-family);
 
   width: 100%;
   min-height: 120px;
@@ -390,6 +395,12 @@ input {
 /*==================================================
 = Answer
 ==================================================*/
+
+.answer input,
+#typeans,
+code {
+  font-family: var(--font-family);
+}
 
 /* .answer {
   display: flex;
@@ -514,6 +525,8 @@ input {
 .definition {
   perspective: 1200px;
 
+  font-family: var(--font-family);
+
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -606,7 +619,7 @@ input {
 
   border: 1px solid rgba(255, 255, 255, 0.15);
 
-  font-family: 'Roboto Mono', monospace;
+  font-family: var(--font-family);
 
   font-size: 0.95rem;
 
@@ -619,6 +632,8 @@ input {
 
 .sentence {
   display: flex;
+
+  font-family: var(--font-family);
 
   flex-direction: column;
 
@@ -697,3 +712,26 @@ input {
 .definition__inner.is-flipped {
   transform: rotateY(180deg);
 }
+
+@font-face {
+  font-family: Inter;
+  src: url('_Inter-Regular.ttf');
+  font-weight: 400;
+}
+@font-face {
+  font-family: Inter;
+  src: url('_Inter-Medium.ttf');
+  font-weight: 500;
+}
+@font-face {
+  font-family: Inter;
+  src: url('_Inter-SemiBold.ttf');
+  font-weight: 600;
+}
+
+/* @font-face {
+  font-family: 'Inter';
+  src: url('_Inter-Italic.ttf');
+  font-style: italic;
+  font-weight: 400;
+} */
