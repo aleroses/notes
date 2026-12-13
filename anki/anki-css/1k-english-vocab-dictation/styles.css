@@ -7,6 +7,7 @@
   --bg-color: #0f1117;
   --text-color: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.75);
+  --color-audio-button: aqua;
 
   --glass-bg: rgba(0, 0, 0, 0.1);
   --glass-border: rgba(255, 255, 255, 0.16);
@@ -163,12 +164,12 @@ input {
   align-items: center;
   gap: 1rem;
 
-  background: var(--glass-bg);
+  /* background: var(--glass-bg);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
 
   border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow); */
 
   /* border-radius: 0 0 20px 20px; */
   border-radius: var(--radius-card);
@@ -393,52 +394,6 @@ input {
 
 .definitions__panel:active {
   transform: scale(0.98);
-}
-
-/*==================================================
-= Audio
-==================================================*/
-
-.audio {
-  display: flex;
-
-  justify-content: center;
-
-  align-items: center;
-
-  gap: 18px;
-}
-
-.audio__button {
-  width: 48px;
-
-  height: 48px;
-
-  display: flex;
-
-  justify-content: center;
-
-  align-items: center;
-
-  border-radius: var(--radius-circle);
-
-  background: rgba(255, 255, 255, 0.08);
-
-  border: 1px solid rgba(255, 255, 255, 0.15);
-
-  cursor: pointer;
-
-  transition: var(--transition);
-}
-
-.audio__button:hover {
-  transform: translateY(-2px);
-
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.audio__button:active {
-  transform: scale(0.95);
 }
 
 /*==================================================
@@ -675,6 +630,80 @@ code {
   font-size: 0.95rem;
 
   line-height: 1.6;
+}
+
+.sentence__translation .hint {
+  color: aqua;
+}
+
+/*==================================================
+= Audio
+==================================================*/
+
+.audio {
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 18px;
+}
+
+.audio__button {
+  width: 48px;
+
+  height: 48px;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  border-radius: var(--radius-circle);
+
+  background: rgba(255, 255, 255, 0.08);
+
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  cursor: pointer;
+
+  transition: var(--transition);
+}
+
+.audio__button:hover {
+  transform: translateY(-2px);
+
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.audio__button:active {
+  transform: scale(0.95);
+}
+
+/* Anki Classes */
+
+/* .audioControls {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+} */
+
+.replay-button {
+  padding: 8px;
+}
+.replay-button svg {
+  width: 28px;
+  height: 28px;
+}
+
+.replay-button svg path {
+  fill: var(--color-audio-button);
+}
+.replay-button svg circle {
+  fill: none;
+  stroke: none;
 }
 
 @media (max-width: 480px) {
