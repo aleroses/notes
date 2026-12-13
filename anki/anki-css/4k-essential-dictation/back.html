@@ -4,24 +4,24 @@
 
     <div class="sentenceSection">
       <!-- <div class="sentenceContent"> -->
-      <p>{{type:Example Sentence}}</p>
+      <p>{{type:example_sentence}}</p>
       <!-- <span class="sentenceAudioButton"
           >{{sentence_audio}}</span
         > -->
       <!-- </div> -->
-      {{#Sentence Translation}}
+      {{#sentence_translation}}
       <p class="sentenceTranslation">
-        {{hint:Sentence Translation}}
+        {{hint:sentence_translation}}
       </p>
-      {{/Sentence Translation}}
+      {{/sentence_translation}}
     </div>
   </main>
 
-  {{#Image}}
-  <section class="sentenceImage">{{Image}}</section>
-  {{/Image}} {{^Image}}
+  {{#image}}
+  <section class="sentenceImage">{{image}}</section>
+  {{/image}} {{^image}}
   <div class="dividerLine"></div>
-  {{/Image}}
+  {{/image}}
 
   <div class="audioControls">
     <span class="sentenceAudioButton">
@@ -47,41 +47,4 @@
       </a>
     </div>
   </footer>
-
-  <!-- <script>
-    (() => {
-      const root = document.querySelector(
-        '.sentenceSection'
-      );
-      if (!root) return;
-
-      const replacements = new Map([
-        ['‘', "''"],
-        ['’', "'"],
-        ['‛', "'"],
-        ['′', "'"],
-        ['“', '"'],
-        ['”', '"'],
-      ]);
-
-      const pattern = /[‘’‛′“”]/;
-      const replacePattern = /[‘’‛′“”]/g;
-
-      const walker = document.createTreeWalker(
-        root,
-        NodeFilter.SHOW_TEXT
-      );
-
-      let node;
-
-      while ((node = walker.nextNode())) {
-        if (!pattern.test(node.textContent)) continue;
-
-        node.textContent = node.textContent.replace(
-          replacePattern,
-          (char) => replacements.get(char)
-        );
-      }
-    })();
-  </script> -->
 </div>
