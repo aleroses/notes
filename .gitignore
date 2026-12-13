@@ -94,8 +94,9 @@ out
 .pnp.*
 
 # ===== Solo anki/ =====
-anki/**/*.jpg
-anki/**/*.png
+# !anki/notes/img/*.png
+# anki/**/*.jpg
+# anki/**/*.png
 anki/**/*.mp4
 anki/**/*.pdf
 anki/**/*.epub
