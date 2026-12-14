@@ -1,19 +1,8 @@
-/*
-Variables del diseño del mazo
-Puedes cambiar los valores de estas variables para modificar el color y tamaño de letra, y así personalizar tu
-experiencia.
-*/
-
 :root {
-  /* Incrementa el valor de “max-width-card” para ampliar el ancho máximo de tu tarjeta.
-
-*/
+  /* Card size. Raise this to widen the card. */
   --max-width-card: 400px;
 
-  /* Incrementa el valor de font-size para aumentar el tamaño de la letra y así facilitar la lectura de la tarjeta. Si
-deseas que el texto sea más grande y fácil de ver, te sugerimos que también aumentes el valor de max-width (ancho
-máximo) de la tarjeta para tener más espacio para el texto. La variable max-width de la tarjeta es la primera variable,
-arriba de este comentario. */
+  /* Type scale. If you raise these, raise --max-width-card too. */
   --font-size-card: 18px;
   --font-size-targetWord: 25px;
   --font-size-targetWordFront: 20px;
@@ -22,10 +11,7 @@ arriba de este comentario. */
   --font-size-irregular-form: 16px;
   --font-size-instructionText: 15px;
 
-  /* Puedes cambiar el código de color de estas variables para modificar los colores mostrados en tus tarjetas. Los
-colores que dicen “NightMode” solo estarán activos cuando estés usando Anki en el modo nocturno o modo oscuro.
-
-*/
+  /* Colors. nightMode tokens apply when Anki is in dark mode. */
   --color-text-primary: #18191f;
   --color-nightMode-text-primary: #fbfafe;
   --color-card-background: #ffffff;
@@ -322,7 +308,7 @@ body {
   filter: invert(1) hue-rotate(180deg);
 }
 
-/* ESTILOS DEL MAZO---------------------------------------------------------*/
+/* Card */
 
 .card {
   padding: 16px;
@@ -347,18 +333,53 @@ body {
   color: var(--color-text-primary);
 }
 
+.customCard p {
+  margin: 0;
+}
+
 .nightMode .customCard {
   color: var(--color-nightMode-text-primary);
   background-color: var(--color-nightMode-card-background);
 }
 
-.cardFront {
+/* Front */
+
+.customCard--front {
   flex-direction: column;
   align-items: flex-start;
   padding: 16px;
 }
 
-.highlight .LMNOP {
+.customCard__verb {
+  font-size: var(--font-size-targetWordFront);
+  font-weight: 600;
+}
+
+.customCard .customCard__sentence {
+  font-size: var(--font-size-targetSentence);
+  font-weight: 600;
+  margin-top: 8px;
+  margin-bottom: 24px;
+}
+
+.customCard__sentence--boxed {
+  padding: 16px;
+  background-color: var(--color-boxed-background);
+  border-color: var(--color-boxed-border);
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 5px;
+}
+
+.nightMode .customCard__sentence--boxed {
+  background-color: var(--color-nightMode-boxed-background);
+  border-color: var(--color-nightMode-boxed-border);
+}
+
+/* Highlight. LMNOP is inside the sentence field. */
+
+.customCard__sentence--highlight .LMNOP,
+.customCard__row--highlight .LMNOP {
   background-color: var(--color-highlight-background);
   border-color: var(--color-highlight-border);
   border-style: solid;
@@ -367,20 +388,17 @@ body {
   border-radius: 5px;
 }
 
-.nighMode .highlight .LMNOP {
+.nightMode .customCard__sentence--highlight .LMNOP,
+.nightMode .customCard__row--highlight .LMNOP {
   background-color: var(
     --color-nightMode-highlight-background
   );
   border-color: var(--color-nightMode-highlight-border);
 }
 
-.instructionText {
-  font-size: var(--font-size-instructionText);
-  font-weight: 400;
-  margin: 8px 0px 6px 0px;
-}
+/* Back */
 
-.cardBack {
+.customCard--back {
   flex-direction: column;
   justify-content: flex-start;
   align-items: flex-start;
@@ -389,53 +407,71 @@ body {
   padding-bottom: 8px;
 }
 
-.targetWordContainer {
+.customCard__words {
   margin-top: 4px;
   margin-bottom: 16px;
 }
 
-.targetWord {
+.customCard__row {
+  width: 100%;
+  padding-left: 16px;
+  padding-right: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.customCard__word {
   font-size: var(--font-size-targetWord);
   font-weight: 600;
 }
 
-.targetWordFront {
-  font-size: var(--font-size-targetWordFront);
-  font-weight: 600;
-}
-
-.targetSentence {
-  font-size: var(--font-size-targetSentence);
-  font-weight: 600;
-  margin-bottom: 24px;
-}
-
-.boxed {
-  padding: 16px;
-  background-color: var(--color-boxed-background);
-  border-color: var(--color-boxed-border);
-  border-style: solid;
-  border-width: 1px;
-  border-radius: 5px;
-  margin-top: 8px;
-}
-.nightMode .boxed {
-  background-color: var(--color-nightMode-boxed-background);
-  border-color: var(--color-nightMode-boxed-border);
-}
-
-.centerText {
-  text-align: center;
-}
-
-.definitionsList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.customCard__block {
+  width: 100%;
   padding-left: 16px;
+  padding-right: 16px;
 }
 
-.definitionsList li::before {
+.customCard__block--translation {
+  width: auto;
+  padding-left: 12px;
+  padding-right: 0;
+}
+
+.customCard .customCard__label {
+  color: var(--color-header);
+  font-size: var(--font-size-header);
+  font-weight: 400;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.nightMode .customCard__label {
+  color: var(--color-nightMode-header);
+}
+
+.customCard__divider {
+  box-sizing: content-box;
+  width: 100%;
+  height: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-divider);
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.nightMode .customCard__divider {
+  border-bottom-color: var(--color-nightMode-divider);
+}
+
+/* Definitions */
+
+.customCard__list {
+  list-style: none;
+  margin: 0 0 0 12px;
+  padding: 0 0 0 16px;
+}
+
+.customCard__list li::before {
   content: '\2022';
   color: var(--color-list-bullets);
   display: inline-block;
@@ -444,36 +480,17 @@ body {
   font-size: 22px;
 }
 
-.wordAudioButtonFront {
-  margin-left: -4px;
-}
+/* Irregular forms */
 
-.wordAudioButtonBack {
-  margin-left: 4px;
-}
-.replay-button svg {
-  width: 26px;
-  height: 26px;
-}
-.replay-button {
-  padding: 8px;
-}
-.replay-button svg path {
-  fill: var(--color-audio-button);
-}
-.replay-button svg circle {
-  fill: none;
-  stroke: none;
-}
-
-.irregularFormsContainer {
+.customCard__pills {
   display: flex;
   flex-wrap: wrap;
   margin-top: 12px;
   margin-bottom: 16px;
+  margin-left: 12px;
 }
 
-.irregularForm {
+.customCard__pill {
   background-color: var(--color-irregular-form-background);
   border: 0.5px solid var(--color-irregular-form-border);
   border-radius: 40px;
@@ -482,7 +499,7 @@ body {
   margin-right: 10px;
 }
 
-.nightMode .irregularForm {
+.nightMode .customCard__pill {
   color: var(--color-nightMode-irregular-form-text);
   background-color: var(
     --color-nightMode-irregular-form-background
@@ -492,19 +509,80 @@ body {
   );
 }
 
-.image {
+/* Translation */
+
+.customCard__translation {
+  color: var(--color-sentence-translation);
+  font-weight: 400;
+  font-style: italic;
+  padding: 8px 16px 16px 0px;
+}
+
+.nightMode .customCard__translation {
+  color: var(--color-nightMode-sentence-translation);
+}
+
+/* Image */
+
+.customCard__figure {
   border-top: 1px solid var(--color-divider);
   border-bottom: 1px solid var(--color-divider);
   width: 100%;
   height: 210px;
 }
 
-.image img {
+.customCard__figure img {
   object-fit: contain;
   width: 100% !important;
   height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
+}
+
+/* Audio. .replay-button comes from Anki. */
+
+.customCard__audio--front {
+  margin-left: -4px;
+}
+
+.customCard__audio--back {
+  margin-left: 4px;
+}
+
+.replay-button svg {
+  width: 26px;
+  height: 26px;
+}
+
+.replay-button {
+  padding: 8px;
+}
+
+.replay-button svg path {
+  fill: var(--color-audio-button);
+}
+
+.replay-button svg circle {
+  fill: none;
+  stroke: none;
+}
+
+/* Report */
+
+.customCard__report {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 8px 16px 0;
+}
+
+/* Unused by the current templates. */
+
+.instructionText {
+  font-size: var(--font-size-instructionText);
+  font-weight: 400;
+  margin: 8px 0px 6px 0px;
 }
 
 .hint {
@@ -515,66 +593,13 @@ body {
   color: var(--color-nightMode-hint);
 }
 
-.sentenceTranslation {
-  color: var(--color-sentence-translation);
-  font-weight: 400;
-  font-style: italic;
-  padding: 8px 16px 16px 0px;
-}
-
-.nightMode .sentenceTranslation {
-  color: var(--color-nightMode-sentence-translation);
-}
-
-.reportIconContainer {
-  width: 100%;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding-top: 8px;
-}
-
-.header {
-  color: var(--color-header);
-  font-size: var(--font-size-header);
-  font-weight: 400;
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-
-.nightMode .header {
-  color: var(--color-nightMode-header);
-}
-
-.dividerLine {
-  width: 100%;
-  border-bottom: 1px solid var(--color-divider);
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-
-.nightMode .dividerLine {
-  border-color: var(--color-nightMode-divider);
-}
-
-.horizontalPadding {
-  width: 100%;
-  padding-left: 16px;
-  padding-right: 16px;
+.centerText {
+  text-align: center;
 }
 
 .verticalPadding {
   padding-top: 16px;
   padding-bottom: 16px;
-}
-
-.indent {
-  padding-left: 12px;
-}
-
-.centerVertically {
-  display: flex;
-  align-items: center;
 }
 
 @font-face {

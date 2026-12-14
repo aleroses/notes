@@ -1,26 +1,26 @@
-<div class="customCard cardFront">
-  <span class="instructionText hint"
-    >Identifica el phrasal verb. Intenta entender qué
-    significa la oración.</span
-  >
-  <div class="targetWordFront">
+<div class="customCard customCard--front">
+  <!-- Preparation: verb plus highlighted sentence. Review: example sentence only. -->
+  <section class="customCard__prompt">
     {{#es_preparación}}
-    <span>{{Verbo}}</span>
-    <span id="textAudio" class="wordAudioButtonFront"
-      >{{verbo_audio}}
-    </span>
+    <div class="customCard__verb">
+      <span>{{verb}}</span>
+      <span id="textAudio" class="customCard__audio customCard__audio--front">
+        {{audio_verb}}
+      </span>
+    </div>
     {{/es_preparación}}
-  </div>
-  <div class="targetSentence boxed highlight">
-    {{#es_preparación}}
-    <span>{{Frase resaltada}}</span>
-    {{/es_preparación}} {{^es_preparación}}
-    <span>{{Frase de ejemplo}}</span>
-    <span id="textAudio" class="wordAudioButtonFront"
-      >{{frase_audio}}
-    </span>
-    {{/es_preparación}}
-  </div>
+    <p class="customCard__sentence customCard__sentence--boxed customCard__sentence--highlight">
+      {{#es_preparación}}
+      <span>{{sentence}}</span>
+      {{/es_preparación}}
+      {{^es_preparación}}
+      <span>{{example_sentence}}</span>
+      <span id="textAudio" class="customCard__audio customCard__audio--front">
+        {{audio_phrase}}
+      </span>
+      {{/es_preparación}}
+    </p>
+  </section>
 </div>
 <script>
   function playAudio() {
