@@ -1,3 +1,7 @@
+/*==================================================
+= :root
+==================================================*/
+
 :root {
   /* Card size. Raise this to widen the card. */
   --max-width-card: 400px;
@@ -45,12 +49,7 @@
 
   --color-highlight-border: rgba(101, 68, 233, 0.5);
   --color-highlight-background: rgba(101, 68, 233, 0.15);
-  --color-nightMode-highlight-border: rgba(
-    101,
-    68,
-    233,
-    0.5
-  );
+  --color-nightMode-highlight-border: rgba(101, 68, 233, 0.5);
   --color-nightMode-highlight-background: rgba(
     101,
     68,
@@ -59,199 +58,39 @@
   );
 }
 
-/* Estilos base de Chrome */
-p {
-  display: block;
-  margin-block-start: 1em;
-  margin-block-end: 1em;
-  margin-inline-start: 0px;
-  margin-inline-end: 0px;
+/*==================================================
+= Inter
+==================================================*/
+
+@font-face {
+  font-family: Inter;
+  src: url('_Inter-Regular.ttf');
+  font-weight: 400;
+}
+@font-face {
+  font-family: Inter;
+  src: url('_Inter-Medium.ttf');
+  font-weight: 500;
+}
+@font-face {
+  font-family: Inter;
+  src: url('_Inter-SemiBold.ttf');
+  font-weight: 600;
 }
 
-/* Estilos del navegador de Anki */
-div {
-  display: block;
-}
+/*==================================================
+= Reset
+==================================================*/
 
-body {
-  display: block;
-  line-height: 1.187;
-}
-
-html {
-  display: block;
-  color: -internal-root-color;
-}
-
-/*http://meyerweb.com/eric/tools/css/reset/
-v2.0 | 20110126
-Licencia: ninguna (dominio público)
-*/
-
-span,
-applet,
-object,
-iframe,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-blockquote,
-pre,
-a,
-abbr,
-acronym,
-address,
-big,
-cite,
-code,
-del,
-dfn,
-em,
-img,
-ins,
-kbd,
-q,
-s,
-samp,
-small,
-strike,
-strong,
-sub,
-sup,
-tt,
-var,
-b,
-u,
-i,
-center,
-dl,
-dt,
-dd,
-ol,
-ul,
-li,
-fieldset,
-form,
-label,
-legend,
-table,
-caption,
-tbody,
-tfoot,
-thead,
-tr,
-th,
-td,
-article,
-aside,
-canvas,
-details,
-embed,
-figure,
-figcaption,
-footer,
-header,
-hgroup,
-menu,
-nav,
-output,
-ruby,
-section,
-summary,
-time,
-mark,
-audio,
-video {
+* {
   margin: 0;
   padding: 0;
-  border: 0;
-  font-size: 100%;
-  font: inherit;
-  vertical-align: baseline;
-}
-/* Reinicio del rol de visualización HTML5 para navegadores antiguos*/
-article,
-aside,
-details,
-figcaption,
-figure,
-footer,
-header,
-hgroup,
-menu,
-nav,
-section {
-  display: block;
-}
-
-ol,
-ul {
-  list-style: none;
-}
-blockquote,
-q {
-  quotes: none;
-}
-blockquote:before,
-blockquote:after,
-q:before,
-q:after {
-  content: '';
-  content: none;
-}
-table {
-  border-collapse: collapse;
-  border-spacing: 0;
-}
-
-/* Estilos específicos de Refold
-*/
-
-/*Anki 2.1.49 establece box-sizing en content-box*/
-* {
   box-sizing: border-box;
 }
 
-/* Derechos de autor: Ankitects Pty Ltd y colaboradores
-* Licencia: GNU AGPL, versión 3 o posterior; http://www.gnu.org/licenses/agpl.html
-*/
-
-body.nightMode::-webkit-scrollbar {
-  background: #2f2f31;
-}
-
-body.nightMode::-webkit-scrollbar:horizontal {
-  height: 12px;
-}
-
-body.nightMode::-webkit-scrollbar:vertical {
-  width: 12px;
-}
-
-body.nightMode::-webkit-scrollbar-thumb {
-  background: #656565;
-  border-radius: 8px;
-}
-
-body.nightMode::-webkit-scrollbar-thumb:horizontal {
-  min-width: 50px;
-}
-
-body.nightMode::-webkit-scrollbar-thumb:vertical {
-  min-height: 50px;
-}
-
-body {
-  overscroll-behavior: none;
-}
-
-/* Colores específicos del modo nocturno */
-/* Derechos de autor: Ankitects Pty Ltd y colaboradores
-
-* Licencia: GNU AGPL, versión 3 o posterior; http://www.gnu.org/licenses/agpl.html */
+/*==================================================
+= Anki reviewer
+==================================================*/
 
 body {
   margin: 0 !important;
@@ -308,11 +147,17 @@ body {
   filter: invert(1) hue-rotate(180deg);
 }
 
-/* Card */
+/*==================================================
+= .card
+==================================================*/
 
 .card {
   padding: 16px;
 }
+
+/*==================================================
+= .customCard
+==================================================*/
 
 .customCard {
   margin: 0 auto;
@@ -342,7 +187,9 @@ body {
   background-color: var(--color-nightMode-card-background);
 }
 
-/* Front */
+/*==================================================
+= .customCard--front
+==================================================*/
 
 .customCard--front {
   flex-direction: column;
@@ -353,6 +200,28 @@ body {
 .customCard__verb {
   font-size: var(--font-size-targetWordFront);
   font-weight: 600;
+}
+
+.customCard__audio--front {
+  margin-left: -4px;
+}
+
+.replay-button svg {
+  width: 26px;
+  height: 26px;
+}
+
+.replay-button {
+  padding: 8px;
+}
+
+.replay-button svg path {
+  fill: var(--color-audio-button);
+}
+
+.replay-button svg circle {
+  fill: none;
+  stroke: none;
 }
 
 .customCard .customCard__sentence {
@@ -376,8 +245,6 @@ body {
   border-color: var(--color-nightMode-boxed-border);
 }
 
-/* Highlight. LMNOP is inside the sentence field. */
-
 .customCard__sentence--highlight .LMNOP,
 .customCard__row--highlight .LMNOP {
   background-color: var(--color-highlight-background);
@@ -396,7 +263,9 @@ body {
   border-color: var(--color-nightMode-highlight-border);
 }
 
-/* Back */
+/*==================================================
+= .customCard--back
+==================================================*/
 
 .customCard--back {
   flex-direction: column;
@@ -425,28 +294,8 @@ body {
   font-weight: 600;
 }
 
-.customCard__block {
-  width: 100%;
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-.customCard__block--translation {
-  width: auto;
-  padding-left: 12px;
-  padding-right: 0;
-}
-
-.customCard .customCard__label {
-  color: var(--color-header);
-  font-size: var(--font-size-header);
-  font-weight: 400;
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-
-.nightMode .customCard__label {
-  color: var(--color-nightMode-header);
+.customCard__audio--back {
+  margin-left: 4px;
 }
 
 .customCard__divider {
@@ -463,7 +312,23 @@ body {
   border-bottom-color: var(--color-nightMode-divider);
 }
 
-/* Definitions */
+.customCard__block {
+  width: 100%;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.customCard .customCard__label {
+  color: var(--color-header);
+  font-size: var(--font-size-header);
+  font-weight: 400;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.nightMode .customCard__label {
+  color: var(--color-nightMode-header);
+}
 
 .customCard__list {
   list-style: none;
@@ -479,8 +344,6 @@ body {
   margin-left: -16px;
   font-size: 22px;
 }
-
-/* Irregular forms */
 
 .customCard__pills {
   display: flex;
@@ -504,12 +367,14 @@ body {
   background-color: var(
     --color-nightMode-irregular-form-background
   );
-  border-color: var(
-    --color-nightMode-irregular-form-border
-  );
+  border-color: var(--color-nightMode-irregular-form-border);
 }
 
-/* Translation */
+.customCard__block--translation {
+  width: auto;
+  padding-left: 12px;
+  padding-right: 0;
+}
 
 .customCard__translation {
   color: var(--color-sentence-translation);
@@ -521,8 +386,6 @@ body {
 .nightMode .customCard__translation {
   color: var(--color-nightMode-sentence-translation);
 }
-
-/* Image */
 
 .customCard__figure {
   border-top: 1px solid var(--color-divider);
@@ -539,36 +402,6 @@ body {
   max-height: 100% !important;
 }
 
-/* Audio. .replay-button comes from Anki. */
-
-.customCard__audio--front {
-  margin-left: -4px;
-}
-
-.customCard__audio--back {
-  margin-left: 4px;
-}
-
-.replay-button svg {
-  width: 26px;
-  height: 26px;
-}
-
-.replay-button {
-  padding: 8px;
-}
-
-.replay-button svg path {
-  fill: var(--color-audio-button);
-}
-
-.replay-button svg circle {
-  fill: none;
-  stroke: none;
-}
-
-/* Report */
-
 .customCard__report {
   width: 100%;
   display: flex;
@@ -577,7 +410,9 @@ body {
   padding: 8px 16px 0;
 }
 
-/* Unused by the current templates. */
+/*==================================================
+= Unused
+==================================================*/
 
 .instructionText {
   font-size: var(--font-size-instructionText);
@@ -600,20 +435,4 @@ body {
 .verticalPadding {
   padding-top: 16px;
   padding-bottom: 16px;
-}
-
-@font-face {
-  font-family: Inter;
-  src: url('_Inter-Regular.ttf');
-  font-weight: 400;
-}
-@font-face {
-  font-family: Inter;
-  src: url('_Inter-Medium.ttf');
-  font-weight: 500;
-}
-@font-face {
-  font-family: Inter;
-  src: url('_Inter-SemiBold.ttf');
-  font-weight: 600;
 }
