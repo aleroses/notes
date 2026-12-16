@@ -1,0 +1,937 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Cut an MP3 from an SRT, translate each cue, and write an Anki TSV.
+
+Reads raw_data/ and writes output_files/<name>/.
+A MP3 and an SRT can also be passed on the command line.
+
+Translation is optional: --translator none, google, or deepl.
+Google needs no key. A DeepL key stays in memory for this run and is never written to disk.
+The ZIP is optional. Without --zip or --no-zip, the script asks in the terminal.
+
+TSV columns, without a header:
+    1. Subtitle text
+    2. Translation
+    3. Anki audio, as [sound:file.mp3]
+
+Usage:
+    python3 traducir_audios.py
+    python3 traducir_audios.py episode.mp3 episode.srt
+
+The guide is README.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_RAW_DIR = SCRIPT_DIR / "raw_data"
+DEFAULT_OUTPUT_ROOT = SCRIPT_DIR / "output_files"
+
+START_PADDING = 0.10
+END_PADDING = 0.10
+SOURCE_LANG = "en"
+TARGET_LANG = "es"
+
+CONSOLE = None
+ERR = None
+BOX = None
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Corta un MP3 en un archivo por cada subtítulo, "
+            "traduce el texto de inglés a español y crea un TSV para Anki. "
+            "El ZIP es opcional."
+        ),
+        epilog=(
+            "examples:\n"
+            "  python3 traducir_audios.py\n"
+            "  python3 traducir_audios.py --translator none --no-zip\n"
+            "  python3 traducir_audios.py --translator deepl --no-zip\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "mp3",
+        nargs="?",
+        type=Path,
+        help="MP3 concreto. Si lo omites, el script lee raw_data/",
+    )
+    parser.add_argument(
+        "srt",
+        nargs="?",
+        type=Path,
+        help="SRT de ese MP3. Si lo omites, el script lee raw_data/",
+    )
+    parser.add_argument(
+        "--raw",
+        type=Path,
+        default=None,
+        help="Carpeta de entrada. Por defecto: raw_data/ junto a este script",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Carpeta de generados. Por defecto: output_files/ junto a este script",
+    )
+    parser.add_argument(
+        "--translator",
+        choices=["none", "google", "deepl"],
+        default=None,
+        help="none, google (sin clave) o deepl (con clave). Si lo omites, el script pregunta",
+    )
+    parser.add_argument(
+        "--source",
+        default=SOURCE_LANG,
+        help=f"Código del idioma del subtítulo (por defecto: {SOURCE_LANG})",
+    )
+    parser.add_argument(
+        "--target",
+        default=TARGET_LANG,
+        help=f"Código del idioma de la traducción (por defecto: {TARGET_LANG})",
+    )
+    parser.add_argument(
+        "--start-padding",
+        type=float,
+        default=START_PADDING,
+        help=f"Segundos extra antes de cada subtítulo (por defecto: {START_PADDING:.2f})",
+    )
+    parser.add_argument(
+        "--end-padding",
+        type=float,
+        default=END_PADDING,
+        help=f"Segundos extra después de cada subtítulo (por defecto: {END_PADDING:.2f})",
+    )
+    zip_flags = parser.add_mutually_exclusive_group()
+    zip_flags.add_argument(
+        "--zip",
+        dest="create_zip",
+        action="store_const",
+        const=True,
+        help="Crea el ZIP sin preguntar",
+    )
+    zip_flags.add_argument(
+        "--no-zip",
+        dest="create_zip",
+        action="store_const",
+        const=False,
+        help="No crea el ZIP y no pregunta",
+    )
+    parser.set_defaults(create_zip=None)
+    return parser.parse_args()
+
+
+def fail(message: str) -> None:
+    if ERR is not None and BOX is not None:
+        from rich.panel import Panel
+
+        ERR.print(Panel(
+            message,
+            title="Error",
+            border_style="red",
+            box=BOX.ROUNDED,
+            padding=(1, 2),
+        ))
+    else:
+        print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def ensure_ffmpeg() -> None:
+    if shutil.which("ffmpeg") is None:
+        fail(
+            "Falta ffmpeg.\n"
+            "Instálalo y vuelve a ejecutar este script:\n"
+            "    sudo apt install ffmpeg"
+        )
+
+
+def ensure_python_packages():
+    missing = []
+    pysrt = None
+
+    try:
+        import pysrt as pysrt_module
+        pysrt = pysrt_module
+    except ImportError:
+        missing.append("pysrt")
+
+    try:
+        import rich  # noqa: F401
+    except ImportError:
+        missing.append("rich")
+
+    if missing:
+        names = " ".join(missing)
+        fail(
+            "Faltan paquetes de Python: " + ", ".join(missing) + "\n\n"
+            "En la carpeta traducir-audios, instálalos así:\n"
+            "    python3 -m venv .venv\n"
+            "    source .venv/bin/activate\n"
+            "    python3 -m pip install -r requirements.txt\n\n"
+            "Si ya activaste el entorno, basta con:\n"
+            f"    python3 -m pip install {names}"
+        )
+
+    return pysrt
+
+
+def load_google_translator():
+    try:
+        from deep_translator import GoogleTranslator
+    except ImportError:
+        fail(
+            "Falta deep-translator para usar Google.\n"
+            "    python3 -m pip install deep-translator==1.11.4"
+        )
+    return GoogleTranslator
+
+
+def load_deepl():
+    try:
+        import deepl
+    except ImportError:
+        fail(
+            "Falta el paquete deepl.\n"
+            "    python3 -m pip install deepl"
+        )
+    return deepl
+
+
+def setup_terminal() -> None:
+    global CONSOLE, ERR, BOX
+    from rich import box
+    from rich.console import Console
+    from rich.theme import Theme
+
+    theme = Theme({
+        "info": "cyan",
+        "ok": "green",
+        "warn": "yellow",
+        "muted": "dim",
+    })
+    CONSOLE = Console(theme=theme)
+    ERR = Console(stderr=True, theme=theme)
+    BOX = box
+
+
+def display_path(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(SCRIPT_DIR))
+    except ValueError:
+        return str(resolved)
+
+
+def format_elapsed(seconds: float) -> str:
+    total = int(round(seconds))
+    minutes, secs = divmod(total, 60)
+    if minutes:
+        return f"{minutes} min {secs} s"
+    return f"{secs} s"
+
+
+def short_text(text: str, limit: int = 48) -> str:
+    compact = " ".join(text.split())
+    if len(compact) <= limit:
+        return compact
+    return compact[: limit - 1] + "…"
+
+
+def markup(text: str) -> str:
+    """Escape user text so rich does not treat it as style markup."""
+    from rich.markup import escape
+
+    return escape(text).replace("{", "(").replace("}", ")")
+
+
+def show_banner(source: str, target: str) -> None:
+    from rich.panel import Panel
+
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        "[bold]Corta el audio, traduce cada línea y arma el paquete de Anki[/bold]\n"
+        "[muted]raw_data  →  output_files[/muted]",
+        title="traducir-audios",
+        subtitle=markup(f"{source} → {target}"),
+        border_style="cyan",
+        box=BOX.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_pair(
+    mp3_file: Path,
+    srt_file: Path,
+    cues: int,
+    source: str,
+    target: str,
+    start_padding: float,
+    end_padding: float,
+    translator_kind: str,
+) -> None:
+    from rich.panel import Panel
+
+    names = f"[ok]MP3[/ok]  {markup(mp3_file.name)}\n[ok]SRT[/ok]  {markup(srt_file.name)}"
+    if mp3_file.stem != srt_file.stem:
+        names += "\n[muted]Nombres distintos: la salida usa el nombre del MP3[/muted]"
+    if translator_kind == "none":
+        mode = "sin traducción"
+    elif translator_kind == "deepl":
+        mode = f"DeepL · {source} → {target}"
+    else:
+        mode = f"Google · {source} → {target}"
+    detail = (
+        f"{cues} subtítulos · {mode} · "
+        f"margen {start_padding:.2f} s antes y {end_padding:.2f} s después"
+    )
+    CONSOLE.print(Panel(
+        f"{names}\n[muted]{markup(detail)}[/muted]",
+        title=markup(mp3_file.stem),
+        border_style="cyan",
+        box=BOX.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_summary(stats: dict) -> None:
+    from rich.panel import Panel
+    from rich.table import Table
+
+    failed = stats["failed"]
+    border = "yellow" if failed else "green"
+    title = "Listo, con avisos" if failed else "Listo"
+    table = Table(box=BOX.SIMPLE, show_header=False, pad_edge=False)
+    table.add_column(style="muted", min_width=16)
+    table.add_column()
+    table.add_row("Audios", str(stats["audios"]))
+    table.add_row("Traducción", stats["translator_label"])
+    table.add_row("Traducidas", str(stats["translated"]))
+    table.add_row("Sin traducción", str(failed))
+    table.add_row("Tiempo", format_elapsed(stats["elapsed"]))
+    table.add_row("Carpeta", markup(display_path(stats["run_dir"])))
+    table.add_row("TSV", markup(stats["tsv_path"].name))
+    if stats["zip_path"] is None:
+        table.add_row("ZIP", "[muted]no creado[/muted]")
+    else:
+        table.add_row("ZIP", markup(stats["zip_path"].name))
+    CONSOLE.print(Panel(
+        table,
+        title=title,
+        border_style=border,
+        box=BOX.ROUNDED,
+        padding=(0, 2),
+    ))
+
+
+def ask_zip() -> bool:
+    from rich.prompt import Prompt
+
+    if not sys.stdin.isatty():
+        fail(
+            "No puedo preguntar si creo el ZIP.\n"
+            "Indícalo al ejecutar:\n"
+            "    python3 traducir_audios.py --zip\n"
+            "    python3 traducir_audios.py --no-zip"
+        )
+
+    CONSOLE.print()
+    try:
+        answer = Prompt.ask(
+            "¿Crear el ZIP?",
+            choices=["y", "n"],
+            default="y",
+            show_default=True,
+            show_choices=True,
+            case_sensitive=False,
+            console=CONSOLE,
+        )
+    except EOFError:
+        fail(
+            "La respuesta del ZIP no llegó.\n"
+            "    python3 traducir_audios.py --zip\n"
+            "    python3 traducir_audios.py --no-zip"
+        )
+    return answer.strip().lower() == "y"
+
+
+def ask_translator() -> str:
+    from rich.prompt import Prompt
+
+    if not sys.stdin.isatty():
+        fail(
+            "No puedo preguntar qué traducción usar.\n"
+            "Indícalo al ejecutar:\n"
+            "    python3 traducir_audios.py --translator none\n"
+            "    python3 traducir_audios.py --translator google\n"
+            "    python3 traducir_audios.py --translator deepl"
+        )
+
+    CONSOLE.print()
+    try:
+        answer = Prompt.ask(
+            "¿Qué traducción quieres?",
+            choices=["none", "google", "deepl"],
+            default="google",
+            show_default=True,
+            show_choices=True,
+            case_sensitive=False,
+            console=CONSOLE,
+        )
+    except EOFError:
+        fail(
+            "La respuesta de la traducción no llegó.\n"
+            "    python3 traducir_audios.py --translator google"
+        )
+    return answer.strip().lower()
+
+
+def scrub(detail: str, secret: str) -> str:
+    if secret and secret in detail:
+        return detail.replace(secret, "***")
+    return detail
+
+
+def deepl_source(code: str) -> str | None:
+    code = code.strip().lower()
+    if code in {"", "auto"}:
+        return None
+    return code.split("-", 1)[0].upper()
+
+
+def deepl_target(code: str) -> str:
+    # DeepL does not accept EN or PT as target codes.
+    aliases = {
+        "en": "EN-US",
+        "pt": "PT-BR",
+        "zh": "ZH-HANS",
+    }
+    code = code.strip().lower()
+    if code in aliases:
+        return aliases[code]
+    return code.upper()
+
+
+def deepl_api_key() -> str:
+    from rich.prompt import Prompt
+
+    key = os.environ.get("DEEPL_API_KEY", "").strip()
+    if key:
+        CONSOLE.print(
+            "[muted]DeepL usará DEEPL_API_KEY del entorno. "
+            "Este script no la escribe en ningún archivo.[/muted]"
+        )
+        return key
+
+    if not sys.stdin.isatty():
+        fail(
+            "Para DeepL hace falta escribir la clave en la terminal, "
+            "o definir DEEPL_API_KEY en el entorno.\n"
+            "El script no guarda la clave en un archivo."
+        )
+
+    CONSOLE.print()
+    try:
+        key = Prompt.ask(
+            "Clave de API de DeepL",
+            password=True,
+            console=CONSOLE,
+        ).strip()
+    except EOFError:
+        fail("La clave de DeepL no llegó.")
+    if not key:
+        fail("La clave de DeepL está vacía.")
+    CONSOLE.print(
+        "[muted]La clave solo vive en esta ejecución. "
+        "No se guarda en disco y desaparece al terminar.[/muted]"
+    )
+    return key
+
+
+def build_engine(kind: str, source: str, target: str):
+    if kind == "none":
+        return {"kind": "none", "client": None, "secret": ""}
+    if kind == "google":
+        google_translator = load_google_translator()
+        try:
+            client = google_translator(source=source, target=target)
+        except Exception as exc:
+            fail(f"No pude preparar Google Translate ({source} → {target}): {exc}")
+        return {"kind": "google", "client": client, "secret": ""}
+
+    deepl = load_deepl()
+    secret = deepl_api_key()
+    try:
+        client = deepl.Translator(secret)
+    except Exception as exc:
+        fail(scrub(f"No pude preparar DeepL: {exc}", secret))
+    return {"kind": "deepl", "client": client, "secret": secret}
+
+
+def deepl_translations(engine: dict, texts: list[str], source: str, target: str):
+    results = [""] * len(texts)
+    pending = [(index, text) for index, text in enumerate(texts) if text]
+    if not pending:
+        return results, None
+    try:
+        translated = engine["client"].translate_text(
+            [text for _, text in pending],
+            source_lang=deepl_source(source),
+            target_lang=deepl_target(target),
+        )
+    except Exception as exc:
+        return results, scrub(error_line(exc), engine["secret"])
+    if not isinstance(translated, list):
+        translated = [translated]
+    if len(translated) != len(pending):
+        return results, "DeepL devolvió un número de líneas distinto al enviado."
+    for (index, _), item in zip(pending, translated):
+        results[index] = (getattr(item, "text", "") or "")
+    return results, None
+
+
+def show_total(pairs_done: int, audios: int, failed: int, elapsed: float) -> None:
+    from rich.panel import Panel
+
+    border = "yellow" if failed else "green"
+    CONSOLE.print(Panel(
+        f"[bold]{pairs_done} audios procesados[/bold]\n"
+        f"[muted]{audios} cortes · {failed} sin traducción · {format_elapsed(elapsed)}[/muted]",
+        title="Sesión",
+        border_style=border,
+        box=BOX.ROUNDED,
+        padding=(1, 2),
+    ))
+    CONSOLE.print()
+
+
+def to_seconds(t) -> float:
+    return (
+        t.hours * 3600
+        + t.minutes * 60
+        + t.seconds
+        + t.milliseconds / 1000
+    )
+
+
+def require_file(path: Path, suffix: str, label: str) -> Path:
+    resolved = path.expanduser().resolve()
+    if not resolved.is_file():
+        fail(f"No encuentro el {label}: {path}")
+    if resolved.suffix.lower() != suffix:
+        fail(f"El {label} tiene que ser un {suffix}: {path}")
+    return resolved
+
+
+def list_media(folder: Path, suffix: str) -> list[Path]:
+    return sorted(
+        (
+            path for path in folder.iterdir()
+            if path.is_file()
+            and not path.name.startswith(".")
+            and path.suffix.lower() == suffix
+        ),
+        key=lambda path: path.name.lower(),
+    )
+
+
+def discover_pairs(raw_dir: Path) -> list[tuple[Path, Path]]:
+    raw_dir = raw_dir.expanduser().resolve()
+    if not raw_dir.exists():
+        raw_dir.mkdir(parents=True, exist_ok=True)
+    if not raw_dir.is_dir():
+        fail(f"La entrada no es una carpeta: {raw_dir}")
+
+    mp3s = list_media(raw_dir, ".mp3")
+    srts = list_media(raw_dir, ".srt")
+    location = display_path(raw_dir)
+
+    if not mp3s and not srts:
+        fail(
+            f"No hay audio ni subtítulos en {location}.\n\n"
+            "Copia un archivo .mp3 y un archivo .srt ahí, y vuelve a ejecutar:\n"
+            "    python3 traducir_audios.py"
+        )
+    if not mp3s:
+        fail(f"En {location} hay subtítulos. Falta el archivo .mp3.")
+    if not srts:
+        fail(f"En {location} hay audio. Falta el archivo .srt.")
+    if len(mp3s) == 1 and len(srts) == 1:
+        return [(mp3s[0], srts[0])]
+
+    seen_mp3: dict[str, Path] = {}
+    for mp3 in mp3s:
+        previous = seen_mp3.get(mp3.stem)
+        if previous is not None:
+            fail(
+                "Hay dos MP3 con el mismo nombre:\n"
+                f"    {previous.name}\n"
+                f"    {mp3.name}"
+            )
+        seen_mp3[mp3.stem] = mp3
+
+    srt_by_stem: dict[str, Path] = {}
+    for srt in srts:
+        previous = srt_by_stem.get(srt.stem)
+        if previous is not None:
+            fail(
+                "Hay dos SRT con el mismo nombre:\n"
+                f"    {previous.name}\n"
+                f"    {srt.name}"
+            )
+        srt_by_stem[srt.stem] = srt
+
+    pairs = []
+    missing_srt = []
+    for mp3 in mp3s:
+        srt = srt_by_stem.pop(mp3.stem, None)
+        if srt is None:
+            missing_srt.append(mp3.name)
+        else:
+            pairs.append((mp3, srt))
+
+    if missing_srt or srt_by_stem:
+        lines = ["No pude emparejar todos los archivos por el nombre."]
+        if missing_srt:
+            lines.append("MP3 sin SRT: " + ", ".join(missing_srt))
+        if srt_by_stem:
+            lines.append(
+                "SRT sin MP3: " + ", ".join(path.name for path in srt_by_stem.values())
+            )
+        lines.append("Con varios archivos, el .mp3 y el .srt tienen que llamarse igual.")
+        fail("\n".join(lines))
+
+    return pairs
+
+
+def resolve_pairs(args: argparse.Namespace) -> list[tuple[Path, Path]]:
+    has_mp3 = args.mp3 is not None
+    has_srt = args.srt is not None
+    if has_mp3 != has_srt:
+        fail(
+            "Pasa el MP3 y el SRT juntos, o no pases ninguno para leer raw_data/.\n"
+            "    python3 traducir_audios.py\n"
+            "    python3 traducir_audios.py episode.mp3 episode.srt"
+        )
+    if has_mp3:
+        mp3_file = require_file(args.mp3, ".mp3", "MP3")
+        srt_file = require_file(args.srt, ".srt", "SRT")
+        if mp3_file == srt_file:
+            fail("El MP3 y el SRT son el mismo archivo.")
+        return [(mp3_file, srt_file)]
+
+    raw_dir = args.raw if args.raw is not None else DEFAULT_RAW_DIR
+    return discover_pairs(raw_dir)
+
+
+def load_subtitles(pysrt, srt_file: Path):
+    try:
+        return pysrt.open(str(srt_file), encoding="utf-8")
+    except UnicodeDecodeError:
+        fail(
+            f"No pude leer {srt_file.name} como UTF-8. "
+            "Guarda el SRT en UTF-8 y vuelve a intentar."
+        )
+    except Exception as exc:
+        fail(f"No pude leer el SRT {srt_file.name}: {exc}")
+
+
+def plan_cuts(subs, start_padding: float, end_padding: float) -> list[dict]:
+    jobs = []
+    for index, sub in enumerate(subs, start=1):
+        original_start = to_seconds(sub.start)
+        original_end = to_seconds(sub.end)
+        start = max(0.0, original_start - start_padding)
+        end = original_end + end_padding
+        duration = end - start
+        if duration <= 0:
+            fail(
+                f"La línea {index} no tiene duración "
+                f"({original_start:.3f} → {original_end:.3f})."
+            )
+        jobs.append({
+            "index": index,
+            "start": start,
+            "duration": duration,
+            "text": " ".join(line.strip() for line in sub.text.splitlines()),
+        })
+    return jobs
+
+
+def prepare_run_dir(output_root: Path, base_name: str, inputs: list[Path]) -> tuple[Path, bool]:
+    root = output_root.expanduser().resolve()
+    run_dir = (root / base_name).resolve()
+    if root != run_dir.parent:
+        fail(f"No puedo usar este nombre de salida: {base_name}")
+
+    for src in inputs:
+        if src == run_dir or run_dir in src.parents:
+            fail(
+                "El archivo de entrada está dentro de la carpeta de salida.\n"
+                f"    {src}\n"
+                "Muévelo fuera de output_files/ y vuelve a ejecutar."
+            )
+
+    replaced = run_dir.exists()
+    if replaced:
+        shutil.rmtree(run_dir)
+
+    run_dir.mkdir(parents=True)
+    return run_dir, replaced
+
+
+def cut_line(mp3_file: Path, start: float, duration: float, output_audio: Path, index: int) -> None:
+    cmd = [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-ss",
+        f"{start:.3f}",
+        "-i",
+        str(mp3_file),
+        "-t",
+        f"{duration:.3f}",
+        "-acodec",
+        "libmp3lame",
+        "-q:a",
+        "2",
+        str(output_audio),
+    ]
+    try:
+        subprocess.run(cmd, check=True)
+    except subprocess.CalledProcessError as exc:
+        fail(
+            f"ffmpeg falló en la línea {index} ({output_audio.name}), "
+            f"código {exc.returncode}"
+        )
+
+
+def write_tsv(tsv_path: Path, rows: list[list[str]]) -> None:
+    with tsv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        # No header.
+        # Column 1 = subtitle text
+        # Column 2 = translation
+        # Column 3 = [sound:file.mp3]
+        writer.writerows(rows)
+
+
+def write_zip(zip_path: Path, audio_dir: Path, tsv_path: Path) -> None:
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for audio in sorted(audio_dir.glob("*.mp3")):
+            archive.write(audio, arcname=f"output_files/{audio.name}")
+        archive.write(tsv_path, arcname=tsv_path.name)
+
+
+def error_line(exc: Exception) -> str:
+    detail = str(exc).splitlines()[0].strip() if str(exc).strip() else exc.__class__.__name__
+    if len(detail) > 140:
+        return detail[:139] + "…"
+    return detail
+
+
+def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip: bool) -> dict:
+    from rich.progress import (
+        BarColumn,
+        MofNCompleteColumn,
+        Progress,
+        SpinnerColumn,
+        TextColumn,
+        TimeElapsedColumn,
+    )
+
+    mp3_file, srt_file = pair
+    base_name = mp3_file.stem
+    if not base_name or base_name in {".", ".."}:
+        fail(f"El MP3 no tiene un nombre utilizable: {mp3_file.name}")
+
+    subs = load_subtitles(pysrt, srt_file)
+    if len(subs) == 0:
+        fail(f"El SRT no tiene subtítulos: {srt_file.name}")
+
+    jobs = plan_cuts(subs, args.start_padding, args.end_padding)
+    show_pair(
+        mp3_file,
+        srt_file,
+        len(jobs),
+        args.source,
+        args.target,
+        args.start_padding,
+        args.end_padding,
+        engine["kind"],
+    )
+
+    run_dir, replaced = prepare_run_dir(output_root, base_name, [mp3_file, srt_file])
+    if replaced:
+        CONSOLE.print(
+            f"[warn]Reemplacé la salida anterior:[/warn] {markup(display_path(run_dir))}"
+        )
+
+    tsv_path = run_dir / f"{base_name}_anki.tsv"
+    zip_path = run_dir / f"{base_name}_package.zip" if create_zip else None
+    tsv_rows: list[list[str]] = []
+    failed = 0
+    translated_count = 0
+    prepared = None
+    started = time.perf_counter()
+
+    if engine["kind"] == "deepl":
+        prepared, deepl_error = deepl_translations(
+            engine,
+            [job["text"] for job in jobs],
+            args.source,
+            args.target,
+        )
+        if deepl_error:
+            CONSOLE.print(
+                f"[warn]DeepL no tradujo este audio[/warn] [muted]{markup(deepl_error)}[/muted]"
+            )
+
+    progress = Progress(
+        SpinnerColumn(style="cyan"),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(bar_width=24, complete_style="cyan", finished_style="green"),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
+        console=CONSOLE,
+        transient=False,
+    )
+    task_id = progress.add_task("Preparando", total=len(jobs))
+
+    with progress:
+        for offset, job in enumerate(jobs):
+            index = job["index"]
+            audio_name = f"{base_name}_Line_{index:04d}.mp3"
+            preview = short_text(job["text"], 42)
+            label = f"{index:04d}  {preview}" if preview else f"{index:04d}"
+            progress.update(task_id, description=markup(label))
+
+            cut_line(
+                mp3_file,
+                job["start"],
+                job["duration"],
+                run_dir / audio_name,
+                index,
+            )
+
+            text = job["text"]
+            translation = ""
+            if engine["kind"] == "none" or not text:
+                translation = ""
+            elif engine["kind"] == "google":
+                try:
+                    translation = engine["client"].translate(text) or ""
+                except Exception as exc:
+                    translation = ""
+                    failed += 1
+                    progress.console.print(
+                        "[warn]Línea "
+                        f"{index} sin traducción[/warn] "
+                        f"[muted]{markup(scrub(error_line(exc), engine['secret']))}[/muted]"
+                    )
+            else:
+                translation = prepared[offset] if prepared is not None else ""
+                if not translation:
+                    failed += 1
+
+            if translation:
+                translated_count += 1
+
+            tsv_rows.append([
+                text,
+                translation,
+                f"[sound:{audio_name}]",
+            ])
+            progress.advance(task_id)
+
+        progress.update(task_id, description="Cortes listos")
+
+    write_tsv(tsv_path, tsv_rows)
+    if zip_path is not None:
+        write_zip(zip_path, run_dir, tsv_path)
+
+    labels = {"none": "ninguna", "google": "Google", "deepl": "DeepL"}
+    stats = {
+        "audios": len(jobs),
+        "failed": failed,
+        "translated": translated_count,
+        "translator_label": labels[engine["kind"]],
+        "elapsed": time.perf_counter() - started,
+        "run_dir": run_dir,
+        "tsv_path": tsv_path,
+        "zip_path": zip_path,
+    }
+    show_summary(stats)
+    return stats
+
+
+def main() -> None:
+    args = parse_args()
+    if args.start_padding < 0 or args.end_padding < 0:
+        fail("Los márgenes tienen que ser 0 o mayores.")
+
+    ensure_ffmpeg()
+    pysrt = ensure_python_packages()
+    setup_terminal()
+
+    show_banner(args.source, args.target)
+    pairs = resolve_pairs(args)
+    output_root = args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
+
+    raw_dir = (args.raw if args.raw is not None else DEFAULT_RAW_DIR).expanduser().resolve()
+    if output_root.expanduser().resolve() == raw_dir and args.mp3 is None:
+        fail("La carpeta de salida y raw_data tienen que ser distintas.")
+
+    kind = args.translator if args.translator is not None else ask_translator()
+    engine = build_engine(kind, args.source, args.target)
+    if kind == "none":
+        CONSOLE.print("[muted]Sin traducción. La columna en español quedará vacía.[/muted]")
+    elif kind == "google":
+        CONSOLE.print("[muted]Traducción con Google Translate, sin clave.[/muted]")
+    else:
+        CONSOLE.print("[muted]Traducción con DeepL.[/muted]")
+
+    if len(pairs) > 1:
+        CONSOLE.print(f"[muted]{len(pairs)} audios en la entrada[/muted]")
+
+    create_zip = args.create_zip if args.create_zip is not None else ask_zip()
+    if create_zip:
+        CONSOLE.print("[muted]Se creará el ZIP de cada audio.[/muted]")
+    else:
+        CONSOLE.print("[muted]Sin ZIP. Quedan los MP3 y el TSV.[/muted]")
+
+    started = time.perf_counter()
+    total_audios = 0
+    total_failed = 0
+    for pair in pairs:
+        stats = process_pair(pair, args, pysrt, engine, output_root, create_zip)
+        total_audios += stats["audios"]
+        total_failed += stats["failed"]
+
+    if len(pairs) > 1:
+        show_total(len(pairs), total_audios, total_failed, time.perf_counter() - started)
+    else:
+        CONSOLE.print()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nCancelado.", file=sys.stderr)
+        raise SystemExit(130)

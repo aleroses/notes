@@ -1,0 +1,9 @@
+.venv/
+.env
+.env.*
+__pycache__/
+salida/
+raw_data/*
+!raw_data/.gitkeep
+output_files/*
+!output_files/.gitkeep
