@@ -158,7 +158,27 @@ Si una línea no se puede traducir, el MP3 se corta igual y la celda en español
 
 Al volver a ejecutar el mismo audio, el script reemplaza solo `output_files/<nombre-del-mp3>/`. El ZIP queda en esa carpeta solo si en esa ejecución elegiste crearlo. Los archivos de `raw_data/` se quedan donde están.
 
-## 5. Opciones
+## 5. Salir del entorno
+
+`deactivate` apaga el entorno en la terminal donde ejecutaste `source .venv/bin/activate`. La carpeta `.venv` sigue en su sitio.
+
+Con el entorno activo, `python3` y `pip` son los de esta carpeta en cualquier ruta. El prompt puede mostrar `traducir-audios` y la versión de ese Python. Eso es el entorno, y el `pwd` sigue siendo la carpeta en la que estás.
+
+Ejecútalo en esa misma terminal, desde la ruta que sea:
+
+```bash
+deactivate
+```
+
+`python3` vuelve a ser el del sistema. Las otras terminales no cambian. Cerrar esta también apaga el entorno.
+
+Para ejecutar el script otra vez, activa el entorno de nuevo:
+
+```bash
+source .venv/bin/activate
+```
+
+## 6. Opciones
 
 ```bash
 python3 traducir_audios.py --help
@@ -184,7 +204,7 @@ Ejemplo con un segundo de margen al final:
 python3 traducir_audios.py --end-padding 1
 ```
 
-## 6. Si algo falla
+## 7. Si algo falla
 
 - **Faltan paquetes.** Activa `.venv` y ejecuta otra vez `python3 -m pip install -r requirements.txt`.
 - **Falta ffmpeg.** Instálalo con `sudo apt install ffmpeg`.
