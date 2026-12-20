@@ -1,4 +1,4 @@
-# Cómo usar traducir-audios
+# Cómo usar edit-audio-anki
 
 Esta carpeta tiene dos flujos.
 
@@ -14,7 +14,7 @@ Los archivos de entrada van en `raw_data/`. Los resultados del corte aparecen en
 Abre una terminal en esta carpeta:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 ```
 
 ### ffmpeg
@@ -104,14 +104,14 @@ En un audio largo el SRT sale de Whisper, por líneas. El inicio de la primera l
 
 La guía del flujo completo está en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md). La guía para copiar y crear el SRT está en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md). La guía del recorte corto está en [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md). La guía para devolver el audio a Anki está en [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md). La guía del audio largo está en [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
 
-`traducir_audios.py` sigue funcionando: llama al mismo programa.
+`translate_audios_compat.py` sigue funcionando: llama al mismo programa.
 
 ## 3. Poner los archivos en raw_data para el corte
 
 Si ya tienes el MP3 y el SRT, cópialos a `raw_data/`. Tienen que estar sueltos en esa carpeta, no dentro de otra.
 
 ```text
-traducir-audios/
+edit-audio-anki/
 └── raw_data/
     ├── episode.mp3
     └── episode.srt
@@ -231,7 +231,7 @@ Al volver a ejecutar el mismo audio, el script reemplaza solo `output_files/<nom
 
 `deactivate` apaga el entorno en la terminal donde ejecutaste `source .venv/bin/activate`. La carpeta `.venv` sigue en su sitio.
 
-Con el entorno activo, `python3` y `pip` son los de esta carpeta en cualquier ruta. El prompt puede mostrar `traducir-audios` y la versión de ese Python. Eso es el entorno, y el `pwd` sigue siendo la carpeta en la que estás.
+Con el entorno activo, `python3` y `pip` son los de esta carpeta en cualquier ruta. El prompt puede mostrar `edit-audio-anki` y la versión de ese Python. Eso es el entorno, y el `pwd` sigue siendo la carpeta en la que estás.
 
 Ejecútalo en esa misma terminal, desde la ruta que sea:
 

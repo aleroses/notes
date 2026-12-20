@@ -25,7 +25,7 @@ En audio corto no pregunta traducción ni ZIP.
 Si todavía no los instalaste:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
@@ -36,7 +36,7 @@ python3 -m pip install -r requirements.txt
 2. Entra a la carpeta:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 ```
 
 3. Activa el entorno:
@@ -62,7 +62,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 5`.
+- El panel `edit-audio-anki` con el subtítulo `etapa 5`.
 - Después de continuar, el indicador `Recortando el audio...`.
 - El panel `Audio recortado`, con la ruta del MP3 nuevo.
 - La pregunta `¿El corte quedó bien?`.

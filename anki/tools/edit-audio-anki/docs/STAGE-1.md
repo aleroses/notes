@@ -35,7 +35,7 @@ Todos con nombre en inglés:
 | `terminal_ui.py` | Menús con flechas, nombre del archivo, paneles y pausa |
 | `anki_media.py` | Perfiles, búsqueda y copia a `raw_data/` |
 | `make_srt.py` | SRT por silencio o por Whisper |
-| `traducir_audios.py` | Atajo de compatibilidad: llama a `translate_audios.py` |
+| `translate_audios_compat.py` | Atajo de compatibilidad: llama a `translate_audios.py` |
 
 `README.md` y este plan se quedan en español. Este plan está en `docs/STAGE-1.md`.
 
@@ -58,7 +58,7 @@ ffmpeg 6.1.1 ya está en esta máquina. Los paquetes de la etapa 1 van en `requi
 Si todavía no están instalados:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```

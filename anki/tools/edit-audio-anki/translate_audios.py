@@ -182,7 +182,7 @@ def ensure_python_packages():
         names = " ".join(missing)
         fail(
             "Faltan paquetes de Python: " + ", ".join(missing) + "\n\n"
-            "En la carpeta traducir-audios, instálalos así:\n"
+            "En la carpeta edit-audio-anki, instálalos así:\n"
             "    python3 -m venv .venv\n"
             "    source .venv/bin/activate\n"
             "    python3 -m pip install -r requirements.txt\n\n"
@@ -247,7 +247,7 @@ def show_banner(source: str, target: str) -> None:
     CONSOLE.print(Panel(
         "[bold]Corta el audio, traduce cada línea y arma el paquete de Anki[/bold]\n"
         "[muted]raw_data  →  output_files[/muted]",
-        title="traducir-audios",
+        title="edit-audio-anki",
         subtitle=markup(f"{source} → {target}"),
         border_style="cyan",
         box=BOX.ROUNDED,

@@ -25,7 +25,7 @@ En la terminal verás un panel con el subtítulo `etapa 5`, menús en cian, un i
 Si todavía no los instalaste:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
@@ -34,7 +34,7 @@ python3 -m pip install -r requirements.txt
 Si `.venv` ya existe, basta con activarlo e instalar:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
@@ -64,7 +64,7 @@ Si Whisper no saca texto, el SRT usa el nombre del MP3 entre esos mismos tiempos
 2. Entra a la carpeta:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 ```
 
 3. Activa el entorno:
@@ -95,7 +95,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 5`.
+- El panel `edit-audio-anki` con el subtítulo `etapa 5`.
 - Los menús con flechas.
 - El indicador `Generando el SRT...`.
 - El SRT generado, con la ruta relativa del archivo.

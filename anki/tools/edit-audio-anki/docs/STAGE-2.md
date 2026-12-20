@@ -47,7 +47,7 @@ Si ya tienes un MP3 y un SRT hechos a mano, el corte por líneas se conserva con
 Esta etapa no pide paquetes nuevos. Usa ffmpeg y el mismo `.venv` de la etapa 1.
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 ```
 

@@ -1,10 +1,10 @@
-# Propuesta: automatizar traducir-audios
+# Propuesta: automatizar edit-audio-anki
 
 Esta nota describe el plan original: el flujo de entonces, el flujo objetivo y las etapas. El funcionamiento actual y el uso paso a paso están en `README.md` y en [USAGE-stage-5.md](USAGE-stage-5.md).
 
 La herramienta sigue en esta carpeta:
 
-`/home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios`
+`/home/ghost/Documents/notes/anki/tools/edit-audio-anki`
 
 Al terminar cada etapa se crea también una guía de uso, con los pasos uno por uno, para seguirla sin conocimientos técnicos.
 
@@ -42,7 +42,7 @@ flowchart TD
     C --> D[Copio el MP3 a raw_data]
     D --> E[Pego el audio en una IA y pido transcripcion, traduccion y SRT]
     E --> F[Creo audio.srt y corrijo los tiempos a mano]
-    F --> G[Activo .venv y ejecuto traducir_audios.py]
+    F --> G[Activo .venv y ejecuto translate_audios.py]
     G --> H[El script corta un MP3 por linea y escribe el TSV]
     H --> I[Renombro el original en Anki a nombre_old.mp3]
     I --> J[Copio el MP3 cortado a collection.media con el nombre original]
@@ -145,7 +145,7 @@ El SRT sigue siendo el archivo de referencia. Puedes abrirlo, corregir texto o t
 
 ## Modularizar el código
 
-En la etapa 1 el punto de entrada pasa a llamarse `translate_audios.py`. `traducir_audios.py` se queda como atajo de compatibilidad y llama al mismo programa. A medida que el flujo crezca, cada responsabilidad va en su archivo, también con nombre en inglés. `translate_audios.py` queda como punto de entrada: lee las opciones y llama al resto.
+En la etapa 1 el punto de entrada pasa a llamarse `translate_audios.py`. `translate_audios_compat.py` se queda como atajo de compatibilidad y llama al mismo programa. A medida que el flujo crezca, cada responsabilidad va en su archivo, también con nombre en inglés. `translate_audios.py` queda como punto de entrada: lee las opciones y llama al resto.
 
 Separación prevista:
 
@@ -230,7 +230,7 @@ Archivos de esta etapa:
 - `terminal_ui.py`: menús con flechas, nombre del archivo y pausa.
 - `anki_media.py`: perfiles, búsqueda y copia a `raw_data/`.
 - `make_srt.py`: SRT por silencio o por Whisper.
-- `translate_audios.py`: arranque y orden de estos pasos. `traducir_audios.py` queda como atajo de compatibilidad.
+- `translate_audios.py`: arranque y orden de estos pasos. `translate_audios_compat.py` queda como atajo de compatibilidad.
 
 En la pausa tú:
 
@@ -420,7 +420,7 @@ Lo que sí cambia en la terminal: traducción, ZIP y el resto de elecciones se h
 5. Motor de Whisper local, para no depender de pegar el audio en una web.
 6. Modelo inicial pequeño, suficiente para frases cortas de listening. Si la transcripción falla, se sube el modelo.
 7. El modo de silencio del audio corto usa ffmpeg, que ya es dependencia del corte.
-8. Esta etapa crea `terminal_ui.py`, `anki_media.py` y `make_srt.py`. El arranque pasa a `translate_audios.py`. `traducir_audios.py` queda como atajo de compatibilidad.
+8. Esta etapa crea `terminal_ui.py`, `anki_media.py` y `make_srt.py`. El arranque pasa a `translate_audios.py`. `translate_audios_compat.py` queda como atajo de compatibilidad.
 9. Todo archivo nuevo y todo el código nuevo van en inglés.
 10. Si hace falta instalar Whisper u otra dependencia, te dejo el comando y tú lo ejecutas. Yo no instalo nada.
 

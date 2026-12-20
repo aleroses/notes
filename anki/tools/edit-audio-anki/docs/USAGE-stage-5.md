@@ -34,7 +34,7 @@ Los perfiles de Anki están en `/home/ghost/.local/share/Anki2/`. Cada perfil us
 Si todavía no instalaste los paquetes:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
@@ -58,7 +58,7 @@ Whisper corre en tu máquina, con el modelo `small`. La primera vez descarga el 
 2. Entra a la carpeta:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 ```
 
 3. Activa el entorno:
@@ -99,7 +99,7 @@ El ZIP del audio largo se elige con `Sí, crear el ZIP` o `No, dejar solo los MP
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 5`.
+- El panel `edit-audio-anki` con el subtítulo `etapa 5`.
 - Los menús con flechas.
 - El indicador `Generando el SRT...`.
 - El panel `Pausa para revisar`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compatibility entry point. Use translate_audios.py."""
+"""Compatibility entry point for translate_audios.py."""
 
 from translate_audios import main
 

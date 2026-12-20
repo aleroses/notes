@@ -80,7 +80,7 @@ def show_prepare_banner() -> None:
     CONSOLE.print(Panel(
         "[bold]Copia el audio, recorta el corto o corta el largo por líneas[/bold]\n"
         "[muted]El audio corto puede volver a Anki. El largo se queda en output_files[/muted]",
-        title="traducir-audios",
+        title="edit-audio-anki",
         subtitle="etapa 5",
         border_style="cyan",
         box=box.ROUNDED,

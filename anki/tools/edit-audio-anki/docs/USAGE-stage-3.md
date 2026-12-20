@@ -21,7 +21,7 @@ Los pasos del recorte siguen en [USAGE-stage-2.md](USAGE-stage-2.md). La guía g
 Si todavía no los instalaste:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
@@ -33,7 +33,7 @@ python3 -m pip install -r requirements.txt
 3. Entra a la carpeta:
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 ```
 
 4. Activa el entorno:
@@ -56,7 +56,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 5`.
+- El panel `edit-audio-anki` con el subtítulo `etapa 5`.
 - Después de aceptar el corte, la pregunta `¿Devuelvo el audio a Anki?`.
 - Si lo devuelves: el panel verde `Audio devuelto a Anki`.
 - Si no lo devuelves: el panel verde `Listo`, con la ruta de `output_files/`.

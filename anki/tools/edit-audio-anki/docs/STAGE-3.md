@@ -39,7 +39,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-3.md](USAGE-st
 Esta etapa no pide paquetes nuevos. Usa el mismo `.venv` de las etapas anteriores.
 
 ```bash
-cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
+cd /home/ghost/Documents/notes/anki/tools/edit-audio-anki
 source .venv/bin/activate
 ```
 
