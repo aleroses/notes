@@ -10,7 +10,7 @@ Al terminar cada etapa se crea también una guía de uso, con los pasos uno por 
 
 El código no tiene que vivir todo en un solo archivo. Si una etapa añade una responsabilidad nueva, esa parte va en su propio archivo.
 
-Los archivos de Python y cualquier otro archivo de código van en inglés. El código también: nombres de archivo, funciones, variables, flags, comentarios y textos internos. Las guías de uso y esta propuesta se quedan en español. Los mensajes que ves en la terminal pueden seguir en español.
+Los nombres de archivo van en inglés: código y documentación. El código también: funciones, variables, flags, comentarios y textos internos. El contenido de las guías, de esta propuesta y de los planes de etapa se queda en español. Los mensajes que ves en la terminal pueden seguir en español.
 
 Si hace falta instalar algo, por ejemplo Whisper, yo no lo instalo. Te dejo el comando exacto y tú lo ejecutas.
 
@@ -30,7 +30,7 @@ También hace falta:
 - Traducir de forma opcional. En la terminal se elige con las flechas y Enter: ninguna, Google o DeepL.
 - En cada pregunta de elección, usar las flechas y Enter: origen, perfil, audio corto o largo, traducción, ZIP, continuar o regenerar.
 - Separar el código en varios archivos cuando haga falta, para que cada responsabilidad se pueda leer sola.
-- Dejar los archivos de código y el código mismo en inglés.
+- Dejar los nombres de archivo en inglés y el código mismo en inglés.
 - Si el audio viene de Anki, devolver el MP3 recortado con el nombre original. El archivo anterior queda con el sufijo `_old`.
 
 ## Flujo actual
@@ -159,12 +159,12 @@ Separación prevista:
 | `translate_text.py` | Traducción ninguna, Google o DeepL |
 | `anki_export.py` | TSV y ZIP |
 
-Reglas de idioma para el código:
+Reglas de idioma:
 
-- Nombres de archivos `.py` y de cualquier otro archivo de código, en inglés.
+- Nombres de archivos, en inglés: código y documentación.
 - Funciones, variables, clases, flags y comentarios, en inglés.
-- No crear archivos nuevos de código con nombres en español.
-- `README.md`, `PROPUESTA.md` y las guías `USO-etapa-N.md` siguen en español, porque son documentación.
+- No crear archivos nuevos con nombres en español.
+- El contenido de `README.md`, `docs/PROPOSAL.md`, `docs/STAGE-1.md` y las guías de uso sigue en español.
 
 No hace falta crear todos los archivos en la etapa 1. Cada etapa saca a su propio archivo solo lo que añade o lo que ya no cabe con claridad en el archivo principal.
 
@@ -209,7 +209,7 @@ Estado: esta propuesta.
 - Dejar por escrito el flujo actual, el objetivo y el orden de las etapas.
 - No cambiar todavía el script.
 - Dejar prevista la separación en archivos y los menús con flechas.
-- Dejar prevista la regla de código y archivos de código en inglés.
+- Dejar prevista la regla de nombres de archivo y código en inglés.
 
 ### Etapa 1. Elegir el origen, copiar el MP3, generar el SRT y pausar
 
@@ -271,7 +271,7 @@ Criterio para darla por buena:
 - El SRT se crea y se puede abrir y editar.
 - El script se pausa y, al continuar, reconoce el MP3 y el SRT revisados.
 - El código de menús, Anki y SRT no queda amontonado solo en un archivo.
-- Los archivos nuevos de código y el código nuevo están en inglés.
+- Los archivos nuevos y el código nuevo están en inglés.
 - El punto de entrada se llama `translate_audios.py`.
 - Queda una guía de uso de esta etapa, con los pasos uno por uno.
 
@@ -420,12 +420,12 @@ Lo que sí cambia en la terminal: traducción, ZIP y el resto de elecciones se h
 6. Modelo inicial pequeño, suficiente para frases cortas de listening. Si la transcripción falla, se sube el modelo.
 7. El modo de silencio del audio corto usa ffmpeg, que ya es dependencia del corte.
 8. Esta etapa crea `terminal_ui.py`, `anki_media.py` y `make_srt.py`. El actual `traducir_audios.py` se renombra a `translate_audios.py` y queda como arranque.
-9. Todo archivo de código nuevo y todo el código nuevo van en inglés.
+9. Todo archivo nuevo y todo el código nuevo van en inglés.
 10. Si hace falta instalar Whisper u otra dependencia, te dejo el comando y tú lo ejecutas. Yo no instalo nada.
 
 ## Guías de uso
 
-Al terminar cada etapa se crea un Markdown en esta carpeta, con lenguaje sencillo:
+Al terminar cada etapa se crea un Markdown en `docs/`, con el nombre en inglés y el contenido en español:
 
 - Qué hace esa etapa.
 - Qué tienes que preparar.
@@ -437,11 +437,16 @@ Al terminar cada etapa se crea un Markdown en esta carpeta, con lenguaje sencill
 
 Nombres previstos:
 
-- Etapa 1: `USO-etapa-1.md`
-- Etapa 2: `USO-etapa-2.md`
-- Etapa 3: `USO-etapa-3.md`
-- Etapa 4: `USO-etapa-4.md`
-- Etapa 5: `USO-etapa-5.md`
+- Etapa 1: `docs/USAGE-stage-1.md`
+- Etapa 2: `docs/USAGE-stage-2.md`
+- Etapa 3: `docs/USAGE-stage-3.md`
+- Etapa 4: `docs/USAGE-stage-4.md`
+- Etapa 5: `docs/USAGE-stage-5.md`
+
+Los planes también viven en `docs/`:
+
+- `docs/PROPOSAL.md`
+- `docs/STAGE-1.md`
 
 ## Orden de commits previsto
 
@@ -449,9 +454,9 @@ Un commit por etapa aprobada, solo con los archivos de esta carpeta:
 
 - Etapa 0: `docs(traducir-audios): add the automation proposal`
 - Etapa 1: `feat(traducir-audios): copy Anki audio, generate the SRT, and pause for review`
-
-El scope del commit puede seguir el nombre de la carpeta. Los archivos de código de esa etapa van en inglés.
 - Etapa 2: `feat(traducir-audios): trim short audio and keep the original name`
 - Etapa 3: `feat(traducir-audios): replace the Anki media file and keep the old copy`
 - Etapa 4: `feat(traducir-audios): cut long audio from the Whisper SRT`
 - Etapa 5: `feat(traducir-audios): chain the approved Anki audio steps`
+
+El scope del commit puede seguir el nombre de la carpeta. Los archivos de código de esa etapa van en inglés.
