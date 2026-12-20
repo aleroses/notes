@@ -22,14 +22,18 @@ Los originales se quedan en Anki. El recorte del silencio se hará más adelante
 | --- | --- |
 | Alcance | Un perfil y un deck. No se revisa todo el perfil de una vez. |
 | Perfil | Si hay varios perfiles, se muestran en un menú de flechas. Si hay uno solo, se usa ese y se indica cuál es. |
-| Deck | Se escribe un fragmento del nombre. Si hay una coincidencia, se usa. Si hay varias, se listan y se elige con flechas. Si no hay ninguna, se pide otra vez. |
+| Deck | Se escribe un fragmento del nombre. Si hay una coincidencia, se usa. Si hay varias, se listan y se elige con flechas. Si no hay ninguna, se pide otra vez. Si hay más de 30 coincidencias, se pide un fragmento más largo. |
+| Subdecks | Al elegir un deck se incluyen sus subdecks. |
+| MP3 repetido | Si el mismo archivo aparece en varias notas, se lista una sola vez. |
 | Silencio | Solo al inicio o al final. El silencio en medio del audio no marca el archivo. |
 | Umbral | 3 segundos o más. |
 | Listado | Cada corrida deja un JSON y un Markdown para revisión rápida. |
+| Diseño | La terminal debe verse moderna: banner, paneles, menús de flechas y listados claros. |
 | Archivos | Se copian. No se mueven ni se borran de `collection.media`. |
 | Recorte | Fuera de este proyecto por ahora. |
 | `edit-audio-anki` | No se toca. |
 | Idioma | Carpetas, archivos, código y comentarios en inglés. Textos Markdown y mensajes de terminal en castellano. |
+| Guía de uso | Cada etapa deja su guía. La etapa 4 reúne el flujo completo. |
 
 ## Rutas
 
@@ -58,9 +62,10 @@ flowchart TD
     F -->|Ninguna| E
     F -->|Una| G[Usar ese deck]
     F -->|Varias| H[Elegir deck con flechas]
+    F -->|Más de 30| E
     H --> G
     G --> I[Leer collection.anki2]
-    I --> J[Sacar los MP3 de las notas de ese deck]
+    I --> J[Sacar los MP3 de las notas de ese deck y sus subdecks]
     J --> K[Buscar cada MP3 en collection.media]
     K --> L[Medir silencio al inicio y al final]
     L --> M{¿3 segundos o más?}
@@ -88,19 +93,29 @@ flowchart TD
 3. Si hay una coincidencia, usarla y mostrar el nombre completo.
 4. Si hay varias, listarlas y elegir con flechas y Enter. Los nombres anidados se muestran completos, por ejemplo `Padre::Hijo`.
 5. Si no hay ninguna, decirlo y pedir el fragmento otra vez.
-6. Si hay demasiadas coincidencias para un menú cómodo, pedir un fragmento más largo. El tope se fija en la etapa 1.
+6. Si hay más de 30 coincidencias, pedir un fragmento más largo.
 
 ## Cómo se acota un deck
 
 1. Cerrar Anki antes de leer `collection.anki2`, para no leer una colección bloqueada o a medias.
 2. Abrir la colección en solo lectura.
 3. Elegir el perfil y el deck como se describe arriba.
-4. Tomar las notas de ese deck, incluidos los subdecks si el deck elegido los tiene. Esto se confirma en la etapa 1.
-5. Extraer de los campos cada `[sound:….mp3]`.
+4. Tomar las notas de ese deck y de sus subdecks.
+5. Extraer de los campos cada `[sound:….mp3]`. Un mismo archivo se lista una sola vez.
 6. Ignorar otros medios, como imágenes o `.webm`, salvo que más adelante se pida incluirlos.
 7. Si una nota apunta a un MP3 que no está en `collection.media`, anotarlo como faltante y seguir.
 
 La herramienta no escribe en `collection.anki2` ni en `collection.media`.
+
+## Diseño de la terminal
+
+El diseño debe ser moderno en todas las etapas:
+
+- Banner al abrir.
+- Paneles para perfil, deck, resumen y avisos.
+- Menús de flechas, no preguntas que obliguen a teclear `s`, `n` o un número.
+- Listados claros de decks y de MP3.
+- Colores para acierto, aviso y dato secundario.
 
 ## Cómo se detecta el silencio
 
@@ -155,7 +170,7 @@ Los MP3 copiados no se suben a Git.
 
 ## Etapas
 
-Cada etapa se propone, se aprueba, se prueba y se deja lista antes de pasar a la siguiente. El código de una etapa no se escribe hasta aprobar su plan.
+Cada etapa se propone, se aprueba, se prueba y se deja lista antes de pasar a la siguiente. El código de una etapa no se escribe hasta aprobar su plan. Cada etapa deja también su guía de uso.
 
 ### Etapa 0 — Plan
 
@@ -165,15 +180,20 @@ Criterio: el plan describe el objetivo, las decisiones, las etapas y lo que qued
 
 ### Etapa 1 — Perfil, deck y MP3 del deck
 
+Plan: [STAGE-1.md](STAGE-1.md).  
+Uso previsto: [USAGE-stage-1.md](USAGE-stage-1.md).
+
 - Listar los perfiles. Si hay varios, elegir con flechas.
 - Pedir un fragmento del deck. Si hay varias coincidencias, listarlas y elegir con flechas.
-- Listar los MP3 que usan las notas de ese deck.
+- Si hay más de 30 coincidencias, pedir un fragmento más largo.
+- Listar los MP3 que usan las notas de ese deck y de sus subdecks. Un MP3 repetido se lista una sola vez.
 - Escribir `scan-report.json` y `scan-report.md` con ese listado.
+- Mostrar la terminal con diseño moderno.
 - Avisar si Anki parece estar abierto.
 - No medir silencios todavía.
 - No copiar archivos.
 
-Criterio: con un deck real, la lista de MP3 coincide con los audios de esas notas, y los dos informes quedan escritos.
+Criterio: con un deck real, la lista de MP3 coincide con los audios de esas notas, y los dos informes quedan escritos. El comando `python3 scan_deck_silence.py` no se da por revisado hasta ejecutarlo.
 
 ### Etapa 2 — Detectar silencio al inicio o al final
 
@@ -181,6 +201,7 @@ Criterio: con un deck real, la lista de MP3 coincide con los audios de esas nota
 - Marcar los que tengan 3 segundos o más en cualquiera de esos dos extremos.
 - Mostrar el listado y el resumen en la terminal.
 - Actualizar `scan-report.json` y `scan-report.md` con el resultado.
+- Dejar la guía de uso en `docs/USAGE-stage-2.md`.
 - No copiar todavía.
 
 Criterio: un MP3 con silencio largo al inicio o al final aparece; uno sin esos silencios no aparece; un silencio solo en el medio no lo marca. Los dos informes reflejan el mismo listado.
@@ -191,13 +212,15 @@ Criterio: un MP3 con silencio largo al inicio o al final aparece; uno sin esos s
 - Dejar los originales en Anki.
 - Anotar en los informes qué se copió y dónde quedó.
 - Mostrar cuántos se copiaron y dónde quedaron.
+- Dejar la guía de uso en `docs/USAGE-stage-3.md`.
 
 Criterio: los archivos copiados están en la carpeta de trabajo y siguen existiendo en `collection.media` con el mismo nombre.
 
-### Etapa 4 — Guía de uso
+### Etapa 4 — Guía completa
 
-- README con los pasos para instalar, si hace falta, y ejecutar.
+- README con los pasos para instalar y ejecutar el flujo ya disponible.
 - Guía breve de la corrida completa: perfil, deck, listado, informes y copia.
+- Las guías de cada etapa se mantienen.
 - Sin cambiar el comportamiento de las etapas anteriores, salvo correcciones de uso.
 
 Criterio: se puede repetir el flujo leyendo solo esa guía.
@@ -211,16 +234,11 @@ Criterio: se puede repetir el flujo leyendo solo esa guía.
 - Marcar silencios en medio del audio.
 - Mover o borrar archivos de `collection.media`.
 - Procesar `.webm` u otros formatos que no sean MP3.
+- Usar Whisper para este escaneo.
 
 ## Orden de trabajo
 
 1. Aprobar este plan.
-2. Escribir el plan de la etapa 1 y esperar aprobación.
+2. Escribir el plan y la guía de uso de la etapa 1, y esperar aprobación.
 3. Implementar y probar la etapa 1.
-4. Seguir igual con las etapas 2, 3 y 4.
-
-## Preguntas abiertas para la etapa 1
-
-- Si al elegir un deck padre se incluyen los subdecks.
-- Si un mismo MP3 aparece en varias notas, se lista una sola vez.
-- Cuántas coincidencias de deck son demasiadas para el menú de flechas.
+4. Seguir igual con las etapas 2, 3 y 4. Cada etapa deja su guía de uso.
