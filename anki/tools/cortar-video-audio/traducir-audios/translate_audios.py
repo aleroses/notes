@@ -25,13 +25,11 @@ The guide is README.md.
 from __future__ import annotations
 
 import argparse
-import csv
 import os
 import shutil
 import subprocess
 import sys
 import time
-import zipfile
 from pathlib import Path
 
 
@@ -52,8 +50,8 @@ BOX = None
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Copia el audio, genera el SRT, recorta el audio corto "
-            "o corta un MP3 por cada subtítulo. "
+            "Copia el audio, genera el SRT, recorta el audio corto, "
+            "corta un audio largo por líneas o corta un MP3 por cada subtítulo. "
             "La traducción y el ZIP son opcionales en el corte por líneas."
         ),
         epilog=(
@@ -193,28 +191,6 @@ def ensure_python_packages():
         )
 
     return pysrt
-
-
-def load_google_translator():
-    try:
-        from deep_translator import GoogleTranslator
-    except ImportError:
-        fail(
-            "Falta deep-translator para usar Google.\n"
-            "    python3 -m pip install deep-translator==1.11.4"
-        )
-    return GoogleTranslator
-
-
-def load_deepl():
-    try:
-        import deepl
-    except ImportError:
-        fail(
-            "Falta el paquete deepl.\n"
-            "    python3 -m pip install deepl"
-        )
-    return deepl
 
 
 def setup_terminal() -> None:
@@ -405,32 +381,6 @@ def ask_translator() -> str:
     return answer.strip().lower()
 
 
-def scrub(detail: str, secret: str) -> str:
-    if secret and secret in detail:
-        return detail.replace(secret, "***")
-    return detail
-
-
-def deepl_source(code: str) -> str | None:
-    code = code.strip().lower()
-    if code in {"", "auto"}:
-        return None
-    return code.split("-", 1)[0].upper()
-
-
-def deepl_target(code: str) -> str:
-    # DeepL does not accept EN or PT as target codes.
-    aliases = {
-        "en": "EN-US",
-        "pt": "PT-BR",
-        "zh": "ZH-HANS",
-    }
-    code = code.strip().lower()
-    if code in aliases:
-        return aliases[code]
-    return code.upper()
-
-
 def deepl_api_key() -> str:
     from rich.prompt import Prompt
 
@@ -468,45 +418,14 @@ def deepl_api_key() -> str:
 
 
 def build_engine(kind: str, source: str, target: str):
-    if kind == "none":
-        return {"kind": "none", "client": None, "secret": ""}
-    if kind == "google":
-        google_translator = load_google_translator()
-        try:
-            client = google_translator(source=source, target=target)
-        except Exception as exc:
-            fail(f"No pude preparar Google Translate ({source} → {target}): {exc}")
-        return {"kind": "google", "client": client, "secret": ""}
+    from translate_text import build_engine as make_engine
+    from translate_text import scrub
 
-    deepl = load_deepl()
-    secret = deepl_api_key()
+    secret = deepl_api_key() if kind == "deepl" else ""
     try:
-        client = deepl.Translator(secret)
-    except Exception as exc:
-        fail(scrub(f"No pude preparar DeepL: {exc}", secret))
-    return {"kind": "deepl", "client": client, "secret": secret}
-
-
-def deepl_translations(engine: dict, texts: list[str], source: str, target: str):
-    results = [""] * len(texts)
-    pending = [(index, text) for index, text in enumerate(texts) if text]
-    if not pending:
-        return results, None
-    try:
-        translated = engine["client"].translate_text(
-            [text for _, text in pending],
-            source_lang=deepl_source(source),
-            target_lang=deepl_target(target),
-        )
-    except Exception as exc:
-        return results, scrub(error_line(exc), engine["secret"])
-    if not isinstance(translated, list):
-        translated = [translated]
-    if len(translated) != len(pending):
-        return results, "DeepL devolvió un número de líneas distinto al enviado."
-    for (index, _), item in zip(pending, translated):
-        results[index] = (getattr(item, "text", "") or "")
-    return results, None
+        return make_engine(kind, source, target, secret)
+    except RuntimeError as exc:
+        fail(scrub(str(exc), secret))
 
 
 def show_total(pairs_done: int, audios: int, failed: int, elapsed: float) -> None:
@@ -727,31 +646,8 @@ def cut_line(mp3_file: Path, start: float, duration: float, output_audio: Path, 
         )
 
 
-def write_tsv(tsv_path: Path, rows: list[list[str]]) -> None:
-    with tsv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t")
-        # No header.
-        # Column 1 = subtitle text
-        # Column 2 = translation
-        # Column 3 = [sound:file.mp3]
-        writer.writerows(rows)
-
-
-def write_zip(zip_path: Path, audio_dir: Path, tsv_path: Path) -> None:
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for audio in sorted(audio_dir.glob("*.mp3")):
-            archive.write(audio, arcname=f"output_files/{audio.name}")
-        archive.write(tsv_path, arcname=tsv_path.name)
-
-
-def error_line(exc: Exception) -> str:
-    detail = str(exc).splitlines()[0].strip() if str(exc).strip() else exc.__class__.__name__
-    if len(detail) > 140:
-        return detail[:139] + "…"
-    return detail
-
-
 def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip: bool) -> dict:
+    from anki_export import line_audio_name, write_tsv, write_zip
     from rich.progress import (
         BarColumn,
         MofNCompleteColumn,
@@ -760,6 +656,7 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
         TextColumn,
         TimeElapsedColumn,
     )
+    from translate_text import deepl_translations, translate_line
 
     mp3_file, srt_file = pair
     base_name = mp3_file.stem
@@ -822,7 +719,7 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
     with progress:
         for offset, job in enumerate(jobs):
             index = job["index"]
-            audio_name = f"{base_name}_Line_{index:04d}.mp3"
+            audio_name = line_audio_name(base_name, index)
             preview = short_text(job["text"], 42)
             label = f"{index:04d}  {preview}" if preview else f"{index:04d}"
             progress.update(task_id, description=markup(label))
@@ -837,20 +734,16 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
 
             text = job["text"]
             translation = ""
-            if engine["kind"] == "none" or not text:
-                translation = ""
-            elif engine["kind"] == "google":
-                try:
-                    translation = engine["client"].translate(text) or ""
-                except Exception as exc:
-                    translation = ""
+            if engine["kind"] == "google":
+                translation, warning = translate_line(engine, text)
+                if warning:
                     failed += 1
                     progress.console.print(
                         "[warn]Línea "
                         f"{index} sin traducción[/warn] "
-                        f"[muted]{markup(scrub(error_line(exc), engine['secret']))}[/muted]"
+                        f"[muted]{markup(warning)}[/muted]"
                     )
-            else:
+            elif engine["kind"] == "deepl":
                 translation = prepared[offset] if prepared is not None else ""
                 if not translation:
                     failed += 1
@@ -886,6 +779,110 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
     return stats
 
 
+def translate_jobs(engine: dict, jobs: list[dict], source: str, target: str) -> tuple[list[list[str]], int]:
+    from terminal_ui import print_warn
+    from translate_text import deepl_translations, translate_line
+
+    prepared = None
+    failed = 0
+    if engine["kind"] == "deepl":
+        prepared, deepl_error = deepl_translations(
+            engine,
+            [job["text"] for job in jobs],
+            source,
+            target,
+        )
+        if deepl_error:
+            print_warn(f"DeepL no tradujo este audio: {deepl_error}")
+
+    rows = []
+    for offset, job in enumerate(jobs):
+        text = job["text"]
+        translation = ""
+        if engine["kind"] == "google":
+            translation, warning = translate_line(engine, text)
+            if warning:
+                failed += 1
+                print_warn(f"Línea {job['index']} sin traducción: {warning}")
+        elif engine["kind"] == "deepl":
+            translation = prepared[offset] if prepared is not None else ""
+            if text and not translation:
+                failed += 1
+        rows.append([text, translation, f"[sound:{job['audio_name']}]"])
+    return rows, failed
+
+
+def run_long_flow(
+    args: argparse.Namespace,
+    mp3_path: Path,
+    srt_path: Path,
+    output_root: Path,
+) -> None:
+    from anki_export import write_tsv, write_zip
+    from cut_audio import cut_long_audio
+    from terminal_ui import (
+        ask_cut_ok,
+        ask_deepl_key,
+        ask_translator,
+        ask_zip,
+        cutting_audio,
+        pause_to_fix_srt,
+        print_muted,
+        print_warn,
+        show_long_cut_result,
+        show_long_ready,
+    )
+    from translate_text import build_engine as make_engine
+    from translate_text import scrub
+
+    translator = ask_translator()
+    secret = ask_deepl_key() if translator == "deepl" else ""
+    try:
+        engine = make_engine(translator, args.source, args.target, secret)
+    except RuntimeError as exc:
+        fail(scrub(str(exc), secret))
+
+    if translator == "none":
+        print_muted("Sin traducción. La columna en español quedará vacía.")
+    elif translator == "google":
+        print_muted("Traducción con Google Translate, sin clave.")
+    else:
+        print_muted("Traducción con DeepL.")
+
+    create_zip = ask_zip()
+    if create_zip:
+        print_muted("Se creará el ZIP.")
+    else:
+        print_muted("Sin ZIP. Quedan los MP3 y el TSV.")
+
+    while True:
+        try:
+            with cutting_audio():
+                run_dir, jobs = cut_long_audio(
+                    mp3_path,
+                    srt_path,
+                    output_root,
+                    args.start_padding,
+                    args.end_padding,
+                )
+                rows, _failed = translate_jobs(engine, jobs, args.source, args.target)
+                tsv_path = run_dir / f"{mp3_path.stem}_anki.tsv"
+                write_tsv(tsv_path, rows)
+                zip_path = run_dir / f"{mp3_path.stem}_package.zip" if create_zip else None
+                if zip_path is not None:
+                    write_zip(zip_path, run_dir, tsv_path)
+        except RuntimeError as exc:
+            print_warn(str(exc))
+            pause_to_fix_srt(srt_path)
+            continue
+
+        show_long_cut_result(run_dir, len(jobs), tsv_path, zip_path)
+        if ask_cut_ok():
+            show_long_ready(run_dir)
+            return
+        pause_to_fix_srt(srt_path)
+
+
 def run_prepare_flow(args: argparse.Namespace) -> None:
     from anki_media import (
         copy_mp3_to_raw,
@@ -911,7 +908,6 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         show_anki_replaced,
         show_cut_result,
         show_kept_in_output,
-        show_long_deferred,
         show_prepare_banner,
         show_srt,
     )
@@ -962,13 +958,13 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         if not mp3_path.is_file() or not srt_path.is_file():
             fail("Después de la pausa faltan el MP3 o el SRT en raw_data/.")
 
-        if kind == "long":
-            show_long_deferred(mp3_path, srt_path)
-            return
-
         output_root = (
             args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
         )
+        if kind == "long":
+            run_long_flow(args, mp3_path, srt_path, output_root)
+            return
+
         while True:
             try:
                 with cutting_audio():

@@ -1,6 +1,6 @@
 # Etapa 1: elegir, copiar, generar el SRT y pausar
 
-Esta etapa copia el audio, crea el SRT y se pausa para revisar. El recorte del audio corto está en [STAGE-2.md](STAGE-2.md). La copia de vuelta a Anki está en [STAGE-3.md](STAGE-3.md).
+Esta etapa copia el audio, crea el SRT y se pausa para revisar. El recorte del audio corto está en [STAGE-2.md](STAGE-2.md). La copia de vuelta a Anki está en [STAGE-3.md](STAGE-3.md). El corte del audio largo está en [STAGE-4.md](STAGE-4.md).
 
 La guía de uso, con los pasos uno por uno, está en [USAGE-stage-1.md](USAGE-stage-1.md).
 

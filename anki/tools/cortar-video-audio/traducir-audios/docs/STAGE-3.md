@@ -1,6 +1,6 @@
 # Etapa 3: devolver el audio a Anki
 
-Esta etapa sigue cuando el recorte corto ya quedó bien. Si el audio vino de Anki, pregunta si lo devuelves. El corte del audio largo llega en la etapa 4.
+Esta etapa sigue cuando el recorte corto ya quedó bien. Si el audio vino de Anki, pregunta si lo devuelves. El corte del audio largo está en [STAGE-4.md](STAGE-4.md).
 
 La guía de uso, con los pasos uno por uno, está en [USAGE-stage-3.md](USAGE-stage-3.md).
 
@@ -15,7 +15,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-3.md](USAGE-st
 
 ## Qué queda para las etapas siguientes
 
-- Cortar el audio largo por líneas: etapa 4.
+- Cortar el audio largo por líneas: [STAGE-4.md](STAGE-4.md).
 - Unir todo el flujo en un solo comando: etapa 5.
 
 ## Archivos de código

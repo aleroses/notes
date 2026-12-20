@@ -1,0 +1,28 @@
+"""Write the Anki TSV and the optional ZIP."""
+
+from __future__ import annotations
+
+import csv
+import zipfile
+from pathlib import Path
+
+
+def line_audio_name(base_name: str, index: int) -> str:
+    return f"{base_name}_Line_{index:04d}.mp3"
+
+
+def write_tsv(tsv_path: Path, rows: list[list[str]]) -> None:
+    with tsv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        # No header.
+        # Column 1 = subtitle text
+        # Column 2 = translation
+        # Column 3 = [sound:file.mp3]
+        writer.writerows(rows)
+
+
+def write_zip(zip_path: Path, audio_dir: Path, tsv_path: Path) -> None:
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for audio in sorted(audio_dir.glob("*.mp3")):
+            archive.write(audio, arcname=f"output_files/{audio.name}")
+        archive.write(tsv_path, arcname=tsv_path.name)

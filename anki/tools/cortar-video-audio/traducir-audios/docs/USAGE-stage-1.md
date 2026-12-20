@@ -1,6 +1,6 @@
 # Uso de la etapa 1
 
-Esta etapa copia el audio, crea el SRT y se pausa para que lo revises. Después de continuar, el recorte del audio corto sigue en [USAGE-stage-2.md](USAGE-stage-2.md). La copia de vuelta a Anki está en [USAGE-stage-3.md](USAGE-stage-3.md).
+Esta etapa copia el audio, crea el SRT y se pausa para que lo revises. Después de continuar, el recorte del audio corto sigue en [USAGE-stage-2.md](USAGE-stage-2.md). La copia de vuelta a Anki está en [USAGE-stage-3.md](USAGE-stage-3.md). El corte del audio largo está en [USAGE-stage-4.md](USAGE-stage-4.md).
 
 Los pasos detallados de esta etapa están aquí. La guía general de la carpeta es `README.md`.
 
@@ -12,9 +12,9 @@ Los pasos detallados de esta etapa están aquí. La guía general de la carpeta 
 4. Te pregunta si el audio es corto o largo.
 5. Crea el SRT.
 6. Se pausa para que revises el MP3 y el SRT.
-7. Cuando continúas, si el audio es corto pasa al recorte de la etapa 2. Si es largo, avisa que ese corte llega en la etapa 4.
+7. Cuando continúas, si el audio es corto pasa al recorte de la etapa 2. Si es largo, pasa al corte por líneas de la etapa 4.
 
-En la terminal verás un panel con el subtítulo `etapa 3`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
+En la terminal verás un panel con el subtítulo `etapa 4`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
 
 ## Qué tienes que tener listo
 
@@ -94,12 +94,13 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 3`.
+- El panel `traducir-audios` con el subtítulo `etapa 4`.
 - Los menús con flechas.
 - El indicador `Generando el SRT...`.
 - El SRT generado, con la ruta relativa del archivo.
 - El panel `Pausa para revisar`.
 - Al continuar un audio corto: el recorte de la etapa 2.
+- Al continuar un audio largo: el corte por líneas de la etapa 4.
 
 En la carpeta `raw_data/`:
 
@@ -114,7 +115,7 @@ Ejemplo de un audio corto con Whisper, después de alinear los tiempos con el ha
 It's no big deal, no sweat.
 ```
 
-Hasta la pausa, el programa deja `output_files/` como estaba. El recorte corto empieza cuando eliges `Continuar`.
+Hasta la pausa, el programa deja `output_files/` como estaba. El recorte corto o el corte largo empiezan cuando eliges `Continuar`.
 
 ## Si algo sale mal
 
@@ -148,5 +149,5 @@ python3 translate_audios.py --cut
 
 - Recortar el audio corto: [USAGE-stage-2.md](USAGE-stage-2.md).
 - Copiar el archivo de vuelta a `collection.media`: [USAGE-stage-3.md](USAGE-stage-3.md).
-- Cortar el audio largo por líneas: etapa 4.
+- Cortar el audio largo por líneas: [USAGE-stage-4.md](USAGE-stage-4.md).
 - Después de la pausa, el programa recuerda si el audio era corto o largo. Esa pregunta sale una sola vez, al inicio.

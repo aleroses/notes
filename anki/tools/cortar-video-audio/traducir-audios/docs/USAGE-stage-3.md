@@ -56,7 +56,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 3`.
+- El panel `traducir-audios` con el subtítulo `etapa 4`.
 - Después de aceptar el corte, la pregunta `¿Devuelvo el audio a Anki?`.
 - Si lo devuelves: el panel verde `Audio devuelto a Anki`.
 - Si no lo devuelves: el panel verde `Listo`, con la ruta de `output_files/`.
@@ -100,4 +100,4 @@ El SRT de esa prueba iba de `00:00:00,630` a `00:00:02,233`. El original dura un
 
 ## Qué queda para después
 
-- Cortar el audio largo por líneas: etapa 4.
+- Cortar el audio largo por líneas: [USAGE-stage-4.md](USAGE-stage-4.md).

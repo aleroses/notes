@@ -12,7 +12,7 @@ Los pasos de copiar el audio y crear el SRT siguen en [USAGE-stage-1.md](USAGE-s
 4. Deja el recorte en `output_files/<nombre>/`, con el nombre original.
 5. Te pide que escuches el resultado.
 6. Si no quedó bien, te deja corregir el SRT y repetir solo el corte, sin ejecutar el comando otra vez.
-7. Si es largo, avisa que ese corte llega en la etapa 4.
+7. Si es largo, el corte por líneas está en [USAGE-stage-4.md](USAGE-stage-4.md).
 
 En audio corto no pregunta traducción ni ZIP.
 
@@ -62,7 +62,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 3`.
+- El panel `traducir-audios` con el subtítulo `etapa 4`.
 - Después de continuar, el indicador `Recortando el audio...`.
 - El panel `Audio recortado`, con la ruta del MP3 nuevo.
 - La pregunta `¿El corte quedó bien?`.
@@ -90,7 +90,7 @@ output_files/5 - It’s No Big Deal. No Sweat/5 - It’s No Big Deal. No Sweat.m
 
 El SRT de esa prueba iba de `00:00:00,630` a `00:00:02,233`. El original dura unos 2,72 s y el recorte unos 1,85 s.
 
-Si el audio es largo, verás el panel `Audio largo` y el aviso de que el corte llega en la etapa 4. En ese caso `output_files/` no cambia.
+Si el audio es largo, después de continuar el programa pregunta la traducción y el ZIP, y corta por líneas. Esa parte está en [USAGE-stage-4.md](USAGE-stage-4.md).
 
 ## Si algo sale mal
 
@@ -100,7 +100,7 @@ Si el audio es largo, verás el panel `Audio largo` y el aviso de que el corte l
 
 **Quieres ver otra vez el SRT.** En la pausa de corrección, elige `Volver a mostrar el SRT`.
 
-**Elegiste audio largo.** Esta etapa todavía no lo corta. El SRT queda en `raw_data/` para la etapa 4.
+**Elegiste audio largo.** El corte por líneas está en [USAGE-stage-4.md](USAGE-stage-4.md).
 
 **Quieres cortar como antes, con un MP3 y un SRT ya listos.** Ese corte por líneas se conserva:
 
@@ -111,4 +111,4 @@ python3 translate_audios.py --cut
 ## Qué queda para después
 
 - Copiar el recorte de vuelta a `collection.media`: [USAGE-stage-3.md](USAGE-stage-3.md).
-- Cortar el audio largo por líneas: etapa 4.
+- Cortar el audio largo por líneas: [USAGE-stage-4.md](USAGE-stage-4.md).

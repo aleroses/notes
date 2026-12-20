@@ -1,4 +1,4 @@
-"""Trim a short MP3 from its SRT and keep the original filename."""
+"""Trim a short MP3, or cut a long MP3 into one file per SRT cue."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from anki_export import line_audio_name
 from make_srt import audio_duration
 
 START_PADDING = 0.10
@@ -21,7 +22,7 @@ def to_seconds(timestamp) -> float:
     )
 
 
-def read_srt_bounds(srt_path: Path) -> tuple[float, float]:
+def load_srt(srt_path: Path):
     try:
         import pysrt
     except ImportError as exc:
@@ -43,7 +44,11 @@ def read_srt_bounds(srt_path: Path) -> tuple[float, float]:
 
     if len(cues) == 0:
         raise RuntimeError(f"El SRT no tiene subtítulos: {srt_path.name}")
+    return cues
 
+
+def read_srt_bounds(srt_path: Path) -> tuple[float, float]:
+    cues = load_srt(srt_path)
     start = to_seconds(cues[0].start)
     end = to_seconds(cues[-1].end)
     if end <= start:
@@ -52,6 +57,25 @@ def read_srt_bounds(srt_path: Path) -> tuple[float, float]:
             f"({start:.3f} → {end:.3f}): {srt_path.name}"
         )
     return start, end
+
+
+def read_srt_cues(srt_path: Path) -> list[dict]:
+    jobs = []
+    for index, cue in enumerate(load_srt(srt_path), start=1):
+        start = to_seconds(cue.start)
+        end = to_seconds(cue.end)
+        if end <= start:
+            raise RuntimeError(
+                f"La línea {index} no tiene duración "
+                f"({start:.3f} → {end:.3f})."
+            )
+        jobs.append({
+            "index": index,
+            "start": start,
+            "end": end,
+            "text": " ".join(line.strip() for line in cue.text.splitlines()),
+        })
+    return jobs
 
 
 def padded_bounds(
@@ -141,3 +165,37 @@ def cut_short_audio(
     output_audio = run_dir / mp3_path.name
     cut_clip(mp3_path, start, end - start, output_audio)
     return output_audio
+
+
+def cut_long_audio(
+    mp3_path: Path,
+    srt_path: Path,
+    output_root: Path,
+    start_padding: float = START_PADDING,
+    end_padding: float = END_PADDING,
+) -> tuple[Path, list[dict]]:
+    if start_padding < 0 or end_padding < 0:
+        raise RuntimeError("Los márgenes tienen que ser 0 o mayores.")
+
+    cues = read_srt_cues(srt_path)
+    duration = audio_duration(mp3_path)
+    run_dir = prepare_output_dir(output_root, mp3_path, srt_path)
+    jobs = []
+    for cue in cues:
+        start, end = padded_bounds(
+            cue["start"],
+            cue["end"],
+            duration,
+            start_padding,
+            end_padding,
+        )
+        audio_name = line_audio_name(mp3_path.stem, cue["index"])
+        output_audio = run_dir / audio_name
+        cut_clip(mp3_path, start, end - start, output_audio)
+        jobs.append({
+            "index": cue["index"],
+            "text": cue["text"],
+            "audio_name": audio_name,
+            "audio_path": output_audio,
+        })
+    return run_dir, jobs

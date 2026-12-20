@@ -1,6 +1,6 @@
 # Etapa 2: recortar el audio corto y poder regenerarlo
 
-Esta etapa sigue después de la pausa de la etapa 1. Si el audio es corto, lo recorta y deja un MP3 con el nombre original. La copia de vuelta a Anki está en [STAGE-3.md](STAGE-3.md). El corte del audio largo llega en la etapa 4.
+Esta etapa sigue después de la pausa de la etapa 1. Si el audio es corto, lo recorta y deja un MP3 con el nombre original. La copia de vuelta a Anki está en [STAGE-3.md](STAGE-3.md). El corte del audio largo está en [STAGE-4.md](STAGE-4.md).
 
 La guía de uso, con los pasos uno por uno, está en [USAGE-stage-2.md](USAGE-stage-2.md).
 
@@ -13,7 +13,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-2.md](USAGE-st
 5. Escuchas el recorte.
 6. Si quedó bien, el programa sigue abierto. Si el audio vino de Anki, la devolución está en la etapa 3.
 7. Si no quedó bien, corriges el SRT y eliges repetir solo el corte. El programa no se cierra.
-8. Si el audio es largo, avisa que ese corte llega en la etapa 4 y termina.
+8. Si el audio es largo, el corte por líneas está en la etapa 4.
 
 ## Qué queda para las etapas siguientes
 
@@ -61,7 +61,7 @@ source .venv/bin/activate
 6. Comprueba que el MP3 original sigue en `raw_data/`.
 7. Elige que el corte no quedó bien, corrige el SRT y repite solo el corte.
 8. Cuando quede bien, si el audio vino de Anki, comprueba que pregunta si lo devuelves.
-9. Repite con un audio largo y comprueba que avisa que el corte llega en la etapa 4.
+9. El corte del audio largo se prueba en la etapa 4.
 
 En la prueba del 2026-12-20, `No Big Deal` copió el MP3 de Anki, generó el SRT `00:00:00,630 --> 00:00:02,233` con Whisper, recortó el audio y terminó en `Listo para la etapa 3`. El original quedó en `raw_data/` y el recorte en `output_files/5 - It’s No Big Deal. No Sweat/`.
 

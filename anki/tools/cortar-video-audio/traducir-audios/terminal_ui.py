@@ -78,10 +78,10 @@ def print_muted(message: str) -> None:
 def show_prepare_banner() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
-        "[bold]Copia el audio, recorta el audio corto y, si quieres, lo devuelve a Anki[/bold]\n"
-        "[muted]El original de Anki queda como _old[/muted]",
+        "[bold]Copia el audio, recorta el corto o corta el largo por líneas[/bold]\n"
+        "[muted]El audio corto puede volver a Anki. El largo se queda en output_files[/muted]",
         title="traducir-audios",
-        subtitle="etapa 3",
+        subtitle="etapa 4",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
@@ -219,6 +219,59 @@ def pause_to_fix_srt(srt_path: Path) -> None:
         return
 
 
+def ask_translator() -> str:
+    choice = ask_select(
+        "¿Qué traducción quieres?",
+        [
+            "Ninguna",
+            "Google: sin clave",
+            "DeepL: con clave",
+        ],
+    )
+    if choice.startswith("Ninguna"):
+        return "none"
+    if choice.startswith("Google"):
+        return "google"
+    return "deepl"
+
+
+def ask_zip() -> bool:
+    choice = ask_select(
+        "¿Crear el ZIP?",
+        ["Sí, crear el ZIP", "No, dejar solo los MP3 y el TSV"],
+    )
+    return choice.startswith("Sí")
+
+
+def ask_deepl_key() -> str:
+    import os
+
+    key = os.environ.get("DEEPL_API_KEY", "").strip()
+    if key:
+        print_muted(
+            "DeepL usará DEEPL_API_KEY del entorno. "
+            "Este script no la escribe en ningún archivo."
+        )
+        return key
+
+    require_tty()
+    questionary = ensure_questionary()
+    answer = questionary.password(
+        "Clave de API de DeepL",
+        style=menu_style(),
+    ).ask()
+    if answer is None:
+        raise KeyboardInterrupt
+    key = answer.strip()
+    if not key:
+        raise RuntimeError("La clave de DeepL está vacía.")
+    print_muted(
+        "La clave solo vive en esta ejecución. "
+        "No se guarda en disco y desaparece al terminar."
+    )
+    return key
+
+
 def ask_return_to_anki() -> bool:
     choice = ask_select(
         "¿Devuelvo el audio a Anki?",
@@ -253,14 +306,38 @@ def show_anki_replaced(anki_mp3: Path, backup_mp3: Path, output_audio: Path) -> 
     ))
 
 
-def show_long_deferred(mp3_path: Path, srt_path: Path) -> None:
+def show_long_cut_result(
+    run_dir: Path,
+    audio_count: int,
+    tsv_path: Path,
+    zip_path: Path | None,
+) -> None:
+    zip_line = (
+        f"[ok]ZIP[/ok]  {markup(zip_path.name)}"
+        if zip_path is not None
+        else "[muted]ZIP no creado[/muted]"
+    )
     CONSOLE.print()
     CONSOLE.print(Panel(
-        f"[ok]MP3[/ok]  {markup(display_path(mp3_path))}\n"
-        f"[ok]SRT[/ok]  {markup(display_path(srt_path))}\n"
-        "[muted]El corte del audio largo llega en la etapa 4.[/muted]",
-        title="Audio largo",
+        f"[ok]Carpeta[/ok]  {markup(display_path(run_dir))}\n"
+        f"[ok]Cortes[/ok]  {audio_count} MP3\n"
+        f"[ok]TSV[/ok]  {markup(tsv_path.name)}\n"
+        f"{zip_line}\n"
+        "[muted]Abre los MP3 y comprueba que cada línea quedó bien cortada.[/muted]",
+        title="Audio largo cortado",
         border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_long_ready(run_dir: Path) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Carpeta[/ok]  {markup(display_path(run_dir))}\n"
+        "[muted]Los cortes se quedan en output_files/. Anki no cambia.[/muted]",
+        title="Listo",
+        border_style="green",
         box=box.ROUNDED,
         padding=(1, 2),
     ))
