@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Cut an MP3 from an SRT, translate each cue, and write an Anki TSV.
 
-Reads raw_data/ and writes output_files/<name>/.
+Reads data/ and writes data/output_files/<name>/.
 A MP3 and an SRT can also be passed on the command line.
 
 Translation is optional: --translator none, google, or deepl.
@@ -34,8 +34,8 @@ from pathlib import Path
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_RAW_DIR = SCRIPT_DIR / "raw_data"
-DEFAULT_OUTPUT_ROOT = SCRIPT_DIR / "output_files"
+DEFAULT_RAW_DIR = SCRIPT_DIR / "data"
+DEFAULT_OUTPUT_ROOT = SCRIPT_DIR / "data" / "output_files"
 
 START_PADDING = 0.10
 END_PADDING = 0.10
@@ -66,25 +66,25 @@ def parse_args() -> argparse.Namespace:
         "mp3",
         nargs="?",
         type=Path,
-        help="MP3 concreto. Si lo omites, el script lee raw_data/",
+        help="MP3 concreto. Si lo omites, el script lee data/",
     )
     parser.add_argument(
         "srt",
         nargs="?",
         type=Path,
-        help="SRT de ese MP3. Si lo omites, el script lee raw_data/",
+        help="SRT de ese MP3. Si lo omites, el script lee data/",
     )
     parser.add_argument(
         "--raw",
         type=Path,
         default=None,
-        help="Carpeta de entrada. Por defecto: raw_data/ junto a este script",
+        help="Carpeta de entrada. Por defecto: data/ junto a este script",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=None,
-        help="Carpeta de generados. Por defecto: output_files/ junto a este script",
+        help="Carpeta de generados. Por defecto: data/output_files/ junto a este script",
     )
     parser.add_argument(
         "--translator",
@@ -132,7 +132,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--cut",
         action="store_true",
-        help="Corta con el MP3 y el SRT que ya están en raw_data/",
+        help="Corta con el MP3 y el SRT que ya están en data/",
     )
     parser.set_defaults(create_zip=None)
     return parser.parse_args()
@@ -246,7 +246,7 @@ def show_banner(source: str, target: str) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         "[bold]Corta el audio, traduce cada línea y arma el paquete de Anki[/bold]\n"
-        "[muted]raw_data  →  output_files[/muted]",
+        "[muted]data  →  data/output_files[/muted]",
         title="edit-audio-anki",
         subtitle=markup(f"{source} → {target}"),
         border_style="cyan",
@@ -547,7 +547,7 @@ def resolve_pairs(args: argparse.Namespace) -> list[tuple[Path, Path]]:
     has_srt = args.srt is not None
     if has_mp3 != has_srt:
         fail(
-            "Pasa el MP3 y el SRT juntos, o no pases ninguno para leer raw_data/.\n"
+            "Pasa el MP3 y el SRT juntos, o no pases ninguno para leer data/.\n"
             "    python3 translate_audios.py\n"
             "    python3 translate_audios.py episode.mp3 episode.srt"
         )
@@ -607,7 +607,7 @@ def prepare_run_dir(output_root: Path, base_name: str, inputs: list[Path]) -> tu
             fail(
                 "El archivo de entrada está dentro de la carpeta de salida.\n"
                 f"    {src}\n"
-                "Muévelo fuera de output_files/ y vuelve a ejecutar."
+                "Muévelo fuera de data/output_files/ y vuelve a ejecutar."
             )
 
     replaced = run_dir.exists()
@@ -919,7 +919,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
     try:
         source = ask_select(
             "¿De dónde viene el audio?",
-            ["Anki", "Ya está en raw_data"],
+            ["Anki", "Ya está en data"],
         )
         profile = None
         source_mp3 = None
@@ -930,7 +930,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
             profile = ask_select("Elige el perfil de Anki:", profiles)
             source_mp3 = ask_mp3_name(lambda name: search_anki_mp3s(profile, name))
             mp3_path = copy_mp3_to_raw(source_mp3, raw_dir)
-            print_ok(f"[ok]Copié[/ok] {markup(mp3_path.name)} a raw_data/")
+            print_ok(f"[ok]Copié[/ok] {markup(mp3_path.name)} a data/")
         else:
             mp3_path = ask_mp3_name(lambda name: search_raw_mp3s(raw_dir, name))
 
@@ -956,7 +956,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         pause_for_review(mp3_path, srt_path)
 
         if not mp3_path.is_file() or not srt_path.is_file():
-            fail("Después de la pausa faltan el MP3 o el SRT en raw_data/.")
+            fail("Después de la pausa faltan el MP3 o el SRT en data/.")
 
         output_root = (
             args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
@@ -1016,7 +1016,7 @@ def run_cut_flow(args: argparse.Namespace) -> None:
 
     raw_dir = (args.raw if args.raw is not None else DEFAULT_RAW_DIR).expanduser().resolve()
     if output_root.expanduser().resolve() == raw_dir and args.mp3 is None:
-        fail("La carpeta de salida y raw_data tienen que ser distintas.")
+        fail("La carpeta de salida y data tienen que ser distintas.")
 
     kind = args.translator if args.translator is not None else ask_translator()
     engine = build_engine(kind, args.source, args.target)

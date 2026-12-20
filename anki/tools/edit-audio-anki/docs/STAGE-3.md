@@ -11,7 +11,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-3.md](USAGE-st
 3. Si aceptas, el programa usa el mismo perfil que elegiste al copiar.
 4. Renombra el original de `collection.media` a `nombre_old.mp3`.
 5. Copia el recorte con el nombre original, para que Anki siga encontrando el mismo archivo.
-6. Si eliges no devolverlo, o si el audio no vino de Anki, el recorte se queda en `output_files/`.
+6. Si eliges no devolverlo, o si el audio no vino de Anki, el recorte se queda en `data/output_files/`.
 
 ## Qué queda para las etapas siguientes
 
@@ -28,9 +28,9 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-3.md](USAGE-st
 
 ## Reglas
 
-- Si ya existe `nombre_old.mp3`, no se pisa: se avisa y el recorte se queda en `output_files/`.
+- Si ya existe `nombre_old.mp3`, no se pisa: se avisa y el recorte se queda en `data/output_files/`.
 - El archivo `_old` se queda por si hay que volver atrás.
-- El recorte de `output_files/` también se queda.
+- El recorte de `data/output_files/` también se queda.
 - Esta etapa escribe fuera del repositorio, en el `collection.media` del perfil elegido.
 - Conviene cerrar Anki antes de devolver el archivo.
 
@@ -55,7 +55,7 @@ source .venv/bin/activate
 8. Abre Anki y reproduce la misma tarjeta: el habla tiene que empezar enseguida.
 9. Repite y elige no devolver el audio. Anki no tiene que cambiar.
 
-En la prueba del 2026-12-20, `No Big Deal` se recortó y se devolvió a Anki. El SRT iba de `00:00:00,630` a `00:00:02,233`. En `collection.media` quedó `5 - It’s No Big Deal. No Sweat.mp3` con el recorte de 1,85 s, igual al de `output_files/`, y el original de 2,72 s quedó como `5 - It’s No Big Deal. No Sweat_old.mp3`. El original de `raw_data/` no se borró.
+En la prueba del 2026-12-20, `No Big Deal` se recortó y se devolvió a Anki. El SRT iba de `00:00:00,630` a `00:00:02,233`. En `collection.media` quedó `5 - It’s No Big Deal. No Sweat.mp3` con el recorte de 1,85 s, igual al de `data/output_files/`, y el original de 2,72 s quedó como `5 - It’s No Big Deal. No Sweat_old.mp3`. El original de `data/` no se borró.
 
 ## Criterio para darla por buena
 

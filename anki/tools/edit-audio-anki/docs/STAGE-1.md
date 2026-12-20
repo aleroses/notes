@@ -10,7 +10,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-1.md](USAGE-st
 2. Elegir con las flechas y Enter si el audio viene de Anki.
 3. Si viene de Anki, elegir el perfil con las flechas.
 4. Escribir el nombre del MP3 o una parte. Si hay varias coincidencias, elegir una con las flechas. Si no aparece, escribir otra vez.
-5. El programa copia el MP3 a `raw_data/`.
+5. El programa copia el MP3 a `data/`.
 6. Elegir si el audio es corto o largo. Esa pregunta sale una sola vez.
 7. Si es corto, elegir si el SRT sale del silencio o de Whisper.
 8. Si es largo, el SRT sale de Whisper.
@@ -33,7 +33,7 @@ Todos con nombre en inglés:
 | --- | --- |
 | `translate_audios.py` | Arranque. Sin flags recorre el flujo completo. Esta etapa describe la primera parte: elegir, copiar, crear el SRT y pausar |
 | `terminal_ui.py` | Menús con flechas, nombre del archivo, paneles y pausa |
-| `anki_media.py` | Perfiles, búsqueda y copia a `raw_data/` |
+| `anki_media.py` | Perfiles, búsqueda y copia a `data/` |
 | `make_srt.py` | SRT por silencio o por Whisper |
 | `translate_audios_compat.py` | Atajo de compatibilidad: llama a `translate_audios.py` |
 
@@ -83,7 +83,7 @@ Fuentes:
 4. Elige el perfil `Ghost`.
 5. Escribe un nombre que no exista y comprueba que te lo pide otra vez.
 6. Escribe una parte del nombre real del MP3, por ejemplo `No Big Deal`.
-7. Comprueba que el MP3 aparece en `raw_data/`.
+7. Comprueba que el MP3 aparece en `data/`.
 8. Elige audio corto y SRT por silencio. Revisa que el SRT marca el inicio y el final del habla, y que el texto es el nombre del archivo.
 9. Repite con Whisper. Revisa que el texto es la transcripción y que los tiempos coinciden con el habla, no con `00:00:00,000` si el audio empieza en silencio.
 10. En la pausa, corrige el SRT si hace falta y continúa. El programa sigue con el recorte corto o con el corte largo.
@@ -92,7 +92,7 @@ Fuentes:
 
 - Los menús se eligen con flechas y Enter.
 - Si el nombre está mal, puedo escribirlo otra vez.
-- El MP3 de Anki llega a `raw_data/` sin copiarlo a mano.
+- El MP3 de Anki llega a `data/` sin copiarlo a mano.
 - El SRT se crea y se puede editar.
 - En modo Whisper, el SRT trae el texto y los tiempos del habla.
 - El programa se pausa y, al continuar, sigue con el recorte corto o con el corte largo.

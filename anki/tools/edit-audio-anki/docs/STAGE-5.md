@@ -12,7 +12,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-5.md](USAGE-st
 2. Elegir con las flechas el origen, el perfil si viene de Anki, el nombre, y si el audio es corto o largo.
 3. Revisar el MP3 y el SRT en la pausa, y continuar en la misma terminal.
 4. Si el audio es corto, recortarlo. Si vino de Anki y el corte quedó bien, elegir si lo devuelves.
-5. Si el audio es largo, elegir traducción y ZIP, cortar por líneas y dejar el resultado en `output_files/`.
+5. Si el audio es largo, elegir traducción y ZIP, cortar por líneas y dejar el resultado en `data/output_files/`.
 6. Si el corte no quedó bien, corregir el SRT y repetir solo el corte, sin ejecutar el comando otra vez.
 
 ## Qué no cambia
@@ -58,7 +58,7 @@ flowchart TD
     K -->|No| L[Corrijo el SRT y repito solo el corte]
     L --> G
     K -->|Si y corto de Anki| M[Pregunta si lo devuelvo a Anki]
-    K -->|Si y largo| N[El resultado se queda en output_files]
+    K -->|Si y largo| N[El resultado se queda en data/output_files]
     M --> O[Fin de esa ejecucion]
     N --> O
 ```
@@ -78,11 +78,11 @@ source .venv/bin/activate
 2. Ejecuta `python3 translate_audios.py`.
 3. Comprueba que el panel muestra el subtítulo `etapa 5`.
 4. Haz un audio corto de Anki de punta a punta, incluida la pausa. Si quieres, devuélvelo. Cierra Anki antes de devolver el archivo.
-5. Haz un audio marcado como largo de punta a punta. Comprueba que el resultado se queda en `output_files/` y que Anki no cambia.
+5. Haz un audio marcado como largo de punta a punta. Comprueba que el resultado se queda en `data/output_files/` y que Anki no cambia.
 6. En uno de los dos, si puedes, di que el corte no quedó bien, corrige el SRT y repite solo el corte.
 7. Comprueba que no hace falta lanzar el comando otra vez para terminar esa ejecución.
 
-En la prueba del 2026-12-20, el panel mostró el subtítulo `etapa 5`. `_hope_sen` copió `ES_EN1K_hope_sentence.mp3` desde Anki, se marcó como corto y Whisper escribió el SRT `00:00:00,364 --> 00:00:02,173`, con el texto `Oliver hopes to visit Britain one day.` Después de la pausa, el programa recortó el audio, preguntó si lo devolvía y lo copió a Anki en esa misma ejecución. El original de 2,87 s quedó como `ES_EN1K_hope_sentence_old.mp3`. El recorte de 2,04 s quedó en `output_files/` y en `collection.media` con el nombre original. Esa prueba no recorrió el audio largo ni repitió el corte. El audio largo ya se había probado en la etapa 4.
+En la prueba del 2026-12-20, el panel mostró el subtítulo `etapa 5`. `_hope_sen` copió `ES_EN1K_hope_sentence.mp3` desde Anki, se marcó como corto y Whisper escribió el SRT `00:00:00,364 --> 00:00:02,173`, con el texto `Oliver hopes to visit Britain one day.` Después de la pausa, el programa recortó el audio, preguntó si lo devolvía y lo copió a Anki en esa misma ejecución. El original de 2,87 s quedó como `ES_EN1K_hope_sentence_old.mp3`. El recorte de 2,04 s quedó en `data/output_files/` y en `collection.media` con el nombre original. Esa prueba no recorrió el audio largo ni repitió el corte. El audio largo ya se había probado en la etapa 4.
 
 ## Criterio para darla por buena
 
@@ -91,7 +91,7 @@ En la prueba del 2026-12-20, el panel mostró el subtítulo `etapa 5`. `_hope_se
 - Corto o largo se elige una sola vez.
 - Si el corte no queda bien, el programa sigue abierto y repite solo el corte.
 - El audio corto de Anki puede volver en esa misma ejecución.
-- El audio largo se queda en `output_files/`.
+- El audio largo se queda en `data/output_files/`.
 - Las elecciones siguen con flechas y Enter.
 - El código sigue en varios archivos.
 - Queda `docs/USAGE-stage-5.md` con los pasos uno por uno.

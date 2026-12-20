@@ -106,7 +106,7 @@ def prepare_output_dir(output_root: Path, mp3_path: Path, srt_path: Path) -> Pat
             raise RuntimeError(
                 "El archivo de entrada está dentro de la carpeta de salida.\n"
                 f"    {resolved}\n"
-                "Muévelo fuera de output_files/ y vuelve a ejecutar."
+                "Muévelo fuera de data/output_files/ y vuelve a ejecutar."
             )
 
     if run_dir.exists():

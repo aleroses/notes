@@ -1,4 +1,4 @@
-"""Find Anki profiles, copy one MP3 into raw_data/, and put a trimmed copy back."""
+"""Find Anki profiles, copy one MP3 into data/, and put a trimmed copy back."""
 
 from __future__ import annotations
 
@@ -147,7 +147,7 @@ def replace_anki_media(
     if backup.exists():
         raise RuntimeError(
             f"Ya existe {backup.name}. No lo piso. "
-            "El recorte se queda en output_files/."
+            "El recorte se queda en data/output_files/."
         )
 
     if not trimmed_mp3.is_file():

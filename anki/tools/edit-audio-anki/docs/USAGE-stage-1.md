@@ -6,9 +6,9 @@ Los pasos detallados de esta etapa están aquí. La guía general de la carpeta 
 
 ## Qué hace
 
-1. Te pregunta si el audio viene de Anki o si ya está en `raw_data/`.
+1. Te pregunta si el audio viene de Anki o si ya está en `data/`.
 2. Si viene de Anki, te deja elegir el perfil y escribir el nombre del archivo.
-3. Copia el MP3 a `raw_data/`.
+3. Copia el MP3 a `data/`.
 4. Te pregunta si el audio es corto o largo.
 5. Crea el SRT.
 6. Se pausa para que revises el MP3 y el SRT.
@@ -80,14 +80,14 @@ python3 translate_audios.py
 ```
 
 5. En cada menú, mueve las flechas y pulsa Enter.
-6. Elige `Anki` o `Ya está en raw_data`.
-7. Si viene de Anki, elige el perfil. Hoy en esta máquina aparece `Ghost`. El programa copia el MP3 a `raw_data/` y no borra el de Anki. Los archivos de Anki están en `/home/ghost/.local/share/Anki2/<perfil>/collection.media/`.
-8. Si eliges `Ya está en raw_data`, el MP3 tiene que estar suelto en esa carpeta.
+6. Elige `Anki` o `Ya está en data`.
+7. Si viene de Anki, elige el perfil. Hoy en esta máquina aparece `Ghost`. El programa copia el MP3 a `data/` y no borra el de Anki. Los archivos de Anki están en `/home/ghost/.local/share/Anki2/<perfil>/collection.media/`.
+8. Si eliges `Ya está en data`, el MP3 tiene que estar suelto en esa carpeta.
 9. Escribe el nombre completo o solo una parte, por ejemplo `No Big Deal`. No hace falta copiar espacios raros ni el apóstrofo exacto. Si hay varias coincidencias, elige el archivo con las flechas. Si hay más de 30, escribe más letras.
 10. Elige si el audio es corto o largo.
 11. Si es corto, elige Silencio o Whisper, según la tabla de arriba.
 12. Si es largo, espera a que Whisper genere el SRT.
-13. Cuando veas la pausa, abre el MP3 y el SRT en `raw_data/`.
+13. Cuando veas la pausa, abre el MP3 y el SRT en `data/`.
 14. Si los tiempos o el texto no están bien, corrige el SRT y guárdalo.
 15. Vuelve a la terminal y elige `Continuar`.
 
@@ -103,7 +103,7 @@ En la terminal:
 - Al continuar un audio corto: el recorte de la etapa 2.
 - Al continuar un audio largo: el corte por líneas de la etapa 4.
 
-En la carpeta `raw_data/`:
+En la carpeta `data/`:
 
 - El MP3.
 - Un SRT con el mismo nombre, por ejemplo `episode.mp3` y `episode.srt`.
@@ -116,7 +116,7 @@ Ejemplo de un audio corto con Whisper, después de alinear los tiempos con el ha
 It's no big deal, no sweat.
 ```
 
-Hasta la pausa, el programa deja `output_files/` como estaba. El recorte corto o el corte largo empiezan cuando eliges `Continuar`.
+Hasta la pausa, el programa deja `data/output_files/` como estaba. El recorte corto o el corte largo empiezan cuando eliges `Continuar`.
 
 ## Si algo sale mal
 

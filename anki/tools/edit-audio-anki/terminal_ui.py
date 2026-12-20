@@ -79,7 +79,7 @@ def show_prepare_banner() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         "[bold]Copia el audio, recorta el corto o corta el largo por líneas[/bold]\n"
-        "[muted]El audio corto puede volver a Anki. El largo se queda en output_files[/muted]",
+        "[muted]El audio corto puede volver a Anki. El largo se queda en data/output_files[/muted]",
         title="edit-audio-anki",
         subtitle="etapa 5",
         border_style="cyan",
@@ -275,7 +275,7 @@ def ask_deepl_key() -> str:
 def ask_return_to_anki() -> bool:
     choice = ask_select(
         "¿Devuelvo el audio a Anki?",
-        ["Sí, devolver el audio a Anki", "No, dejarlo en output_files"],
+        ["Sí, devolver el audio a Anki", "No, dejarlo en data/output_files"],
     )
     return choice.startswith("Sí")
 
@@ -284,7 +284,7 @@ def show_kept_in_output(output_audio: Path) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         f"[ok]Recorte[/ok]  {markup(display_path(output_audio))}\n"
-        "[muted]El archivo se queda en output_files/. Anki no cambia.[/muted]",
+        "[muted]El archivo se queda en data/output_files/. Anki no cambia.[/muted]",
         title="Listo",
         border_style="green",
         box=box.ROUNDED,
@@ -335,7 +335,7 @@ def show_long_ready(run_dir: Path) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         f"[ok]Carpeta[/ok]  {markup(display_path(run_dir))}\n"
-        "[muted]Los cortes se quedan en output_files/. Anki no cambia.[/muted]",
+        "[muted]Los cortes se quedan en data/output_files/. Anki no cambia.[/muted]",
         title="Listo",
         border_style="green",
         box=box.ROUNDED,

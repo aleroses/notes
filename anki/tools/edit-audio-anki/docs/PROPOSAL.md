@@ -20,7 +20,7 @@ Al estudiar listening en Anki, algunos audios tienen varios segundos de silencio
 
 También hace falta:
 
-- Elegir en la terminal si el audio viene de Anki o si ya está en `raw_data/`.
+- Elegir en la terminal si el audio viene de Anki o si ya está en `data/`.
 - Si viene de Anki, elegir el perfil y escribir el nombre del archivo. Si el nombre no aparece, poder escribirlo otra vez.
 - Elegir si es un audio corto, para limpiar solo el inicio, o un audio largo, para cortarlo por líneas.
 - Generar un SRT para revisar la transcripción y ajustar tiempos.
@@ -39,7 +39,7 @@ También hace falta:
 flowchart TD
     A[En Anki Android detecto silencio al inicio] --> B[Captura del id y del nombre del audio]
     B --> C[Busco el MP3 en collection.media]
-    C --> D[Copio el MP3 a raw_data]
+    C --> D[Copio el MP3 a data]
     D --> E[Pego el audio en una IA y pido transcripcion, traduccion y SRT]
     E --> F[Creo audio.srt y corrijo los tiempos a mano]
     F --> G[Activo .venv y ejecuto translate_audios.py]
@@ -68,7 +68,7 @@ El flujo se hace desde la terminal, con preguntas. En cada elección usas las fl
 
 Audio corto o largo se elige una sola vez, al inicio. Esa elección decide cómo se genera el SRT y, después de la pausa, cómo se corta. Al retomar, el script la recuerda y no la vuelve a preguntar.
 
-El programa se ejecuta una sola vez. Si el corte no queda bien, no se vuelve a lanzar el comando. Corriges el SRT, el programa sigue abierto, repite solo el corte y pregunta otra vez si quedó bien. Cuando el corte corto queda bien y el audio viene de Anki, pregunta si lo devuelves: renombra el original y copia el nuevo en esa misma ejecución. El corte largo se queda en `output_files/` y no vuelve a Anki.
+El programa se ejecuta una sola vez. Si el corte no queda bien, no se vuelve a lanzar el comando. Corriges el SRT, el programa sigue abierto, repite solo el corte y pregunta otra vez si quedó bien. Cuando el corte corto queda bien y el audio viene de Anki, pregunta si lo devuelves: renombra el original y copia el nuevo en esa misma ejecución. El corte largo se queda en `data/output_files/` y no vuelve a Anki.
 
 ```mermaid
 flowchart TD
@@ -78,13 +78,13 @@ flowchart TD
     D --> E{Existe en collection.media?}
     E -->|No| F[Aviso y pido el nombre otra vez]
     F --> D
-    E -->|Si| G[Copio el MP3 a raw_data]
-    B -->|No| H[Uso el MP3 que ya esta en raw_data]
+    E -->|Si| G[Copio el MP3 a data]
+    B -->|No| H[Uso el MP3 que ya esta en data]
     G --> I[Elijo con las flechas si el audio es corto o largo]
     H --> I
     I -->|Corto: limpiar el inicio| J[Genero el SRT para recortar el silencio]
     I -->|Largo: cortar por lineas| K[Whisper genera el SRT por lineas]
-    J --> L[Pausa: reviso el MP3 en raw_data]
+    J --> L[Pausa: reviso el MP3 en data]
     K --> L
     L --> M[Reviso el SRT y ajusto texto o tiempos]
     M --> N[Vuelvo a la terminal y continuo]
@@ -98,7 +98,7 @@ flowchart TD
     T --> U[Elijo repetir solo el corte]
     U --> P
     S -->|Si y corto de Anki| V[Pregunto si lo devuelvo y, si acepto, dejo el original como _old]
-    S -->|Si y largo, o no viene de Anki| W[El resultado queda en output_files]
+    S -->|Si y largo, o no viene de Anki| W[El resultado queda en data/output_files]
 ```
 
 ## Preguntas de la terminal
@@ -221,25 +221,25 @@ Al ejecutar el script, la terminal pregunta con flechas y Enter si el audio vien
 2. Eliges el perfil con las flechas y Enter.
 3. Escribes el nombre del MP3 o una parte. Si hay varias coincidencias, eliges una con las flechas.
 4. Si no lo encuentra, te deja escribirlo otra vez.
-5. Copia el archivo a `raw_data/`.
+5. Copia el archivo a `data/`.
 
 Después eliges con las flechas si el audio es corto o largo. Si es corto, eliges también si el SRT sale del silencio o de Whisper. En modo Whisper, el texto sale de la transcripción y los tiempos de inicio y fin salen de la detección de silencio. Luego genera el SRT y se pausa. En la pausa eliges continuar con las flechas y Enter.
 
 Archivos de esta etapa:
 
 - `terminal_ui.py`: menús con flechas, nombre del archivo y pausa.
-- `anki_media.py`: perfiles, búsqueda y copia a `raw_data/`.
+- `anki_media.py`: perfiles, búsqueda y copia a `data/`.
 - `make_srt.py`: SRT por silencio o por Whisper.
 - `translate_audios.py`: arranque y orden de estos pasos. `translate_audios_compat.py` queda como atajo de compatibilidad.
 
 En la pausa tú:
 
-1. Abres el MP3 en `raw_data/` y compruebas que sí tiene silencio al inicio, o que es el audio largo correcto.
+1. Abres el MP3 en `data/` y compruebas que sí tiene silencio al inicio, o que es el audio largo correcto.
 2. Abres el SRT y revisas el texto y los tiempos.
 3. Corriges el SRT si hace falta.
 4. Vuelves a la terminal y eliges continuar con las flechas y Enter.
 
-En esta etapa, al continuar, el script solo confirma que el MP3 y el SRT siguen en `raw_data/`. Recuerda si el audio era corto o largo. El corte llega en la etapa 2.
+En esta etapa, al continuar, el script solo confirma que el MP3 y el SRT siguen en `data/`. Recuerda si el audio era corto o largo. El corte llega en la etapa 2.
 
 ```mermaid
 flowchart TD
@@ -249,8 +249,8 @@ flowchart TD
     D --> E{Existe?}
     E -->|No| F[Pedir el nombre otra vez]
     F --> D
-    E -->|Si| G[Copiar a raw_data]
-    B -->|No| H[Usar el MP3 de raw_data]
+    E -->|Si| G[Copiar a data]
+    B -->|No| H[Usar el MP3 de data]
     G --> I[Elegir con flechas si es corto o largo]
     H --> I
     I -->|Corto| J[Elegir SRT de silencio o de Whisper]
@@ -267,7 +267,7 @@ Criterio para darla por buena:
 - Puedo elegir el perfil con las flechas y Enter.
 - Puedo elegir con las flechas si el audio es corto o largo.
 - Si escribo mal el nombre, el script me deja intentarlo otra vez.
-- El MP3 aparece en `raw_data/` sin copiarlo a mano.
+- El MP3 aparece en `data/` sin copiarlo a mano.
 - El SRT se crea y se puede abrir y editar.
 - El script se pausa y, al continuar, reconoce el MP3 y el SRT revisados.
 - El código de menús, Anki y SRT no queda amontonado solo en un archivo.
@@ -288,7 +288,7 @@ Si el resultado no queda bien, el programa no se cierra:
 3. Eliges repetir solo el corte.
 4. Escuchas otra vez. El programa vuelve a preguntar si quedó bien.
 
-No hace falta ejecutar el comando de nuevo. En esta etapa, si el corte queda bien, el MP3 se queda en `output_files/`. La copia a Anki llega en la etapa 3, también sin cerrar el programa.
+No hace falta ejecutar el comando de nuevo. En esta etapa, si el corte queda bien, el MP3 se queda en `data/output_files/`. La copia a Anki llega en la etapa 3, también sin cerrar el programa.
 
 Archivos de esta etapa:
 
@@ -306,7 +306,7 @@ flowchart TD
     F -->|No| G[Corrijo el SRT]
     G --> H[Elijo repetir solo el corte]
     H --> C
-    F -->|Si| I[El audio corto queda listo en output_files]
+    F -->|Si| I[El audio corto queda listo en data/output_files]
     A -->|Audio largo| J[Aviso: el corte largo llega en la etapa 4]
 ```
 
@@ -314,7 +314,7 @@ Criterio para darla por buena:
 
 - El MP3 de salida se llama igual que el de Anki.
 - Al reproducirlo, el habla empieza enseguida.
-- El original de `raw_data/` no se borra.
+- El original de `data/` no se borra.
 - En audio corto no se pregunta traducción ni ZIP.
 - Si el audio es largo, avisa que ese corte llega en la etapa 4.
 - Después de la pausa no se vuelve a preguntar si el audio es corto o largo.
@@ -334,7 +334,7 @@ Archivos de esta etapa:
 ```mermaid
 flowchart TD
     A[El corte quedo bien y el programa sigue abierto] --> B[Elijo con las flechas si lo devuelvo a Anki]
-    B -->|No| C[El resultado se queda en output_files]
+    B -->|No| C[El resultado se queda en data/output_files]
     B -->|Si| D{Existe ya ese nombre en el collection.media del perfil?}
     D -->|No| E[Avisar y no copiar]
     D -->|Si| F[Renombrar el original a nombre_old.mp3]
@@ -370,7 +370,7 @@ Archivos de esta etapa:
 
 ```mermaid
 flowchart TD
-    A[Audio largo en raw_data] --> B[Whisper genera el SRT]
+    A[Audio largo en data] --> B[Whisper genera el SRT]
     B --> C[Pausa: reviso texto y tiempos]
     C --> D[Continuo en la terminal]
     D --> E[El script recuerda que el audio es largo]
@@ -381,7 +381,7 @@ flowchart TD
     I -->|No| J[Corrijo el SRT]
     J --> K[Elijo repetir solo el corte]
     K --> G
-    I -->|Si| L[El resultado queda en output_files]
+    I -->|Si| L[El resultado queda en data/output_files]
 ```
 
 Criterio para darla por buena:
@@ -397,7 +397,7 @@ Criterio para darla por buena:
 
 ### Etapa 5. Unir el flujo
 
-Esta etapa une el flujo. Un solo comando encadena copia, SRT, pausa, corte y, si el audio corto vino de Anki, la pregunta para devolverlo. La pausa para revisar el MP3 y el SRT se mantiene. Si el corte no queda bien, el mismo programa repite solo el corte. El corte largo se queda en `output_files/`.
+Esta etapa une el flujo. Un solo comando encadena copia, SRT, pausa, corte y, si el audio corto vino de Anki, la pregunta para devolverlo. La pausa para revisar el MP3 y el SRT se mantiene. Si el corte no queda bien, el mismo programa repite solo el corte. El corte largo se queda en `data/output_files/`.
 
 Las elecciones siguen siendo con flechas y Enter. `translate_audios.py` solo une los módulos; no vuelve a juntar todo el código en un solo archivo.
 
@@ -407,7 +407,7 @@ Las elecciones siguen siendo con flechas y Enter. `translate_audios.py` solo une
 - Los motores de traducción: ninguna, Google o DeepL.
 - La clave de DeepL, que sigue solo en memoria.
 - El ZIP opcional.
-- Los archivos de `raw_data/` y `output_files/`, que git no rastrea.
+- Los archivos de `data/` y `data/output_files/`, que git no rastrea.
 
 Lo que sí cambia en la terminal: traducción, ZIP y el resto de elecciones se hacen con las flechas y Enter. Ya no hace falta escribir `none`, `google`, `deepl`, `y` o `n`.
 

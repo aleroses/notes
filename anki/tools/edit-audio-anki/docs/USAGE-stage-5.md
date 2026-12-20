@@ -8,14 +8,14 @@ Si ya tienes un MP3 y un SRT hechos a mano, usa `python3 translate_audios.py --c
 
 ## Qué hace
 
-1. Pregunta si el audio viene de Anki o si ya está en `raw_data/`.
-2. Si viene de Anki, lista los perfiles, copia el MP3 a `raw_data/` y no borra el de Anki.
-3. Si ya está en `raw_data/`, usa ese MP3.
+1. Pregunta si el audio viene de Anki o si ya está en `data/`.
+2. Si viene de Anki, lista los perfiles, copia el MP3 a `data/` y no borra el de Anki.
+3. Si ya está en `data/`, usa ese MP3.
 4. Pregunta una sola vez si el audio es corto o largo.
 5. Crea el SRT y se pausa para que revises el MP3 y el SRT.
 6. Cuando continúas, recuerda si el audio era corto o largo.
 7. Si es corto, recorta y deja un MP3 con el nombre original. Si vino de Anki, pregunta si lo devuelves.
-8. Si es largo, pregunta la traducción y el ZIP, corta un MP3 por línea y deja el resultado en `output_files/`.
+8. Si es largo, pregunta la traducción y el ZIP, corta un MP3 por línea y deja el resultado en `data/output_files/`.
 9. Si el corte no quedó bien, te deja corregir el SRT y repetir solo el corte. No hace falta ejecutar el comando otra vez.
 
 En cada menú mueves las flechas y pulsas Enter. El nombre del MP3 se escribe.
@@ -73,19 +73,19 @@ source .venv/bin/activate
 python3 translate_audios.py
 ```
 
-5. Elige `Anki` o `Ya está en raw_data`.
+5. Elige `Anki` o `Ya está en data`.
 6. Si viene de Anki, elige el perfil. Hoy en esta máquina aparece `Ghost`.
 7. Escribe el nombre completo o solo una parte, por ejemplo `No Big Deal`. No hace falta el apóstrofo exacto. Si hay varias coincidencias, elige el archivo con las flechas. Si no aparece, escribe otra vez.
 8. Elige `Corto: limpiar el inicio` o `Largo: cortar por líneas`.
 9. Si es corto, elige `Silencio: solo marcar el habla` o `Whisper: texto y tiempos`.
-10. Espera el SRT. Ábrelo junto con el MP3 en `raw_data/`.
+10. Espera el SRT. Ábrelo junto con el MP3 en `data/`.
 11. Si el texto o los tiempos no están bien, corrige el SRT y guárdalo.
 12. Vuelve a la terminal. Puedes elegir `Volver a mostrar el SRT` o `Continuar`.
-13. Escucha el resultado en `output_files/`.
+13. Escucha el resultado en `data/output_files/`.
 14. Si quedó bien, elige `Sí, el corte quedó bien`.
 15. Si no quedó bien, elige `No, corregir el SRT y repetir el corte`, corrige el SRT, guárdalo y elige `Repetir solo el corte`.
-16. Si el audio era corto y vino de Anki, cierra Anki y elige `Sí, devolver el audio a Anki` o `No, dejarlo en output_files`.
-17. Si el audio era largo, después de continuar elige la traducción y el ZIP. El resultado se queda en `output_files/`. Anki no cambia.
+16. Si el audio era corto y vino de Anki, cierra Anki y elige `Sí, devolver el audio a Anki` o `No, dejarlo en data/output_files`.
+17. Si el audio era largo, después de continuar elige la traducción y el ZIP. El resultado se queda en `data/output_files/`. Anki no cambia.
 
 En el audio largo, la traducción se elige así:
 
@@ -111,12 +111,11 @@ En la terminal:
 En las carpetas, un audio corto llamado `episode.mp3`:
 
 ```text
-raw_data/
-└── episode.mp3
-
-output_files/
-└── episode/
-    └── episode.mp3
+data/
+├── episode.mp3
+└── output_files/
+    └── episode/
+        └── episode.mp3
 ```
 
 Si lo devolviste a Anki:
@@ -130,28 +129,27 @@ collection.media/
 Un audio largo llamado `episode.mp3`:
 
 ```text
-raw_data/
-└── episode.mp3
-
-output_files/
-└── episode/
-    ├── episode_Line_0001.mp3
-    ├── episode_Line_0002.mp3
-    ├── episode_anki.tsv
-    └── episode_package.zip
+data/
+├── episode.mp3
+└── output_files/
+    └── episode/
+        ├── episode_Line_0001.mp3
+        ├── episode_Line_0002.mp3
+        ├── episode_anki.tsv
+        └── episode_package.zip
 ```
 
 `episode_package.zip` solo aparece si elegiste crearlo. Si el SRT largo tiene una sola línea, igual sale `episode_Line_0001.mp3` y el TSV.
 
-El original de `raw_data/` se queda. Cada corte usa 0,10 s de margen antes y 0,10 s después de los tiempos del SRT. Si repites el corte, se reemplaza solo `output_files/<nombre>/`.
+El original de `data/` se queda. Cada corte usa 0,10 s de margen antes y 0,10 s después de los tiempos del SRT. Si repites el corte, se reemplaza solo `data/output_files/<nombre>/`.
 
 El TSV del audio largo no lleva cabecera. Las columnas son el texto, la traducción y `[sound:episode_Line_0001.mp3]`.
 
 Ejemplo de la prueba con `hope_sentence`:
 
 ```text
-raw_data/ES_EN1K_hope_sentence.mp3
-output_files/ES_EN1K_hope_sentence/ES_EN1K_hope_sentence.mp3
+data/ES_EN1K_hope_sentence.mp3
+data/output_files/ES_EN1K_hope_sentence/ES_EN1K_hope_sentence.mp3
 ```
 
 El SRT de esa prueba iba de `00:00:00,364` a `00:00:02,173`. El original dura unos 2,87 s y el recorte unos 2,04 s. En Anki, el recorte quedó con el nombre original y el archivo anterior quedó como `ES_EN1K_hope_sentence_old.mp3`.
@@ -164,9 +162,9 @@ El SRT de esa prueba iba de `00:00:00,364` a `00:00:02,173`. El original dura un
 
 **El corte no quedó bien.** Corrige el SRT y elige repetir solo el corte. No ejecutes el comando otra vez.
 
-**Ya existe `nombre_old.mp3` al devolver el audio corto.** El programa no lo pisa. El recorte se queda en `output_files/`. Si quieres devolverlo, mueve o renombra ese `_old` y vuelve a ejecutar.
+**Ya existe `nombre_old.mp3` al devolver el audio corto.** El programa no lo pisa. El recorte se queda en `data/output_files/`. Si quieres devolverlo, mueve o renombra ese `_old` y vuelve a ejecutar.
 
-**No encuentra el original en Anki al devolverlo.** El recorte se queda en `output_files/`.
+**No encuentra el original en Anki al devolverlo.** El recorte se queda en `data/output_files/`.
 
 **El audio largo salió en una sola línea o el corte partió una frase.** Corrige el SRT y elige repetir solo el corte.
 

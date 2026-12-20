@@ -1,6 +1,6 @@
 # Etapa 4: cortar el audio largo por líneas
 
-Esta etapa sigue cuando al inicio elegiste audio largo. Después de la pausa, el programa lo recuerda, corta un MP3 por cada línea del SRT y escribe el TSV. El resultado se queda en `output_files/`. El flujo completo está en [STAGE-5.md](STAGE-5.md).
+Esta etapa sigue cuando al inicio elegiste audio largo. Después de la pausa, el programa lo recuerda, corta un MP3 por cada línea del SRT y escribe el TSV. El resultado se queda en `data/output_files/`. El flujo completo está en [STAGE-5.md](STAGE-5.md).
 
 El audio corto y el audio largo no dejan el mismo resultado. Si al inicio elegiste corto, sale un solo MP3 con el nombre original y, si vino de Anki, puedes devolverlo. Si elegiste largo, salen `nombre_Line_0001.mp3`, el TSV y, si lo pediste, el ZIP. Ese corte largo no vuelve a Anki.
 
@@ -13,10 +13,10 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-4.md](USAGE-st
 3. Elegir la traducción con las flechas: ninguna, Google o DeepL.
 4. Elegir con las flechas si crea el ZIP.
 5. Cortar un MP3 por cada línea del SRT, con 0,10 s de margen antes y 0,10 s después.
-6. Dejar en `output_files/<nombre>/` los MP3, el TSV y, si lo pediste, el ZIP.
+6. Dejar en `data/output_files/<nombre>/` los MP3, el TSV y, si lo pediste, el ZIP.
 7. Escuchar los cortes.
 8. Si no quedaron bien, corregir el SRT y repetir solo el corte. No vuelve a preguntar traducción ni ZIP.
-9. Si quedaron bien, los archivos se quedan en `output_files/`. Esta etapa no los copia de vuelta a Anki.
+9. Si quedaron bien, los archivos se quedan en `data/output_files/`. Esta etapa no los copia de vuelta a Anki.
 
 ## Qué queda para las etapas siguientes
 
@@ -42,8 +42,8 @@ Si ya tienes un MP3 y un SRT hechos a mano, el corte por líneas se conserva con
 - Si el SRT tiene una sola línea, igual sale `nombre_Line_0001.mp3` y el TSV. No sale un MP3 con el nombre original.
 - El margen es 0,10 s antes y 0,10 s después, sin salirse del audio.
 - El TSV no lleva cabecera. Las columnas son el texto, la traducción y `[sound:archivo.mp3]`.
-- El original de `raw_data/` no se borra.
-- Si repites el corte, se reemplaza solo `output_files/<nombre>/`.
+- El original de `data/` no se borra.
+- Si repites el corte, se reemplaza solo `data/output_files/<nombre>/`.
 - Anki no cambia. Esta etapa no pregunta si devuelves el audio.
 
 ## Instalación
@@ -65,7 +65,7 @@ source .venv/bin/activate
 6. Comprueba que hay un MP3 por línea, con nombre `nombre_Line_0001.mp3`, y un TSV con tres columnas.
 7. Si el corte no quedó bien, corrige el SRT y repite solo el corte.
 8. Comprueba que no vuelve a preguntar traducción ni ZIP.
-9. Cuando quede bien, comprueba que los archivos siguen en `output_files/` y que Anki no cambia.
+9. Cuando quede bien, comprueba que los archivos siguen en `data/output_files/` y que Anki no cambia.
 
 En la prueba del 2026-12-20, `so excited that it` copió `6 - I’m so excited that it’s hard to calm down and go to sleep.mp3` desde Anki y se marcó como `Largo: cortar por líneas`. Whisper escribió un SRT de una línea: `00:00:01,009 --> 00:00:04,119`, con el texto `I'm so excited that it's hard to calm down and go to sleep.` Después de continuar, el programa recordó que el audio era largo, preguntó la traducción y el ZIP con las flechas, dejó 1 MP3 y el TSV, y terminó en `Listo`. Esa ejecución no preguntó si devolvía el audio a Anki. Como el clip tiene una sola frase, el SRT salió en una línea. Esa prueba no repitió el corte ni usó un SRT de varias líneas.
 
