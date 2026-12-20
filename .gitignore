@@ -138,3 +138,7 @@ software/**/sketch
 # Obsidian: plugins y temas de terceros
 .obsidian/plugins/
 .obsidian/themes/
+
+# ===== Python =====
+__pycache__/
+*.pyc
