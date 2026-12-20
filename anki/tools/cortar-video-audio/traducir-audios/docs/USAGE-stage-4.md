@@ -103,6 +103,16 @@ output_files/
 
 Si ves `episode.mp3` con el nombre original, esa ejecución fue el audio corto, no esta etapa.
 
+Ejemplo de la prueba con `so excited`:
+
+```text
+raw_data/6 - I’m so excited that it’s hard to calm down and go to sleep.mp3
+output_files/6 - I’m so excited that it’s hard to calm down and go to sleep/6 - I’m so excited that it’s hard to calm down and go to sleep_Line_0001.mp3
+output_files/6 - I’m so excited that it’s hard to calm down and go to sleep/6 - I’m so excited that it’s hard to calm down and go to sleep_anki.tsv
+```
+
+El SRT de esa prueba iba de `00:00:01,009` a `00:00:04,119`. El original dura unos 4,96 s y el corte unos 3,34 s. El TSV apunta a `..._Line_0001.mp3`. Esta etapa no copia ese corte de vuelta a Anki.
+
 El TSV no lleva cabecera. Las columnas son:
 
 1. Texto del subtítulo

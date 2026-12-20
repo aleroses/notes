@@ -67,7 +67,7 @@ source .venv/bin/activate
 8. Comprueba que no vuelve a preguntar traducción ni ZIP.
 9. Cuando quede bien, comprueba que los archivos siguen en `output_files/` y que Anki no cambia.
 
-El 2026-12-20 esta prueba con un audio marcado como largo quedó pendiente. Ese día la última ejecución usó el flujo corto: un MP3 con el nombre original y la vuelta a Anki.
+En la prueba del 2026-12-20, `so excited that it` copió `6 - I’m so excited that it’s hard to calm down and go to sleep.mp3` desde Anki y se marcó como `Largo: cortar por líneas`. Whisper escribió un SRT de una línea: `00:00:01,009 --> 00:00:04,119`, con el texto `I'm so excited that it's hard to calm down and go to sleep.` Después de continuar, el programa recordó que el audio era largo, preguntó la traducción y el ZIP con las flechas, dejó 1 MP3 y el TSV, y terminó en `Listo`. Esa ejecución no preguntó si devolvía el audio a Anki. Como el clip tiene una sola frase, el SRT salió en una línea. Esa prueba no repitió el corte ni usó un SRT de varias líneas.
 
 ## Criterio para darla por buena
 
