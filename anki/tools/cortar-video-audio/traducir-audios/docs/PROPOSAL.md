@@ -107,11 +107,11 @@ Si ejecutas el script sin flags, pregunta en este orden. En cada elección mueve
 
 1. ¿El audio viene de Anki?
 2. Si viene de Anki, muestra los perfiles.
-3. Escribe el nombre del archivo. Si no lo encuentra, vuelve a pedirlo. No se cierra por un nombre mal escrito.
+3. Escribe el nombre del archivo o una parte. Si hay varias coincidencias, eliges una con las flechas. Si no lo encuentra, vuelve a pedirlo. No se cierra por un nombre mal escrito.
 4. ¿Audio corto o audio largo? Esta pregunta sale una sola vez.
    - Corto: solo hay que limpiar el silencio del inicio.
    - Largo: hay que cortarlo por líneas.
-5. Si el audio es corto, ¿cómo generar el SRT? Silencio o Whisper.
+5. Si el audio es corto, ¿cómo generar el SRT? Silencio o Whisper. En Whisper, el texto sale de la transcripción y los tiempos de inicio y fin salen de la detección de silencio.
 6. Después de copiar el MP3 y crear el SRT, se pausa. Revisas el audio y el SRT, vuelves a la terminal y eliges continuar.
 7. Si hace falta traducción: ninguna, Google o DeepL.
 8. Si hace falta ZIP: sí o no.
@@ -139,13 +139,13 @@ Cada perfil usa su propia carpeta `collection.media`. Por ejemplo, el perfil `Gh
 | Audio corto | Una frase de Anki con silencio al inicio | Un SRT de una línea y, después de la pausa, un solo MP3 con el nombre original | Casi nunca hace falta. Si la pides, se elige con las flechas |
 | Audio largo | Varias frases que hay que separar | Un SRT por líneas y, después de la pausa, un MP3 por línea más el TSV | Opcional: se elige con las flechas |
 
-Para el audio corto, el SRT puede salir de la detección de silencio o de Whisper, si también quieres revisar el texto. Para el audio largo, Whisper es el camino previsto, porque hace falta el texto de cada línea.
+Para el audio corto, el SRT puede salir de la detección de silencio o de Whisper, si también quieres revisar el texto. En los dos casos, el inicio y el final del habla los marca ffmpeg. Whisper aporta el texto. Para el audio largo, Whisper es el camino previsto, porque hace falta el texto de cada línea. El inicio de la primera línea y el final de la última también se alinean con esa detección de silencio.
 
 El SRT sigue siendo el archivo de referencia. Puedes abrirlo, corregir texto o tiempos y pedir otro corte, con el programa todavía abierto.
 
 ## Modularizar el código
 
-Hoy casi todo está en `traducir_audios.py`. Ese nombre está en español. En la etapa 1 el punto de entrada pasa a llamarse `translate_audios.py`. A medida que el flujo crezca, cada responsabilidad va en su archivo, también con nombre en inglés. `translate_audios.py` queda como punto de entrada: lee las opciones y llama al resto.
+En la etapa 1 el punto de entrada pasa a llamarse `translate_audios.py`. `traducir_audios.py` se queda como atajo de compatibilidad y llama al mismo programa. A medida que el flujo crezca, cada responsabilidad va en su archivo, también con nombre en inglés. `translate_audios.py` queda como punto de entrada: lee las opciones y llama al resto.
 
 Separación prevista:
 
@@ -219,18 +219,18 @@ Al ejecutar el script, la terminal pregunta con flechas y Enter si el audio vien
 
 1. Lista los perfiles de `/home/ghost/.local/share/Anki2/`.
 2. Eliges el perfil con las flechas y Enter.
-3. Escribes el nombre del MP3.
+3. Escribes el nombre del MP3 o una parte. Si hay varias coincidencias, eliges una con las flechas.
 4. Si no lo encuentra, te deja escribirlo otra vez.
 5. Copia el archivo a `raw_data/`.
 
-Después eliges con las flechas si el audio es corto o largo. Si es corto, eliges también si el SRT sale del silencio o de Whisper. Luego genera el SRT y se pausa. En la pausa eliges continuar con las flechas y Enter.
+Después eliges con las flechas si el audio es corto o largo. Si es corto, eliges también si el SRT sale del silencio o de Whisper. En modo Whisper, el texto sale de la transcripción y los tiempos de inicio y fin salen de la detección de silencio. Luego genera el SRT y se pausa. En la pausa eliges continuar con las flechas y Enter.
 
 Archivos de esta etapa:
 
 - `terminal_ui.py`: menús con flechas, nombre del archivo y pausa.
 - `anki_media.py`: perfiles, búsqueda y copia a `raw_data/`.
 - `make_srt.py`: SRT por silencio o por Whisper.
-- `translate_audios.py`: arranque y orden de estos pasos. En esta etapa se renombra el actual `traducir_audios.py`.
+- `translate_audios.py`: arranque y orden de estos pasos. `traducir_audios.py` queda como atajo de compatibilidad.
 
 En la pausa tú:
 
@@ -419,7 +419,7 @@ Lo que sí cambia en la terminal: traducción, ZIP y el resto de elecciones se h
 5. Motor de Whisper local, para no depender de pegar el audio en una web.
 6. Modelo inicial pequeño, suficiente para frases cortas de listening. Si la transcripción falla, se sube el modelo.
 7. El modo de silencio del audio corto usa ffmpeg, que ya es dependencia del corte.
-8. Esta etapa crea `terminal_ui.py`, `anki_media.py` y `make_srt.py`. El actual `traducir_audios.py` se renombra a `translate_audios.py` y queda como arranque.
+8. Esta etapa crea `terminal_ui.py`, `anki_media.py` y `make_srt.py`. El arranque pasa a `translate_audios.py`. `traducir_audios.py` queda como atajo de compatibilidad.
 9. Todo archivo nuevo y todo el código nuevo van en inglés.
 10. Si hace falta instalar Whisper u otra dependencia, te dejo el comando y tú lo ejecutas. Yo no instalo nada.
 

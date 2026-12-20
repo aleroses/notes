@@ -2,3 +2,6 @@ pysrt
 deep-translator==1.11.4
 deepl>=1.18
 rich>=13.7
+questionary
+faster-whisper
+av<19

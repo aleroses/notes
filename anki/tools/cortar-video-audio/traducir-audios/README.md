@@ -1,8 +1,13 @@
 # Cómo usar traducir-audios
 
-Corta un MP3 en un archivo por cada subtítulo, traduce el texto de inglés a español y deja el TSV para Anki. El ZIP es opcional: el script te pregunta si lo quieres.
+Esta carpeta tiene dos flujos.
 
-Los archivos de entrada van en `raw_data/`. Los resultados aparecen en `output_files/`.
+1. **Etapa 1.** Copia el MP3 desde Anki si hace falta, genera el SRT y se pausa para que revises. Todavía no corta. Los pasos uno por uno están en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md).
+2. **Corte con un MP3 y un SRT ya listos.** Corta un archivo por cada subtítulo, traduce el texto de inglés a español y deja el TSV para Anki. El ZIP es opcional.
+
+El plan general está en [docs/PROPOSAL.md](docs/PROPOSAL.md). El plan de esta primera automatización está en [docs/STAGE-1.md](docs/STAGE-1.md).
+
+Los archivos de entrada van en `raw_data/`. Los resultados del corte aparecen en `output_files/`.
 
 ## 1. Instalar
 
@@ -14,7 +19,7 @@ cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
 
 ### ffmpeg
 
-El script corta el audio con ffmpeg. Comprueba si ya está:
+El script usa ffmpeg para detectar el silencio y, en el corte, para partir el audio. Comprueba si ya está:
 
 ```bash
 ffmpeg -version
@@ -53,6 +58,11 @@ Eso instala:
 | `deep-translator` 1.11.4 | Traducir con Google Translate, sin clave |
 | `deepl` | Traducir con DeepL, con clave de API |
 | `rich` | La salida de la terminal |
+| `questionary` | Los menús con flechas y Enter |
+| `faster-whisper` | La transcripción local para el SRT |
+| `av<19` | PyAV 18. `faster-whisper` 1.2.1 no abre el audio con PyAV 19 |
+
+Whisper corre en tu máquina. La primera vez descarga el modelo `small` y hace falta internet. Después reutiliza esa copia. Si ves un aviso de Hugging Face sobre peticiones sin autenticar, es un aviso de descarga. El audio se queda en tu máquina.
 
 En cada terminal nueva, vuelve a activar el entorno antes de ejecutar el script:
 
@@ -60,9 +70,32 @@ En cada terminal nueva, vuelve a activar el entorno antes de ejecutar el script:
 source .venv/bin/activate
 ```
 
-## 2. Poner los archivos en raw_data
+## 2. Etapa 1: copiar, generar el SRT y pausar
 
-Copia el audio y los subtítulos a `raw_data/`. Tienen que estar sueltos en esa carpeta, no dentro de otra.
+Con el entorno activado:
+
+```bash
+python3 translate_audios.py
+```
+
+Ese comando pregunta con flechas y Enter, copia el MP3 si viene de Anki, genera el SRT y se pausa para que revises.
+
+En un audio corto eliges el tipo de SRT:
+
+| Opción | Qué pone en el SRT |
+| --- | --- |
+| Silencio | Los tiempos del habla. El texto es el nombre del MP3 |
+| Whisper | El texto transcrito. Los tiempos de inicio y fin salen de la misma detección de silencio |
+
+En un audio largo el SRT sale de Whisper, por líneas. El inicio de la primera línea y el final de la última se alinean con el habla detectada.
+
+La guía completa de esta etapa, con cada pantalla y cada error, está en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md).
+
+`traducir_audios.py` sigue funcionando: llama al mismo programa.
+
+## 3. Poner los archivos en raw_data para el corte
+
+Si ya tienes el MP3 y el SRT, cópialos a `raw_data/`. Tienen que estar sueltos en esa carpeta, no dentro de otra.
 
 ```text
 traducir-audios/
@@ -78,12 +111,12 @@ Reglas:
 - El SRT tiene que estar en UTF-8.
 - El script no entra en subcarpetas de `raw_data/`.
 
-## 3. Ejecutar
+## 4. Cortar
 
-Con el entorno activado:
+Para cortar con un MP3 y un SRT que ya están listos:
 
 ```bash
-python3 traducir_audios.py
+python3 translate_audios.py --cut
 ```
 
 Antes de cortar, el script pregunta qué traducción quieres:
@@ -101,9 +134,9 @@ La clave de DeepL no se guarda en un archivo. Solo existe en la memoria mientras
 Si ya lo sabes, puedes indicarlo sin la pregunta:
 
 ```bash
-python3 traducir_audios.py --translator none
-python3 traducir_audios.py --translator google
-python3 traducir_audios.py --translator deepl
+python3 translate_audios.py --cut --translator none
+python3 translate_audios.py --cut --translator google
+python3 translate_audios.py --cut --translator deepl
 ```
 
 Después pregunta por el ZIP:
@@ -117,8 +150,8 @@ Después pregunta por el ZIP:
 Si ya lo sabes, responde en el comando y el script no pregunta:
 
 ```bash
-python3 traducir_audios.py --zip
-python3 traducir_audios.py --no-zip
+python3 translate_audios.py --cut --zip
+python3 translate_audios.py --cut --no-zip
 ```
 
 Google y DeepL usan internet. `none` no. Después de esas respuestas verás un panel con el audio, una barra por cada línea y, al final, un resumen con la carpeta, el TSV y el tipo de traducción. El ZIP sale en ese resumen solo si lo pediste.
@@ -126,10 +159,10 @@ Google y DeepL usan internet. `none` no. Después de esas respuestas verás un p
 También puedes señalar dos archivos sin copiarlos a `raw_data/`. El resultado sigue yendo a `output_files/`:
 
 ```bash
-python3 traducir_audios.py /ruta/episode.mp3 /ruta/episode.srt
+python3 translate_audios.py /ruta/episode.mp3 /ruta/episode.srt
 ```
 
-## 4. Recoger el resultado
+## 5. Recoger el resultado del corte
 
 Cada audio queda en su propia carpeta:
 
@@ -158,7 +191,7 @@ Si una línea no se puede traducir, el MP3 se corta igual y la celda en español
 
 Al volver a ejecutar el mismo audio, el script reemplaza solo `output_files/<nombre-del-mp3>/`. El ZIP queda en esa carpeta solo si en esa ejecución elegiste crearlo. Los archivos de `raw_data/` se quedan donde están.
 
-## 5. Salir del entorno
+## 6. Salir del entorno
 
 `deactivate` apaga el entorno en la terminal donde ejecutaste `source .venv/bin/activate`. La carpeta `.venv` sigue en su sitio.
 
@@ -178,16 +211,16 @@ Para ejecutar el script otra vez, activa el entorno de nuevo:
 source .venv/bin/activate
 ```
 
-## 6. Opciones
+## 7. Opciones
 
 ```bash
-python3 traducir_audios.py --help
+python3 translate_audios.py --help
 ```
 
 | Opción | Por defecto | Qué cambia |
 | --- | --- | --- |
 | `--raw CARPETA` | `raw_data/` | Dónde busca el MP3 y el SRT |
-| `--output CARPETA` | `output_files/` | Dónde escribe el resultado |
+| `--output CARPETA` | `output_files/` | Dónde escribe el resultado del corte |
 | `--translator` | pregunta | `none`, `google` o `deepl` |
 | `--source` | `en` | Idioma del subtítulo |
 | `--target` | `es` | Idioma de la traducción |
@@ -195,21 +228,24 @@ python3 traducir_audios.py --help
 | `--end-padding` | `0.10` | Segundos extra después de cada línea |
 | `--zip` | — | Crea el ZIP y no pregunta |
 | `--no-zip` | — | No crea el ZIP y no pregunta |
+| `--cut` | — | Corta con el MP3 y el SRT de `raw_data/` |
 
-`--zip` y `--no-zip` no se pueden usar juntos. Si no pasas ninguno, el script pregunta `y` o `n`. Enter equivale a `y`.
+`--zip` y `--no-zip` no se pueden usar juntos. Si no pasas ninguno, el script pregunta `y` o `n`. Enter equivale a `y`. Esas opciones del corte se usan junto con `--cut`.
 
 Ejemplo con un segundo de margen al final:
 
 ```bash
-python3 traducir_audios.py --end-padding 1
+python3 translate_audios.py --cut --end-padding 1
 ```
 
-## 7. Si algo falla
+## 8. Si algo falla
 
 - **Faltan paquetes.** Activa `.venv` y ejecuta otra vez `python3 -m pip install -r requirements.txt`.
 - **Falta ffmpeg.** Instálalo con `sudo apt install ffmpeg`.
-- **raw_data vacío.** El script te lo dice. Copia el `.mp3` y el `.srt` y vuelve a lanzarlo.
+- **raw_data vacío al cortar.** El script te lo dice. Copia el `.mp3` y el `.srt` y vuelve a lanzarlo con `--cut`.
 - **Varios archivos sin pareja.** Iguala los nombres, sin la extensión.
 - **El SRT no se lee.** Guárdalo como UTF-8.
 - **Líneas sin traducción.** Con Google, el servicio a veces rechaza la petición. Con DeepL, revisa la clave y la conexión. Puedes volver a ejecutar el mismo audio: esa carpeta de `output_files/` se crea de nuevo.
 - **Falta `deepl`.** Activa `.venv` y ejecuta `python3 -m pip install deepl`. Hace falta solo si eliges DeepL.
+- **Sale `metadata_errors` al generar el SRT con Whisper.** Activa `.venv` y ejecuta `python3 -m pip install "av<19"`.
+- **El nombre del MP3 de Anki no aparece.** En la etapa 1 escribe otra parte del nombre. La guía está en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md).
