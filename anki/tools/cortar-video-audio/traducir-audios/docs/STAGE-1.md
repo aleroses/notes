@@ -31,7 +31,7 @@ Todos con nombre en inglés:
 
 | Archivo | Para qué |
 | --- | --- |
-| `translate_audios.py` | Arranque. El flujo de la etapa 1 sale al ejecutarlo sin flags |
+| `translate_audios.py` | Arranque. Sin flags recorre el flujo completo. Esta etapa describe la primera parte: elegir, copiar, crear el SRT y pausar |
 | `terminal_ui.py` | Menús con flechas, nombre del archivo, paneles y pausa |
 | `anki_media.py` | Perfiles, búsqueda y copia a `raw_data/` |
 | `make_srt.py` | SRT por silencio o por Whisper |
@@ -86,7 +86,7 @@ Fuentes:
 7. Comprueba que el MP3 aparece en `raw_data/`.
 8. Elige audio corto y SRT por silencio. Revisa que el SRT marca el inicio y el final del habla, y que el texto es el nombre del archivo.
 9. Repite con Whisper. Revisa que el texto es la transcripción y que los tiempos coinciden con el habla, no con `00:00:00,000` si el audio empieza en silencio.
-10. En la pausa, corrige el SRT si hace falta y continúa. El recorte corto sigue en la etapa 2.
+10. En la pausa, corrige el SRT si hace falta y continúa. El programa sigue con el recorte corto o con el corte largo.
 
 ## Criterio para darla por buena
 
@@ -95,6 +95,6 @@ Fuentes:
 - El MP3 de Anki llega a `raw_data/` sin copiarlo a mano.
 - El SRT se crea y se puede editar.
 - En modo Whisper, el SRT trae el texto y los tiempos del habla.
-- El programa se pausa y, al continuar, sigue con el recorte de la etapa 2 si el audio es corto.
+- El programa se pausa y, al continuar, sigue con el recorte corto o con el corte largo.
 - La copia de vuelta a Anki queda para la etapa 3.
 - Queda `docs/USAGE-stage-1.md` con los pasos uno por uno.

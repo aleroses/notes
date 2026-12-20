@@ -28,7 +28,7 @@ Si ya tienes un MP3 y un SRT hechos a mano, el corte por líneas se conserva con
 | Archivo | Para qué |
 | --- | --- |
 | `cut_audio.py` | Leer el SRT, aplicar el margen y recortar el audio corto |
-| `translate_audios.py` | Después de la pausa, recortar o avisar si el audio es largo |
+| `translate_audios.py` | Después de la pausa, recortar el audio corto. El corte largo está en la etapa 4 |
 | `terminal_ui.py` | Mostrar el recorte, preguntar si quedó bien y repetir solo el corte |
 
 `translate_text.py` y `anki_export.py` no entran en esta etapa, porque el audio corto no pide traducción ni ZIP.

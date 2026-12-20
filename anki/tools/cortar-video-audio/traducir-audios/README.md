@@ -2,10 +2,10 @@
 
 Esta carpeta tiene dos flujos.
 
-1. **Flujo guiado.** Un solo comando copia el MP3 desde Anki si hace falta, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas, y cierra esa ejecución. Si el corto vino de Anki, también puedes devolverlo. El recorrido completo está en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md). Los pasos de cada parte siguen en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md), [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md), [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md) y [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
+1. **Flujo guiado.** Un solo comando copia el MP3 desde Anki si hace falta, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas, y cierra esa ejecución. Si el corto vino de Anki, también puedes devolverlo. El uso paso a paso está en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md). Los detalles de cada parte siguen en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md), [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md), [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md) y [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
 2. **Corte con un MP3 y un SRT ya listos.** Corta un archivo por cada subtítulo, traduce el texto de inglés a español y deja el TSV para Anki. El ZIP es opcional.
 
-El plan general está en [docs/PROPOSAL.md](docs/PROPOSAL.md). Los planes de etapa están en [docs/STAGE-1.md](docs/STAGE-1.md), [docs/STAGE-2.md](docs/STAGE-2.md), [docs/STAGE-3.md](docs/STAGE-3.md), [docs/STAGE-4.md](docs/STAGE-4.md) y [docs/STAGE-5.md](docs/STAGE-5.md).
+El plan general está en [docs/PROPOSAL.md](docs/PROPOSAL.md). Esa propuesta es el plan original. El funcionamiento actual está en esta guía y en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md). Los planes de etapa están en [docs/STAGE-1.md](docs/STAGE-1.md), [docs/STAGE-2.md](docs/STAGE-2.md), [docs/STAGE-3.md](docs/STAGE-3.md), [docs/STAGE-4.md](docs/STAGE-4.md) y [docs/STAGE-5.md](docs/STAGE-5.md).
 
 Los archivos de entrada van en `raw_data/`. Los resultados del corte aparecen en `output_files/`.
 
@@ -19,10 +19,11 @@ cd /home/ghost/Documents/notes/anki/tools/cortar-video-audio/traducir-audios
 
 ### ffmpeg
 
-El script usa ffmpeg para detectar el silencio y, en el corte, para partir el audio. Comprueba si ya está:
+El script usa ffmpeg para detectar el silencio y, en el corte, para partir el audio. También usa ffprobe para leer la duración. Comprueba si ya están:
 
 ```bash
 ffmpeg -version
+ffprobe -version
 ```
 
 Si el comando no existe:
@@ -78,7 +79,19 @@ Con el entorno activado:
 python3 translate_audios.py
 ```
 
-Ese comando recorre el flujo completo. Pregunta con flechas y Enter, copia el MP3 si viene de Anki, genera el SRT y se pausa para que revises. Si el audio es corto, después de continuar lo recorta y deja un MP3 con el nombre original en `output_files/<nombre>/`. Si el corte no queda bien, corriges el SRT y repites solo el corte, sin ejecutar el comando otra vez. Si el corte quedó bien y el audio vino de Anki, pregunta si lo devuelves: renombra el original a `nombre_old.mp3` y copia el recorte con el nombre original. Cierra Anki antes de devolver el archivo. Si el audio es largo, después de continuar pregunta la traducción y el ZIP con las flechas, corta un MP3 por línea y deja el resultado en `output_files/<nombre>/`. Los archivos se llaman `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, y así. Ese corte largo no vuelve a Anki. Si al inicio elegiste corto, el resultado sigue siendo un solo MP3 con el nombre original.
+Ese comando recorre el flujo completo. El uso paso a paso está en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md).
+
+1. Pregunta si el audio viene de Anki o si ya está en `raw_data/`.
+2. Si viene de Anki, lista los perfiles de `/home/ghost/.local/share/Anki2/`, pide el nombre o una parte, y copia el MP3 a `raw_data/`. El archivo de Anki no se borra.
+3. Si ya está en `raw_data/`, pide el nombre y usa ese MP3.
+4. Pregunta una sola vez si el audio es corto o largo.
+5. Crea el SRT y se pausa. Revisas el MP3 y el SRT, y eliges `Continuar`.
+6. Si el audio es corto, lo recorta y deja un MP3 con el nombre original en `output_files/<nombre>/`. No pregunta traducción ni ZIP.
+7. Si el corte no queda bien, corriges el SRT y repites solo el corte, sin ejecutar el comando otra vez.
+8. Si el corte corto quedó bien y el audio vino de Anki, pregunta si lo devuelves. Cierra Anki antes. Si aceptas, renombra el original a `nombre_old.mp3` y copia el recorte con el nombre original.
+9. Si el audio es largo, pregunta la traducción y el ZIP con las flechas, corta un MP3 por línea y deja el resultado en `output_files/<nombre>/`. Los archivos se llaman `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, y así. Ese corte largo no vuelve a Anki.
+
+Si al inicio elegiste corto, el resultado sigue siendo un solo MP3 con el nombre original.
 
 En un audio corto eliges el tipo de SRT:
 
@@ -242,18 +255,18 @@ python3 translate_audios.py --help
 
 | Opción | Por defecto | Qué cambia |
 | --- | --- | --- |
-| `--raw CARPETA` | `raw_data/` | Dónde busca el MP3 y el SRT |
+| `--raw CARPETA` | `raw_data/` | Carpeta de entrada. En el flujo guiado, ahí copia el MP3 de Anki y busca el audio. En `--cut`, ahí busca el MP3 y el SRT |
 | `--output CARPETA` | `output_files/` | Dónde escribe el resultado del corte |
-| `--translator` | pregunta | `none`, `google` o `deepl` |
+| `--translator` | pregunta | Solo en `--cut`: `none`, `google` o `deepl`. En el flujo guiado el audio largo pregunta la traducción con las flechas |
 | `--source` | `en` | Idioma del subtítulo |
 | `--target` | `es` | Idioma de la traducción |
-| `--start-padding` | `0.10` | Segundos extra antes de cada línea |
-| `--end-padding` | `0.10` | Segundos extra después de cada línea |
-| `--zip` | — | Crea el ZIP y no pregunta |
-| `--no-zip` | — | No crea el ZIP y no pregunta |
+| `--start-padding` | `0.10` | Segundos extra antes de cada corte |
+| `--end-padding` | `0.10` | Segundos extra después de cada corte |
+| `--zip` | — | Solo en `--cut`: crea el ZIP y no pregunta |
+| `--no-zip` | — | Solo en `--cut`: no crea el ZIP y no pregunta |
 | `--cut` | — | Corta con el MP3 y el SRT de `raw_data/` |
 
-`--zip` y `--no-zip` no se pueden usar juntos. Si no pasas ninguno, el script pregunta `y` o `n`. Enter equivale a `y`. Esas opciones del corte se usan junto con `--cut`.
+`--zip` y `--no-zip` no se pueden usar juntos. En `--cut`, si no pasas ninguno, el script pregunta `y` o `n`. Enter equivale a `y`. `--translator`, `--zip` y `--no-zip` se usan junto con `--cut`. El flujo guiado no los lee: el audio largo pregunta esas dos cosas con las flechas.
 
 Ejemplo con un segundo de margen al final:
 
@@ -264,7 +277,7 @@ python3 translate_audios.py --cut --end-padding 1
 ## 8. Si algo falla
 
 - **Faltan paquetes.** Activa `.venv` y ejecuta otra vez `python3 -m pip install -r requirements.txt`.
-- **Falta ffmpeg.** Instálalo con `sudo apt install ffmpeg`.
+- **Falta ffmpeg o ffprobe.** Instálalos con `sudo apt install ffmpeg`.
 - **raw_data vacío al cortar.** El script te lo dice. Copia el `.mp3` y el `.srt` y vuelve a lanzarlo con `--cut`.
 - **Varios archivos sin pareja.** Iguala los nombres, sin la extensión.
 - **El SRT no se lee.** Guárdalo como UTF-8.

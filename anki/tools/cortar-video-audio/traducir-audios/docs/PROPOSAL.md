@@ -1,6 +1,6 @@
 # Propuesta: automatizar traducir-audios
 
-Esta nota describe el flujo actual, el flujo objetivo y las etapas para quitar tareas manuales. Cada etapa se implementa, se prueba y se aprueba antes de pasar a la siguiente.
+Esta nota describe el plan original: el flujo de entonces, el flujo objetivo y las etapas. El funcionamiento actual y el uso paso a paso están en `README.md` y en [USAGE-stage-5.md](USAGE-stage-5.md).
 
 La herramienta sigue en esta carpeta:
 
@@ -64,11 +64,11 @@ Lo que ya hace bien el script:
 
 ## Flujo objetivo
 
-El flujo se hace desde la terminal, con preguntas. En cada elección usas las flechas y pulsas Enter. Los flags quedan para cuando ya sepas las respuestas. La etapa 5, con todo en un solo comando sin pausas, se deja para el final.
+El flujo se hace desde la terminal, con preguntas. En cada elección usas las flechas y pulsas Enter. Los flags quedan para cuando ya sepas las respuestas. La etapa 5 une el flujo en un solo comando. La pausa para revisar el MP3 y el SRT se mantiene.
 
 Audio corto o largo se elige una sola vez, al inicio. Esa elección decide cómo se genera el SRT y, después de la pausa, cómo se corta. Al retomar, el script la recuerda y no la vuelve a preguntar.
 
-El programa se ejecuta una sola vez. Si el corte no queda bien, no se vuelve a lanzar el comando. Corriges el SRT, el programa sigue abierto, repite solo el corte y pregunta otra vez si quedó bien. Cuando queda bien y el audio viene de Anki, renombra el original y copia el nuevo en esa misma ejecución.
+El programa se ejecuta una sola vez. Si el corte no queda bien, no se vuelve a lanzar el comando. Corriges el SRT, el programa sigue abierto, repite solo el corte y pregunta otra vez si quedó bien. Cuando el corte corto queda bien y el audio viene de Anki, pregunta si lo devuelves: renombra el original y copia el nuevo en esa misma ejecución. El corte largo se queda en `output_files/` y no vuelve a Anki.
 
 ```mermaid
 flowchart TD
@@ -97,8 +97,8 @@ flowchart TD
     S -->|No| T[Corrijo el SRT sin cerrar el programa]
     T --> U[Elijo repetir solo el corte]
     U --> P
-    S -->|Si y viene de Anki| V[Renombro el original a nombre_old.mp3 y copio el nuevo]
-    S -->|Si y no viene de Anki| W[El resultado queda en output_files]
+    S -->|Si y corto de Anki| V[Pregunto si lo devuelvo y, si acepto, dejo el original como _old]
+    S -->|Si y largo, o no viene de Anki| W[El resultado queda en output_files]
 ```
 
 ## Preguntas de la terminal
@@ -118,7 +118,7 @@ Si ejecutas el script sin flags, pregunta en este orden. En cada elección mueve
 9. El programa pregunta si el corte quedó bien.
 10. Si no quedó bien, corriges el SRT y eliges repetir solo el corte. El programa no se cierra y no hace falta ejecutarlo otra vez.
 11. Esa pregunta se repite hasta que el corte quede bien.
-12. Si quedó bien y el audio viene de Anki, el programa renombra el original a `_old` y copia el nuevo.
+12. Si el corte corto quedó bien y el audio viene de Anki, el programa pregunta si lo devuelves. Si aceptas, renombra el original a `_old` y copia el nuevo. El corte largo no vuelve a Anki.
 
 Al continuar después de la pausa no se vuelve a preguntar si el audio es corto o largo. El script usa la elección del inicio. Tampoco se vuelve a pedir el perfil ni el nombre del archivo.
 
@@ -397,7 +397,7 @@ Criterio para darla por buena:
 
 ### Etapa 5. Unir el flujo
 
-Esta etapa queda para el final. Cuando las anteriores estén aprobadas, un solo comando puede encadenar copia, SRT, corte y devolución a Anki. La pausa para revisar el MP3 y el SRT se mantiene, salvo que más adelante pidas saltarla. Si el corte no queda bien, el mismo programa repite solo el corte. Si queda bien, copia a Anki sin lanzar el comando otra vez.
+Esta etapa une el flujo. Un solo comando encadena copia, SRT, pausa, corte y, si el audio corto vino de Anki, la pregunta para devolverlo. La pausa para revisar el MP3 y el SRT se mantiene. Si el corte no queda bien, el mismo programa repite solo el corte. El corte largo se queda en `output_files/`.
 
 Las elecciones siguen siendo con flechas y Enter. `translate_audios.py` solo une los módulos; no vuelve a juntar todo el código en un solo archivo.
 

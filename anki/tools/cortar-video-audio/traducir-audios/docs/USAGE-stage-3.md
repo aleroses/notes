@@ -69,7 +69,7 @@ collection.media/
 └── episode_old.mp3
 ```
 
-`episode.mp3` es el recorte. `episode_old.mp3` es el archivo anterior.
+`episode.mp3` es el recorte. `episode_old.mp3` es el archivo anterior. Esa carpeta está en `/home/ghost/.local/share/Anki2/<perfil>/collection.media/`.
 
 El recorte también se queda en `output_files/episode/episode.mp3`. El original de `raw_data/` no se borra.
 

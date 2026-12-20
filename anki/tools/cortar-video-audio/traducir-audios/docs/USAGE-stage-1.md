@@ -80,15 +80,16 @@ python3 translate_audios.py
 ```
 
 5. En cada menú, mueve las flechas y pulsa Enter.
-6. Elige si el audio viene de Anki.
-7. Si viene de Anki, elige el perfil. Hoy en esta máquina aparece `Ghost`.
-8. Escribe el nombre completo o solo una parte, por ejemplo `No Big Deal`. No hace falta copiar espacios raros ni el apóstrofo exacto. Si hay varias coincidencias, elige el archivo con las flechas.
-9. Elige si el audio es corto o largo.
-10. Si es corto, elige Silencio o Whisper, según la tabla de arriba.
-11. Si es largo, espera a que Whisper genere el SRT.
-12. Cuando veas la pausa, abre el MP3 y el SRT en `raw_data/`.
-13. Si los tiempos o el texto no están bien, corrige el SRT y guárdalo.
-14. Vuelve a la terminal y elige `Continuar`.
+6. Elige `Anki` o `Ya está en raw_data`.
+7. Si viene de Anki, elige el perfil. Hoy en esta máquina aparece `Ghost`. El programa copia el MP3 a `raw_data/` y no borra el de Anki. Los archivos de Anki están en `/home/ghost/.local/share/Anki2/<perfil>/collection.media/`.
+8. Si eliges `Ya está en raw_data`, el MP3 tiene que estar suelto en esa carpeta.
+9. Escribe el nombre completo o solo una parte, por ejemplo `No Big Deal`. No hace falta copiar espacios raros ni el apóstrofo exacto. Si hay varias coincidencias, elige el archivo con las flechas. Si hay más de 30, escribe más letras.
+10. Elige si el audio es corto o largo.
+11. Si es corto, elige Silencio o Whisper, según la tabla de arriba.
+12. Si es largo, espera a que Whisper genere el SRT.
+13. Cuando veas la pausa, abre el MP3 y el SRT en `raw_data/`.
+14. Si los tiempos o el texto no están bien, corrige el SRT y guárdalo.
+15. Vuelve a la terminal y elige `Continuar`.
 
 ## Qué debes ver
 
