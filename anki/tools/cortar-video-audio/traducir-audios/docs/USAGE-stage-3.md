@@ -56,7 +56,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 4`.
+- El panel `traducir-audios` con el subtítulo `etapa 5`.
 - Después de aceptar el corte, la pregunta `¿Devuelvo el audio a Anki?`.
 - Si lo devuelves: el panel verde `Audio devuelto a Anki`.
 - Si no lo devuelves: el panel verde `Listo`, con la ruta de `output_files/`.

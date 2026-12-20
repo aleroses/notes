@@ -69,7 +69,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 4`.
+- El panel `traducir-audios` con el subtítulo `etapa 5`.
 - Después de continuar, `¿Qué traducción quieres?` y `¿Crear el ZIP?`, con flechas.
 - El indicador `Recortando el audio...`.
 - El panel `Audio largo cortado`, con la carpeta, el número de MP3, el TSV y el ZIP.
@@ -139,4 +139,4 @@ python3 translate_audios.py --cut
 
 ## Qué queda para después
 
-- Unir todo el flujo en un solo comando: etapa 5.
+- El flujo completo, en un solo comando: [USAGE-stage-5.md](USAGE-stage-5.md).

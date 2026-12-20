@@ -1,6 +1,6 @@
 # Etapa 4: cortar el audio largo por líneas
 
-Esta etapa sigue cuando al inicio elegiste audio largo. Después de la pausa, el programa lo recuerda, corta un MP3 por cada línea del SRT y escribe el TSV. El resultado se queda en `output_files/`. Unir todo el flujo llega en la etapa 5.
+Esta etapa sigue cuando al inicio elegiste audio largo. Después de la pausa, el programa lo recuerda, corta un MP3 por cada línea del SRT y escribe el TSV. El resultado se queda en `output_files/`. El flujo completo está en [STAGE-5.md](STAGE-5.md).
 
 El audio corto y el audio largo no dejan el mismo resultado. Si al inicio elegiste corto, sale un solo MP3 con el nombre original y, si vino de Anki, puedes devolverlo. Si elegiste largo, salen `nombre_Line_0001.mp3`, el TSV y, si lo pediste, el ZIP. Ese corte largo no vuelve a Anki.
 
@@ -20,7 +20,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-4.md](USAGE-st
 
 ## Qué queda para las etapas siguientes
 
-- Unir todo el flujo en un solo comando: etapa 5.
+- El flujo completo, en un solo comando: [STAGE-5.md](STAGE-5.md).
 
 El audio corto sigue igual: recorte de la etapa 2 y, si quieres, vuelta a Anki de la etapa 3.
 

@@ -62,7 +62,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 4`.
+- El panel `traducir-audios` con el subtítulo `etapa 5`.
 - Después de continuar, el indicador `Recortando el audio...`.
 - El panel `Audio recortado`, con la ruta del MP3 nuevo.
 - La pregunta `¿El corte quedó bien?`.

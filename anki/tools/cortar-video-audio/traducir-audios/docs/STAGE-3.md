@@ -16,7 +16,7 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-3.md](USAGE-st
 ## Qué queda para las etapas siguientes
 
 - Cortar el audio largo por líneas: [STAGE-4.md](STAGE-4.md).
-- Unir todo el flujo en un solo comando: etapa 5.
+- El flujo completo, en un solo comando: [STAGE-5.md](STAGE-5.md).
 
 ## Archivos de código
 

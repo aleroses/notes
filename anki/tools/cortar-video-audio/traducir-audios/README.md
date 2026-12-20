@@ -2,10 +2,10 @@
 
 Esta carpeta tiene dos flujos.
 
-1. **Flujo guiado.** Copia el MP3 desde Anki si hace falta, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas. Si el corto vino de Anki, también puedes devolverlo. Los pasos están en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md), [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md), [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md) y [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
+1. **Flujo guiado.** Un solo comando copia el MP3 desde Anki si hace falta, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas, y cierra esa ejecución. Si el corto vino de Anki, también puedes devolverlo. El recorrido completo está en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md). Los pasos de cada parte siguen en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md), [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md), [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md) y [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
 2. **Corte con un MP3 y un SRT ya listos.** Corta un archivo por cada subtítulo, traduce el texto de inglés a español y deja el TSV para Anki. El ZIP es opcional.
 
-El plan general está en [docs/PROPOSAL.md](docs/PROPOSAL.md). Los planes de etapa están en [docs/STAGE-1.md](docs/STAGE-1.md), [docs/STAGE-2.md](docs/STAGE-2.md), [docs/STAGE-3.md](docs/STAGE-3.md) y [docs/STAGE-4.md](docs/STAGE-4.md).
+El plan general está en [docs/PROPOSAL.md](docs/PROPOSAL.md). Los planes de etapa están en [docs/STAGE-1.md](docs/STAGE-1.md), [docs/STAGE-2.md](docs/STAGE-2.md), [docs/STAGE-3.md](docs/STAGE-3.md), [docs/STAGE-4.md](docs/STAGE-4.md) y [docs/STAGE-5.md](docs/STAGE-5.md).
 
 Los archivos de entrada van en `raw_data/`. Los resultados del corte aparecen en `output_files/`.
 
@@ -70,7 +70,7 @@ En cada terminal nueva, vuelve a activar el entorno antes de ejecutar el script:
 source .venv/bin/activate
 ```
 
-## 2. Flujo guiado: copiar, SRT, pausa, recorte corto, vuelta a Anki y corte largo
+## 2. Flujo guiado: un solo comando de punta a punta
 
 Con el entorno activado:
 
@@ -78,7 +78,7 @@ Con el entorno activado:
 python3 translate_audios.py
 ```
 
-Ese comando pregunta con flechas y Enter, copia el MP3 si viene de Anki, genera el SRT y se pausa para que revises. Si el audio es corto, después de continuar lo recorta y deja un MP3 con el nombre original en `output_files/<nombre>/`. Si el corte no queda bien, corriges el SRT y repites solo el corte, sin ejecutar el comando otra vez. Si el corte quedó bien y el audio vino de Anki, pregunta si lo devuelves: renombra el original a `nombre_old.mp3` y copia el recorte con el nombre original. Cierra Anki antes de devolver el archivo. Si el audio es largo, después de continuar pregunta la traducción y el ZIP con las flechas, corta un MP3 por línea y deja el resultado en `output_files/<nombre>/`. Los archivos se llaman `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, y así. Ese corte largo no vuelve a Anki. Si al inicio elegiste corto, el resultado sigue siendo un solo MP3 con el nombre original.
+Ese comando recorre el flujo completo. Pregunta con flechas y Enter, copia el MP3 si viene de Anki, genera el SRT y se pausa para que revises. Si el audio es corto, después de continuar lo recorta y deja un MP3 con el nombre original en `output_files/<nombre>/`. Si el corte no queda bien, corriges el SRT y repites solo el corte, sin ejecutar el comando otra vez. Si el corte quedó bien y el audio vino de Anki, pregunta si lo devuelves: renombra el original a `nombre_old.mp3` y copia el recorte con el nombre original. Cierra Anki antes de devolver el archivo. Si el audio es largo, después de continuar pregunta la traducción y el ZIP con las flechas, corta un MP3 por línea y deja el resultado en `output_files/<nombre>/`. Los archivos se llaman `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, y así. Ese corte largo no vuelve a Anki. Si al inicio elegiste corto, el resultado sigue siendo un solo MP3 con el nombre original.
 
 En un audio corto eliges el tipo de SRT:
 
@@ -89,7 +89,7 @@ En un audio corto eliges el tipo de SRT:
 
 En un audio largo el SRT sale de Whisper, por líneas. El inicio de la primera línea y el final de la última se alinean con el habla detectada.
 
-La guía para copiar y crear el SRT está en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md). La guía del recorte corto está en [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md). La guía para devolver el audio a Anki está en [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md). La guía del audio largo está en [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
+La guía del flujo completo está en [docs/USAGE-stage-5.md](docs/USAGE-stage-5.md). La guía para copiar y crear el SRT está en [docs/USAGE-stage-1.md](docs/USAGE-stage-1.md). La guía del recorte corto está en [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md). La guía para devolver el audio a Anki está en [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md). La guía del audio largo está en [docs/USAGE-stage-4.md](docs/USAGE-stage-4.md).
 
 `traducir_audios.py` sigue funcionando: llama al mismo programa.
 

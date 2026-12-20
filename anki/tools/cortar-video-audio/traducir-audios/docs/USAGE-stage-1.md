@@ -14,7 +14,7 @@ Los pasos detallados de esta etapa están aquí. La guía general de la carpeta 
 6. Se pausa para que revises el MP3 y el SRT.
 7. Cuando continúas, si el audio es corto pasa al recorte de la etapa 2. Si es largo, pasa al corte por líneas de la etapa 4.
 
-En la terminal verás un panel con el subtítulo `etapa 4`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
+En la terminal verás un panel con el subtítulo `etapa 5`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
 
 ## Qué tienes que tener listo
 
@@ -94,7 +94,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 4`.
+- El panel `traducir-audios` con el subtítulo `etapa 5`.
 - Los menús con flechas.
 - El indicador `Generando el SRT...`.
 - El SRT generado, con la ruta relativa del archivo.
@@ -150,4 +150,5 @@ python3 translate_audios.py --cut
 - Recortar el audio corto: [USAGE-stage-2.md](USAGE-stage-2.md).
 - Copiar el archivo de vuelta a `collection.media`: [USAGE-stage-3.md](USAGE-stage-3.md).
 - Cortar el audio largo por líneas: [USAGE-stage-4.md](USAGE-stage-4.md).
+- El flujo completo, en un solo comando: [USAGE-stage-5.md](USAGE-stage-5.md).
 - Después de la pausa, el programa recuerda si el audio era corto o largo. Esa pregunta sale una sola vez, al inicio.
