@@ -52,9 +52,9 @@ BOX = None
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Corta un MP3 en un archivo por cada subtítulo, "
-            "traduce el texto de inglés a español y crea un TSV para Anki. "
-            "El ZIP es opcional."
+            "Copia el audio, genera el SRT, recorta el audio corto "
+            "o corta un MP3 por cada subtítulo. "
+            "La traducción y el ZIP son opcionales en el corte por líneas."
         ),
         epilog=(
             "examples:\n"
@@ -893,16 +893,23 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         search_anki_mp3s,
         search_raw_mp3s,
     )
+    from cut_audio import cut_short_audio
     from make_srt import make_srt
     from terminal_ui import (
+        ask_cut_ok,
         ask_mp3_name,
         ask_select,
+        cutting_audio,
         generating_srt,
         pause_for_review,
+        pause_to_fix_srt,
         print_muted,
         print_ok,
+        print_warn,
+        show_cut_result,
+        show_long_deferred,
         show_prepare_banner,
-        show_prepare_ready,
+        show_short_ready,
         show_srt,
     )
 
@@ -950,7 +957,33 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         if not mp3_path.is_file() or not srt_path.is_file():
             fail("Después de la pausa faltan el MP3 o el SRT en raw_data/.")
 
-        show_prepare_ready(mp3_path, srt_path, kind)
+        if kind == "long":
+            show_long_deferred(mp3_path, srt_path)
+            return
+
+        output_root = (
+            args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
+        )
+        while True:
+            try:
+                with cutting_audio():
+                    output_audio = cut_short_audio(
+                        mp3_path,
+                        srt_path,
+                        output_root,
+                        args.start_padding,
+                        args.end_padding,
+                    )
+            except RuntimeError as exc:
+                print_warn(str(exc))
+                pause_to_fix_srt(srt_path)
+                continue
+
+            show_cut_result(output_audio)
+            if ask_cut_ok():
+                show_short_ready(mp3_path, output_audio)
+                return
+            pause_to_fix_srt(srt_path)
     except RuntimeError as exc:
         fail(str(exc))
 

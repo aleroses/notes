@@ -78,10 +78,10 @@ def print_muted(message: str) -> None:
 def show_prepare_banner() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
-        "[bold]Copia el audio, crea el SRT y pausa para revisar[/bold]\n"
-        "[muted]Todavía no corta ni devuelve nada a Anki[/muted]",
+        "[bold]Copia el audio, crea el SRT, pausa y recorta el audio corto[/bold]\n"
+        "[muted]Todavía no devuelve nada a Anki[/muted]",
         title="traducir-audios",
-        subtitle="etapa 1",
+        subtitle="etapa 2",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
@@ -90,6 +90,10 @@ def show_prepare_banner() -> None:
 
 def generating_srt():
     return CONSOLE.status("[info]Generando el SRT...[/info]", spinner="dots")
+
+
+def cutting_audio():
+    return CONSOLE.status("[info]Recortando el audio...[/info]", spinner="dots")
 
 
 def ask_select(message: str, choices: list[str]) -> str:
@@ -174,15 +178,68 @@ def pause_for_review(mp3_path: Path, srt_path: Path) -> None:
         return
 
 
-def show_prepare_ready(mp3_path: Path, srt_path: Path, audio_kind: str) -> None:
-    kind_label = "corto" if audio_kind == "short" else "largo"
+def show_cut_result(output_audio: Path) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]MP3[/ok]  {markup(display_path(output_audio))}\n"
+        "[muted]Ábrelo y comprueba que el habla empieza enseguida.[/muted]",
+        title="Audio recortado",
+        border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def ask_cut_ok() -> bool:
+    choice = ask_select(
+        "¿El corte quedó bien?",
+        ["Sí, el corte quedó bien", "No, corregir el SRT y repetir el corte"],
+    )
+    return choice.startswith("Sí")
+
+
+def pause_to_fix_srt(srt_path: Path) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]SRT[/ok]  {markup(display_path(srt_path))}\n"
+        "[muted]Corrige los tiempos, guarda el archivo y vuelve aquí.[/muted]",
+        title="Corrige el SRT",
+        border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+    while True:
+        choice = ask_select(
+            "Cuando el SRT esté corregido:",
+            ["Repetir solo el corte", "Volver a mostrar el SRT"],
+        )
+        if choice == "Volver a mostrar el SRT":
+            show_srt(srt_path)
+            continue
+        return
+
+
+def show_short_ready(mp3_path: Path, output_audio: Path) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Original[/ok]  {markup(display_path(mp3_path))}\n"
+        f"[ok]Recorte[/ok]  {markup(display_path(output_audio))}\n"
+        "[muted]El original de raw_data/ se queda. La copia a Anki llega en la etapa 3.[/muted]",
+        title="Listo para la etapa 3",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_long_deferred(mp3_path: Path, srt_path: Path) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         f"[ok]MP3[/ok]  {markup(display_path(mp3_path))}\n"
         f"[ok]SRT[/ok]  {markup(display_path(srt_path))}\n"
-        f"[muted]Audio {kind_label}. El corte todavía no se hace en esta etapa.[/muted]",
-        title="Listo para la etapa 2",
-        border_style="green",
+        "[muted]El corte del audio largo llega en la etapa 4.[/muted]",
+        title="Audio largo",
+        border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
     ))

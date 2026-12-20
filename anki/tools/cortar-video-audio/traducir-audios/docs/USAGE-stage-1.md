@@ -1,6 +1,6 @@
 # Uso de la etapa 1
 
-Esta etapa copia el audio, crea el SRT y se pausa para que lo revises. El corte llega en la etapa 2. La copia de vuelta a Anki llega en la etapa 3.
+Esta etapa copia el audio, crea el SRT y se pausa para que lo revises. Después de continuar, el recorte del audio corto sigue en [USAGE-stage-2.md](USAGE-stage-2.md). La copia de vuelta a Anki llega en la etapa 3.
 
 Los pasos detallados de esta etapa están aquí. La guía general de la carpeta es `README.md`.
 
@@ -12,9 +12,9 @@ Los pasos detallados de esta etapa están aquí. La guía general de la carpeta 
 4. Te pregunta si el audio es corto o largo.
 5. Crea el SRT.
 6. Se pausa para que revises el MP3 y el SRT.
-7. Cuando continúas, confirma que esos dos archivos siguen listos.
+7. Cuando continúas, si el audio es corto pasa al recorte de la etapa 2. Si es largo, avisa que ese corte llega en la etapa 4.
 
-En la terminal verás un panel de la etapa 1, menús en cian, un indicador mientras se genera el SRT, el SRT dentro de un recuadro y, al final, el panel verde `Listo para la etapa 2`.
+En la terminal verás un panel con el subtítulo `etapa 2`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
 
 ## Qué tienes que tener listo
 
@@ -94,12 +94,12 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 1`.
+- El panel `traducir-audios` con el subtítulo `etapa 2`.
 - Los menús con flechas.
 - El indicador `Generando el SRT...`.
 - El SRT generado, con la ruta relativa del archivo.
 - El panel `Pausa para revisar`.
-- Al continuar: el panel verde `Listo para la etapa 2`.
+- Al continuar un audio corto: el recorte de la etapa 2.
 
 En la carpeta `raw_data/`:
 
@@ -114,7 +114,7 @@ Ejemplo de un audio corto con Whisper, después de alinear los tiempos con el ha
 It's no big deal, no sweat.
 ```
 
-El programa deja `output_files/` como estaba. El corte todavía no se hace.
+Hasta la pausa, el programa deja `output_files/` como estaba. El recorte corto empieza cuando eliges `Continuar`.
 
 ## Si algo sale mal
 
@@ -122,7 +122,7 @@ El programa deja `output_files/` como estaba. El corte todavía no se hace.
 
 **Quieres ver otra vez el SRT en la pausa.** Elige `Volver a mostrar el SRT`.
 
-**El SRT no tiene los tiempos o el texto bien.** Corrígelo durante la pausa. En esta etapa el corte todavía no se hace.
+**El SRT no tiene los tiempos o el texto bien.** Corrígelo durante la pausa, antes de continuar.
 
 **La primera ejecución de Whisper tarda.** Está descargando el modelo. Espera a que termine. Las siguientes veces usa la copia local.
 
@@ -146,7 +146,7 @@ python3 translate_audios.py --cut
 
 ## Qué queda para después
 
-- Recortar el silencio: etapa 2.
-- Cambiar el nombre del audio para Anki: etapa 3.
+- Recortar el audio corto: [USAGE-stage-2.md](USAGE-stage-2.md).
 - Copiar el archivo de vuelta a `collection.media`: etapa 3.
+- Cortar el audio largo por líneas: etapa 4.
 - Después de la pausa, el programa recuerda si el audio era corto o largo. Esa pregunta sale una sola vez, al inicio.

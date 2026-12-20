@@ -1,6 +1,6 @@
 # Etapa 1: elegir, copiar, generar el SRT y pausar
 
-Esta etapa copia el audio, crea el SRT y se pausa para revisar. El corte llega en la etapa 2. La copia de vuelta a Anki llega en la etapa 3.
+Esta etapa copia el audio, crea el SRT y se pausa para revisar. El recorte del audio corto está en [STAGE-2.md](STAGE-2.md). La copia de vuelta a Anki llega en la etapa 3.
 
 La guía de uso, con los pasos uno por uno, está en [USAGE-stage-1.md](USAGE-stage-1.md).
 
@@ -19,9 +19,9 @@ La guía de uso, con los pasos uno por uno, está en [USAGE-stage-1.md](USAGE-st
 
 ## Qué queda para las etapas siguientes
 
-- Recortar el silencio: etapa 2.
-- Cambiar el nombre del audio cortado: etapa 3.
+- Recortar el audio corto: etapa 2.
 - Copiar el archivo de vuelta a `collection.media`: etapa 3.
+- Cortar el audio largo por líneas: etapa 4.
 
 Si ya tienes un MP3 y un SRT hechos a mano, el corte actual se conserva con `--cut`.
 
@@ -86,7 +86,7 @@ Fuentes:
 7. Comprueba que el MP3 aparece en `raw_data/`.
 8. Elige audio corto y SRT por silencio. Revisa que el SRT marca el inicio y el final del habla, y que el texto es el nombre del archivo.
 9. Repite con Whisper. Revisa que el texto es la transcripción y que los tiempos coinciden con el habla, no con `00:00:00,000` si el audio empieza en silencio.
-10. En la pausa, corrige el SRT si hace falta, continúa y comprueba que el programa sigue abierto y reconoce los archivos.
+10. En la pausa, corrige el SRT si hace falta y continúa. El recorte corto sigue en la etapa 2.
 
 ## Criterio para darla por buena
 
@@ -95,6 +95,6 @@ Fuentes:
 - El MP3 de Anki llega a `raw_data/` sin copiarlo a mano.
 - El SRT se crea y se puede editar.
 - En modo Whisper, el SRT trae el texto y los tiempos del habla.
-- El programa se pausa y, al continuar, reconoce el MP3 y el SRT.
-- El corte y la copia de vuelta a Anki quedan para las etapas siguientes.
+- El programa se pausa y, al continuar, sigue con el recorte de la etapa 2 si el audio es corto.
+- La copia de vuelta a Anki queda para la etapa 3.
 - Queda `docs/USAGE-stage-1.md` con los pasos uno por uno.

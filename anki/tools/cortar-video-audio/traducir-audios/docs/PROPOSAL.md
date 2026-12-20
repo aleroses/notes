@@ -279,7 +279,7 @@ Criterio para darla por buena:
 
 Cuando continúas después de la pausa, el script recuerda que el audio es corto. Lo recorta y deja un solo MP3 con el nombre original, no `nombre_Line_0001.mp3`. No vuelve a preguntar si es corto o largo.
 
-Si hace falta traducción o ZIP, se elige con las flechas y Enter.
+En audio corto no se pregunta traducción ni ZIP. Esta etapa solo deja el MP3. Si al inicio elegiste audio largo, avisa que ese corte llega en la etapa 4 y termina.
 
 Si el resultado no queda bien, el programa no se cierra:
 
@@ -293,14 +293,13 @@ No hace falta ejecutar el comando de nuevo. En esta etapa, si el corte queda bie
 Archivos de esta etapa:
 
 - `cut_audio.py`: recorte del audio corto y nombre original.
-- `translate_text.py`: menú de traducción, si se usa.
-- `anki_export.py`: pregunta del ZIP con flechas, si se usa.
 - `terminal_ui.py`: menú para regenerar o terminar.
+- `translate_audios.py`: después de la pausa, recorta el audio corto o avisa si es largo.
 
 ```mermaid
 flowchart TD
     A[Continuo despues de revisar el SRT] --> B[Leer los tiempos del SRT]
-    B --> C[Cortar con ffmpeg y el margen de inicio]
+    B --> C[Cortar con ffmpeg y 0,10 s de margen]
     C --> D[Guardar un solo MP3 con el nombre original]
     D --> E[Escucho el resultado]
     E --> F[El programa sigue abierto y pregunta si quedo bien]
@@ -308,6 +307,7 @@ flowchart TD
     G --> H[Elijo repetir solo el corte]
     H --> C
     F -->|Si| I[El audio corto queda listo en output_files]
+    A -->|Audio largo| J[Aviso: el corte largo llega en la etapa 4]
 ```
 
 Criterio para darla por buena:
@@ -315,7 +315,8 @@ Criterio para darla por buena:
 - El MP3 de salida se llama igual que el de Anki.
 - Al reproducirlo, el habla empieza enseguida.
 - El original de `raw_data/` no se borra.
-- Si hace falta traducción o ZIP, los elijo con las flechas y Enter.
+- En audio corto no se pregunta traducción ni ZIP.
+- Si el audio es largo, avisa que ese corte llega en la etapa 4.
 - Después de la pausa no se vuelve a preguntar si el audio es corto o largo.
 - Si el corte no queda bien, el programa sigue abierto: corrijo el SRT, repito solo el corte y vuelvo a escuchar, sin ejecutar el comando otra vez.
 - El corte queda en `cut_audio.py`, no mezclado con los menús.
@@ -447,6 +448,7 @@ Los planes también viven en `docs/`:
 
 - `docs/PROPOSAL.md`
 - `docs/STAGE-1.md`
+- `docs/STAGE-2.md`
 
 ## Orden de commits previsto
 
