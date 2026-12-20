@@ -2,11 +2,11 @@
 
 Esta guía es para listar los MP3 de un deck. Todavía no busca silencios y no copia archivos.
 
-El comando de esta etapa todavía no está listo. No ejecutes `python3 scan_deck_silence.py` hasta que el código de la etapa 1 esté escrito. Esta guía describe el uso previsto.
+Esta etapa ya se revisó con dos corridas reales. Esta guía describe cómo repetirla.
 
 ## Qué vas a obtener
 
-- En la terminal, la lista de MP3 del deck, con un diseño moderno: banner, paneles y menús de flechas.
+- En la terminal, la lista de MP3 del deck, con banner, paneles y menús de flechas.
 - En la carpeta de trabajo, `scan-report.json` y `scan-report.md`.
 
 ## Antes de empezar
@@ -15,8 +15,6 @@ El comando de esta etapa todavía no está listo. No ejecutes `python3 scan_deck
 2. Abre una terminal.
 
 ## Instalar, solo la primera vez
-
-Cuando exista el código y `requirements.txt`:
 
 ```bash
 cd /home/ghost/Documents/notes/anki/tools/scan-deck-silence
@@ -34,13 +32,9 @@ source .venv/bin/activate
 
 ## Ejecutar
 
-Cuando la etapa 1 esté implementada:
-
 ```bash
 python3 scan_deck_silence.py
 ```
-
-Ese comando todavía no se ha revisado.
 
 ## Qué vas a ver
 
@@ -50,7 +44,7 @@ Ese comando todavía no se ha revisado.
 4. Te pide un fragmento del deck, por ejemplo `4k` o `dictation`.
 5. Si hay varias coincidencias, eliges el deck con flechas. El nombre se ve completo, por ejemplo `Padre::Hijo`.
 6. Si hay más de 30 coincidencias, te pide un fragmento más largo.
-7. Al terminar, ves un resumen con cuántos MP3 encontró y la ruta de los informes.
+7. Al terminar, ves una tabla de MP3 y un resumen con la ruta de los informes.
 
 ## Cómo revisar
 
@@ -60,11 +54,11 @@ Comprueba que los nombres coinciden con los audios del deck. Si un archivo sale 
 
 ## Si algo falla
 
-- **Anki está abierto:** ciérralo y vuelve a ejecutar.
+- **Anki está abierto:** ciérralo y elige `Ya cerré Anki`.
 - **No encuentra el deck:** escribe otro fragmento. Prueba una parte más corta o más larga del nombre.
 - **No aparece ningún perfil:** revisa que exista `/home/ghost/.local/share/Anki2/<perfil>/collection.anki2`.
 - **Falta un paquete:** activa `.venv` y repite `python3 -m pip install -r requirements.txt`.
-- **El comando no existe:** la etapa 1 todavía no está implementada.
+- **No hay terminal interactiva:** ejecuta el comando en una terminal normal, no desde un entorno sin teclado.
 
 ## Qué no cambia
 

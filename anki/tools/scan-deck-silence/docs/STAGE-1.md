@@ -2,7 +2,7 @@
 
 Esta etapa elige el perfil y el deck, y lista los MP3 de esas notas. Todavía no mide silencios y no copia archivos.
 
-El código de esta etapa no se escribe hasta aprobar este plan. El comando `python3 scan_deck_silence.py` todavía no existe y no se ha revisado.
+El código de esta etapa ya está escrito y revisado. El uso está en [USAGE-stage-1.md](USAGE-stage-1.md).
 
 ## Qué hace
 
@@ -41,7 +41,7 @@ Paquetes previstos: `rich` para el aspecto y `questionary` para los menús de fl
 
 ## Anki abierto
 
-Antes de leer la colección, avisa si Anki parece estar abierto y pide cerrarlo. Si la colección no se puede leer, se detiene y no escribe informes a medias.
+Antes de leer la colección, avisa si el proceso de Anki está abierto y pide cerrarlo. Si quedan archivos temporales de la colección y Anki ya está cerrado, intenta leer igual. Si la colección no se puede leer, se detiene y no escribe informes a medias.
 
 ## Informes
 
@@ -82,3 +82,27 @@ La instalación la haces tú. El comando queda en [USAGE-stage-1.md](USAGE-stage
 - Los dos informes quedan escritos y se pueden revisar.
 - No cambia ningún archivo de Anki.
 - La etapa no se da por revisada hasta ejecutar `python3 scan_deck_silence.py` y comprobar el flujo.
+
+## Revisión del 2026-12-20
+
+Se instaló el entorno del proyecto y se ejecutó `python3 scan_deck_silence.py` con Anki cerrado.
+
+Primera corrida:
+
+- Perfil `Ghost`, único perfil, sin menú.
+- Fragmento `1k English | transcription`.
+- Deck `Refold English::1k English | Transcription`.
+- 998 MP3, 0 faltantes.
+- Informes en `data/Ghost/Refold-English-1k-English-|-Transcription/`.
+
+Segunda corrida:
+
+- Fragmento `4k`, con varias coincidencias y elección por flechas.
+- Deck `Essential English::4k English | Dictation`, con subdecks.
+- 3600 MP3, 0 faltantes.
+- Informes en `data/Ghost/Essential-English-4k-English-|-Dictation/`.
+- El resumen de la terminal coincidió con el Markdown.
+
+No se probó el menú de varios perfiles, porque en esta máquina solo está `Ghost`. Tampoco se probó el aviso con Anki abierto.
+
+La etapa 1 queda lista para commit. La etapa 2 todavía no empieza.

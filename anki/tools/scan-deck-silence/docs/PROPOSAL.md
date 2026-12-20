@@ -181,7 +181,7 @@ Criterio: el plan describe el objetivo, las decisiones, las etapas y lo que qued
 ### Etapa 1 — Perfil, deck y MP3 del deck
 
 Plan: [STAGE-1.md](STAGE-1.md).  
-Uso previsto: [USAGE-stage-1.md](USAGE-stage-1.md).
+Uso: [USAGE-stage-1.md](USAGE-stage-1.md).
 
 - Listar los perfiles. Si hay varios, elegir con flechas.
 - Pedir un fragmento del deck. Si hay varias coincidencias, listarlas y elegir con flechas.
@@ -193,7 +193,7 @@ Uso previsto: [USAGE-stage-1.md](USAGE-stage-1.md).
 - No medir silencios todavía.
 - No copiar archivos.
 
-Criterio: con un deck real, la lista de MP3 coincide con los audios de esas notas, y los dos informes quedan escritos. El comando `python3 scan_deck_silence.py` no se da por revisado hasta ejecutarlo.
+Criterio: con un deck real, la lista de MP3 coincide con los audios de esas notas, y los dos informes quedan escritos. Etapa revisada el 2026-12-20 con el perfil `Ghost`.
 
 ### Etapa 2 — Detectar silencio al inicio o al final
 
