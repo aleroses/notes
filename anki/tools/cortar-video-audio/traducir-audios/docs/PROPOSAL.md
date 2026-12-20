@@ -449,6 +449,7 @@ Los planes también viven en `docs/`:
 - `docs/PROPOSAL.md`
 - `docs/STAGE-1.md`
 - `docs/STAGE-2.md`
+- `docs/STAGE-3.md`
 
 ## Orden de commits previsto
 

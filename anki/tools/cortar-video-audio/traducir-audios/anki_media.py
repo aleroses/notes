@@ -1,4 +1,4 @@
-"""Find Anki profiles and copy one MP3 into raw_data/."""
+"""Find Anki profiles, copy one MP3 into raw_data/, and put a trimmed copy back."""
 
 from __future__ import annotations
 
@@ -125,3 +125,43 @@ def copy_mp3_to_raw(source: Path, raw_dir: Path) -> Path:
     if source.resolve() != destination.resolve():
         shutil.copy2(source, destination)
     return destination
+
+
+def old_media_path(original: Path) -> Path:
+    return original.with_name(f"{original.stem}_old{original.suffix}")
+
+
+def replace_anki_media(
+    profile: str,
+    original_name: str,
+    trimmed_mp3: Path,
+    anki_root: Path = ANKI_ROOT,
+) -> tuple[Path, Path]:
+    current = find_mp3(profile, original_name, anki_root)
+    if current is None:
+        raise RuntimeError(
+            f"No encuentro {original_name} en el collection.media del perfil {profile}."
+        )
+
+    backup = old_media_path(current)
+    if backup.exists():
+        raise RuntimeError(
+            f"Ya existe {backup.name}. No lo piso. "
+            "El recorte se queda en output_files/."
+        )
+
+    if not trimmed_mp3.is_file():
+        raise RuntimeError(f"No encuentro el recorte: {trimmed_mp3}")
+
+    current.rename(backup)
+    destination = current
+    try:
+        shutil.copy2(trimmed_mp3, destination)
+    except OSError as exc:
+        if destination.exists():
+            destination.unlink()
+        backup.rename(destination)
+        raise RuntimeError(
+            f"No pude copiar el recorte a Anki: {exc}"
+        ) from exc
+    return destination, backup

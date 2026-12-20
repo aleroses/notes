@@ -1,6 +1,6 @@
 # Uso de la etapa 1
 
-Esta etapa copia el audio, crea el SRT y se pausa para que lo revises. Después de continuar, el recorte del audio corto sigue en [USAGE-stage-2.md](USAGE-stage-2.md). La copia de vuelta a Anki llega en la etapa 3.
+Esta etapa copia el audio, crea el SRT y se pausa para que lo revises. Después de continuar, el recorte del audio corto sigue en [USAGE-stage-2.md](USAGE-stage-2.md). La copia de vuelta a Anki está en [USAGE-stage-3.md](USAGE-stage-3.md).
 
 Los pasos detallados de esta etapa están aquí. La guía general de la carpeta es `README.md`.
 
@@ -14,7 +14,7 @@ Los pasos detallados de esta etapa están aquí. La guía general de la carpeta 
 6. Se pausa para que revises el MP3 y el SRT.
 7. Cuando continúas, si el audio es corto pasa al recorte de la etapa 2. Si es largo, avisa que ese corte llega en la etapa 4.
 
-En la terminal verás un panel con el subtítulo `etapa 2`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
+En la terminal verás un panel con el subtítulo `etapa 3`, menús en cian, un indicador mientras se genera el SRT y el SRT dentro de un recuadro.
 
 ## Qué tienes que tener listo
 
@@ -94,7 +94,7 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 2`.
+- El panel `traducir-audios` con el subtítulo `etapa 3`.
 - Los menús con flechas.
 - El indicador `Generando el SRT...`.
 - El SRT generado, con la ruta relativa del archivo.
@@ -147,6 +147,6 @@ python3 translate_audios.py --cut
 ## Qué queda para después
 
 - Recortar el audio corto: [USAGE-stage-2.md](USAGE-stage-2.md).
-- Copiar el archivo de vuelta a `collection.media`: etapa 3.
+- Copiar el archivo de vuelta a `collection.media`: [USAGE-stage-3.md](USAGE-stage-3.md).
 - Cortar el audio largo por líneas: etapa 4.
 - Después de la pausa, el programa recuerda si el audio era corto o largo. Esa pregunta sale una sola vez, al inicio.

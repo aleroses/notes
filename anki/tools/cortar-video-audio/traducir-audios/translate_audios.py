@@ -890,6 +890,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
     from anki_media import (
         copy_mp3_to_raw,
         list_profiles,
+        replace_anki_media,
         search_anki_mp3s,
         search_raw_mp3s,
     )
@@ -898,6 +899,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
     from terminal_ui import (
         ask_cut_ok,
         ask_mp3_name,
+        ask_return_to_anki,
         ask_select,
         cutting_audio,
         generating_srt,
@@ -906,10 +908,11 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         print_muted,
         print_ok,
         print_warn,
+        show_anki_replaced,
         show_cut_result,
+        show_kept_in_output,
         show_long_deferred,
         show_prepare_banner,
-        show_short_ready,
         show_srt,
     )
 
@@ -922,6 +925,8 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
             "¿De dónde viene el audio?",
             ["Anki", "Ya está en raw_data"],
         )
+        profile = None
+        source_mp3 = None
         if source == "Anki":
             profiles = list_profiles()
             if not profiles:
@@ -981,7 +986,23 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
 
             show_cut_result(output_audio)
             if ask_cut_ok():
-                show_short_ready(mp3_path, output_audio)
+                if profile is None or source_mp3 is None:
+                    show_kept_in_output(output_audio)
+                    return
+                if not ask_return_to_anki():
+                    show_kept_in_output(output_audio)
+                    return
+                try:
+                    anki_mp3, backup_mp3 = replace_anki_media(
+                        profile,
+                        source_mp3.name,
+                        output_audio,
+                    )
+                except RuntimeError as exc:
+                    print_warn(str(exc))
+                    show_kept_in_output(output_audio)
+                    return
+                show_anki_replaced(anki_mp3, backup_mp3, output_audio)
                 return
             pause_to_fix_srt(srt_path)
     except RuntimeError as exc:

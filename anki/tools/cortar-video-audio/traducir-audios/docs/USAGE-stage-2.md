@@ -1,6 +1,6 @@
 # Uso de la etapa 2
 
-Esta etapa recorta el audio corto después de la pausa. Deja un MP3 con el nombre original en `output_files/`. Todavía no lo devuelve a Anki.
+Esta etapa recorta el audio corto después de la pausa. Deja un MP3 con el nombre original en `output_files/`. La vuelta a Anki sigue en [USAGE-stage-3.md](USAGE-stage-3.md).
 
 Los pasos de copiar el audio y crear el SRT siguen en [USAGE-stage-1.md](USAGE-stage-1.md). La guía general de la carpeta es `README.md`.
 
@@ -62,11 +62,11 @@ python3 translate_audios.py
 
 En la terminal:
 
-- El panel `traducir-audios` con el subtítulo `etapa 2`.
+- El panel `traducir-audios` con el subtítulo `etapa 3`.
 - Después de continuar, el indicador `Recortando el audio...`.
 - El panel `Audio recortado`, con la ruta del MP3 nuevo.
 - La pregunta `¿El corte quedó bien?`.
-- Al aceptar: el panel verde `Listo para la etapa 3`.
+- Al aceptar: si el audio vino de Anki, la pregunta para devolverlo. Esa parte está en [USAGE-stage-3.md](USAGE-stage-3.md).
 
 En las carpetas, para un audio corto llamado `episode.mp3`:
 
@@ -79,7 +79,7 @@ output_files/
     └── episode.mp3
 ```
 
-El original de `raw_data/` se queda. El recorte usa 0,10 s de margen antes y 0,10 s después de los tiempos del SRT.
+El original de `raw_data/` se queda. El recorte usa 0,10 s de margen antes y 0,10 s después de los tiempos del SRT. Si después aceptas devolverlo a Anki, esa copia está en [USAGE-stage-3.md](USAGE-stage-3.md).
 
 Ejemplo de la prueba con `No Big Deal`:
 
@@ -110,5 +110,5 @@ python3 translate_audios.py --cut
 
 ## Qué queda para después
 
-- Copiar el recorte de vuelta a `collection.media`: etapa 3.
+- Copiar el recorte de vuelta a `collection.media`: [USAGE-stage-3.md](USAGE-stage-3.md).
 - Cortar el audio largo por líneas: etapa 4.

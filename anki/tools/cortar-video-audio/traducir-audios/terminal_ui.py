@@ -78,10 +78,10 @@ def print_muted(message: str) -> None:
 def show_prepare_banner() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
-        "[bold]Copia el audio, crea el SRT, pausa y recorta el audio corto[/bold]\n"
-        "[muted]Todavía no devuelve nada a Anki[/muted]",
+        "[bold]Copia el audio, recorta el audio corto y, si quieres, lo devuelve a Anki[/bold]\n"
+        "[muted]El original de Anki queda como _old[/muted]",
         title="traducir-audios",
-        subtitle="etapa 2",
+        subtitle="etapa 3",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
@@ -219,13 +219,34 @@ def pause_to_fix_srt(srt_path: Path) -> None:
         return
 
 
-def show_short_ready(mp3_path: Path, output_audio: Path) -> None:
+def ask_return_to_anki() -> bool:
+    choice = ask_select(
+        "¿Devuelvo el audio a Anki?",
+        ["Sí, devolver el audio a Anki", "No, dejarlo en output_files"],
+    )
+    return choice.startswith("Sí")
+
+
+def show_kept_in_output(output_audio: Path) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
-        f"[ok]Original[/ok]  {markup(display_path(mp3_path))}\n"
         f"[ok]Recorte[/ok]  {markup(display_path(output_audio))}\n"
-        "[muted]El original de raw_data/ se queda. La copia a Anki llega en la etapa 3.[/muted]",
-        title="Listo para la etapa 3",
+        "[muted]El archivo se queda en output_files/. Anki no cambia.[/muted]",
+        title="Listo",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_anki_replaced(anki_mp3: Path, backup_mp3: Path, output_audio: Path) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Anki[/ok]  {markup(display_path(anki_mp3))}\n"
+        f"[ok]Copia anterior[/ok]  {markup(display_path(backup_mp3))}\n"
+        f"[ok]Recorte[/ok]  {markup(display_path(output_audio))}\n"
+        "[muted]La tarjeta sigue usando el mismo nombre. El archivo anterior queda como _old.[/muted]",
+        title="Audio devuelto a Anki",
         border_style="green",
         box=box.ROUNDED,
         padding=(1, 2),
