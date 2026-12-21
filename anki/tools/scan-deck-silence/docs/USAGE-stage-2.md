@@ -1,8 +1,8 @@
 # Uso de la etapa 2
 
-Esta guía es para medir silencios al inicio o al final de los MP3 de un deck. El mínimo por defecto es **0.3 segundos**, y puedes elegir otro tiempo. Puedes revisar de 10 en 10, con otra cantidad o todo de una vez. También se puede pausar y retomar otro día. Todavía no copia archivos y no recorta audio.
+Esta guía describe la etapa 2, cuando el programa medía silencios y todavía no copiaba archivos.
 
-La etapa 2 está revisada. Esta guía describe cómo usarla.
+El comando actual ya puede copiar los MP3 marcados. Para usarlo, sigue [USAGE-stage-3.md](USAGE-stage-3.md).
 
 ## Qué vas a obtener
 

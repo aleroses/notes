@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Choose an Anki profile and deck, then flag MP3 files with long edge silence."""
+"""Choose an Anki profile and deck, flag edge silence, and copy flagged MP3s."""
 
 from __future__ import annotations
 
 import sqlite3
 import sys
+from pathlib import Path
 
 from anki_collection import (
     ANKI_ROOT,
@@ -19,6 +20,15 @@ from anki_collection import (
     match_decks,
     media_dir,
     open_collection,
+)
+from copy_flagged import (
+    cancelled_copy_report,
+    copy_flagged_files,
+    copy_report_payload,
+    declined_copy_report,
+    existing_flagged_copies,
+    nothing_to_copy_report,
+    waiting_copy_report,
 )
 from report_writer import (
     CHECKPOINT_SIZE,
@@ -45,7 +55,9 @@ from silence_detect import (
 from terminal_ui import (
     ask_deck_fragment,
     choose_continue_or_stop,
+    choose_copy_flagged,
     choose_deck,
+    choose_existing_copy_action,
     choose_min_silence,
     choose_profile,
     choose_resume_mode,
@@ -60,6 +72,7 @@ from terminal_ui import (
     show_banner,
     show_batch_header,
     show_batch_totals,
+    show_copy_summary,
     show_deck,
     show_flagged_table,
     show_min_silence,
@@ -72,9 +85,18 @@ MAX_DECK_MATCHES = 30
 
 def relative_to_tool(path: object) -> str:
     try:
-        return str(path.relative_to(SCRIPT_DIR))
-    except ValueError:
+        return str(Path(path).relative_to(SCRIPT_DIR))
+    except (TypeError, ValueError):
         return str(path)
+
+
+def copy_payload_for_report(report) -> dict:
+    payload = copy_report_payload(report)
+    payload["destination"] = relative_to_tool(payload["destination"])
+    for item in payload["items"]:
+        if item.get("destination"):
+            item["destination"] = relative_to_tool(item["destination"])
+    return payload
 
 
 def ensure_anki_closed(profile: str) -> None:
@@ -139,6 +161,7 @@ def save_scan_state(
     measures: dict[str, SilenceMeasure],
     batch_size: int,
     review_all: bool,
+    copy_report: dict | None = None,
 ) -> tuple[object, object, object]:
     saved_progress = write_progress(
         profile=profile,
@@ -157,6 +180,7 @@ def save_scan_state(
         measures=measures,
         batch_size=batch_size,
         review_all=review_all,
+        copy_report=copy_report,
     )
     return json_path, md_path, saved_progress
 
@@ -198,7 +222,10 @@ def prepare_review_state(
         raise SystemExit(0)
     if mode == "restart":
         clear_progress(profile, deck_name)
-        print_ok("Se borró solo el progreso de este deck. Los audios de Anki no cambian.")
+        print_ok(
+            "Se borró solo el progreso de este deck. "
+            "Los audios de Anki y las copias de trabajo no cambian."
+        )
         return [], {}
 
     if pending:
@@ -229,7 +256,12 @@ def finish_scan(
         review_all=review_all,
     )
     pending = pending_filenames(mp3s, reviewed)
-    flagged_count = sum(1 for filename in reviewed if measures.get(filename) and measures[filename].flagged)
+    flagged_names = [
+        filename
+        for filename in reviewed
+        if measures.get(filename) and measures[filename].flagged
+    ]
+    flagged_count = len(flagged_names)
     error_count = sum(1 for filename in reviewed if measures.get(filename) and measures[filename].error)
     show_flagged_table(
         [measures[filename] for filename in reviewed if filename in measures],
@@ -238,6 +270,11 @@ def finish_scan(
             f"Ningún MP3 revisado tiene {current_min_silence_seconds()} segundos o más "
             "de silencio al inicio o al final."
         ),
+    )
+    copy_note = (
+        "La copia espera a que la revisión esté completa."
+        if pending
+        else "Después de este resumen se pueden copiar los MP3 marcados."
     )
     show_summary(
         profile=profile,
@@ -251,7 +288,131 @@ def finish_scan(
         md_path=relative_to_tool(md_path),
         progress_path=relative_to_tool(saved_progress),
         stopped=stopped,
+        copy_note=copy_note,
     )
+    offer_copy(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed=reviewed,
+        measures=measures,
+        batch_size=batch_size,
+        review_all=review_all,
+        pending=pending,
+        flagged_names=flagged_names,
+    )
+
+
+def offer_copy(
+    *,
+    profile: str,
+    deck_name: str,
+    mp3s: list[Mp3Ref],
+    reviewed: list[str],
+    measures: dict[str, SilenceMeasure],
+    batch_size: int,
+    review_all: bool,
+    pending: list[str],
+    flagged_names: list[str],
+) -> None:
+    if pending:
+        save_scan_state(
+            profile=profile,
+            deck_name=deck_name,
+            mp3s=mp3s,
+            reviewed=reviewed,
+            measures=measures,
+            batch_size=batch_size,
+            review_all=review_all,
+            copy_report=copy_payload_for_report(waiting_copy_report(profile, deck_name)),
+        )
+        print_muted("La copia espera a que no queden MP3 pendientes.")
+        return
+
+    if not flagged_names:
+        save_scan_state(
+            profile=profile,
+            deck_name=deck_name,
+            mp3s=mp3s,
+            reviewed=reviewed,
+            measures=measures,
+            batch_size=batch_size,
+            review_all=review_all,
+            copy_report=copy_payload_for_report(nothing_to_copy_report(profile, deck_name)),
+        )
+        print_ok("No hay MP3 marcados para copiar.")
+        return
+
+    if choose_copy_flagged(len(flagged_names)) == "skip":
+        save_scan_state(
+            profile=profile,
+            deck_name=deck_name,
+            mp3s=mp3s,
+            reviewed=reviewed,
+            measures=measures,
+            batch_size=batch_size,
+            review_all=review_all,
+            copy_report=copy_payload_for_report(
+                declined_copy_report(profile, deck_name, flagged_names)
+            ),
+        )
+        print_muted("No se copió ningún archivo en esta corrida.")
+        return
+
+    replace_existing = False
+    existing = existing_flagged_copies(profile, deck_name, flagged_names)
+    if existing:
+        action = choose_existing_copy_action(len(existing))
+        if action == "cancel":
+            save_scan_state(
+                profile=profile,
+                deck_name=deck_name,
+                mp3s=mp3s,
+                reviewed=reviewed,
+                measures=measures,
+                batch_size=batch_size,
+                review_all=review_all,
+                copy_report=copy_payload_for_report(
+                    cancelled_copy_report(profile, deck_name, flagged_names)
+                ),
+            )
+            print_muted("La copia quedó cancelada. No se cambió ningún archivo.")
+            return
+        replace_existing = action == "replace"
+
+    def on_progress(index: int, total: int, filename: str) -> None:
+        progress.update(task, description=f"Copiando {index}/{total} {filename}")
+        progress.advance(task)
+
+    with measure_progress() as progress:
+        task = progress.add_task("Copiando MP3 marcados", total=len(flagged_names))
+        report = copy_flagged_files(
+            profile=profile,
+            deck_name=deck_name,
+            media_folder=media_dir(profile),
+            filenames=flagged_names,
+            replace_existing=replace_existing,
+            on_progress=on_progress,
+        )
+
+    json_path, md_path, _saved_progress = save_scan_state(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed=reviewed,
+        measures=measures,
+        batch_size=batch_size,
+        review_all=review_all,
+        copy_report=copy_payload_for_report(report),
+    )
+    show_copy_summary(
+        copied_count=report.copied_count,
+        skipped_count=report.skipped_count,
+        error_count=report.error_count,
+        destination=relative_to_tool(report.destination),
+    )
+    print_muted(f"JSON: {relative_to_tool(json_path)}")
+    print_muted(f"Markdown: {relative_to_tool(md_path)}")
 
 
 def apply_measures(
@@ -475,7 +636,10 @@ def main() -> int:
     try:
         scan_in_batches(profile, selected.human_name, mp3s)
     except KeyboardInterrupt:
-        print_warn("Se detuvo la medición. Si una tanda ya había terminado, ese avance quedó guardado.")
+        print_warn(
+            "Se detuvo el programa. Si una tanda ya había terminado, ese avance quedó guardado. "
+            "Los MP3 que ya se habían copiado se quedan en la carpeta de trabajo."
+        )
         print_muted(f"Progreso: {relative_to_tool(progress_path(profile, selected.human_name))}")
         return 1
     return 0

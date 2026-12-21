@@ -12,6 +12,8 @@ La etapa 1 está revisada. El uso está en [docs/USAGE-stage-1.md](docs/USAGE-st
 
 La etapa 2 está revisada. Mide con un mínimo por defecto de 0.3 segundos, y deja elegir otro tiempo. Se puede revisar de 10 en 10, con otra cantidad o todo de una vez, y también parar y retomar. El uso está en [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md). El plan y las pruebas quedan en [docs/STAGE-2.md](docs/STAGE-2.md).
 
+La etapa 3 está revisada. Copia a la carpeta de trabajo los MP3 marcados y deja los originales en Anki. El uso está en [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md). El plan y las pruebas quedan en [docs/STAGE-3.md](docs/STAGE-3.md).
+
 ## Qué hace ahora
 
 - Elige perfil y deck.
@@ -25,9 +27,12 @@ La etapa 2 está revisada. Mide con un mínimo por defecto de 0.3 segundos, y de
 - Marca los que tengan el tiempo mínimo elegido, o más, en cualquiera de esos extremos.
 - Escribe `scan-progress.json`, `scan-report.json` y `scan-report.md`.
 - `scan-report.md` muestra el resumen y solo los MP3 marcados.
+- Si la revisión está completa, deja copiar los MP3 marcados a `data/<perfil>/<deck>/`.
+- Si un marcado ya está en esa carpeta, avisa y deja omitir, reemplazar la copia o cancelar.
+- Los informes anotan qué se copió y dónde quedó.
 
 ## Qué no hace todavía
 
-- No copia archivos.
 - No recorta audio.
 - No modifica `edit-audio-anki`.
+- No mueve ni borra los originales de `collection.media`.

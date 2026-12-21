@@ -64,13 +64,14 @@ def show_banner() -> None:
             "info",
         ),
         ("Puedes medir de 10 en 10, por otra cantidad o todo de una vez.\n", "info"),
-        ("Todavía no copia ni recorta archivos.", "muted"),
+        ("Si la revisión está completa, puedes copiar los MP3 marcados.\n", "info"),
+        ("Los originales se quedan en Anki. No recorta archivos.", "muted"),
     )
     console.print(
         Panel(
             body,
             title="[title]scan-deck-silence[/title]",
-            subtitle="etapa 2",
+            subtitle="etapa 3",
             border_style="cyan",
         )
     )
@@ -277,6 +278,71 @@ def ask_custom_batch_size() -> int:
         return int(text)
 
 
+def choose_copy_flagged(flagged_count: int) -> str:
+    selected = questionary.select(
+        f"Hay {flagged_count} MP3 marcados. Qué quieres hacer",
+        choices=["Copiar los MP3 marcados", "No copiar ahora"],
+        style=MENU_STYLE,
+    ).ask()
+    if selected == "Copiar los MP3 marcados":
+        return "copy"
+    if selected == "No copiar ahora":
+        return "skip"
+    raise SystemExit(1)
+
+
+def choose_existing_copy_action(existing_count: int) -> str:
+    console.print(
+        Panel(
+            (
+                f"Ya hay [warn]{existing_count}[/warn] de esos MP3 en la carpeta de trabajo.\n"
+                "[muted]Omitir deja esas copias como están.[/muted]\n"
+                "[muted]Reemplazar pisa solo la copia de trabajo. El original de Anki no cambia.[/muted]"
+            ),
+            title="Archivos ya copiados",
+            border_style="yellow",
+        )
+    )
+    selected = questionary.select(
+        "Qué hacer con los que ya están",
+        choices=[
+            "Omitir los que ya están",
+            "Reemplazar los que ya están",
+            "Cancelar la copia",
+        ],
+        style=MENU_STYLE,
+    ).ask()
+    if selected == "Omitir los que ya están":
+        return "skip"
+    if selected == "Reemplazar los que ya están":
+        return "replace"
+    if selected == "Cancelar la copia":
+        return "cancel"
+    raise SystemExit(1)
+
+
+def show_copy_summary(
+    *,
+    copied_count: int,
+    skipped_count: int,
+    error_count: int,
+    destination: str,
+) -> None:
+    console.print(
+        Panel(
+            (
+                f"Copiados: [ok]{copied_count}[/ok]\n"
+                f"Omitidos: [info]{skipped_count}[/info]\n"
+                f"Errores: [warn]{error_count}[/warn]\n"
+                f"Carpeta: [muted]{destination}[/muted]\n"
+                "[muted]Los originales siguen en collection.media.[/muted]"
+            ),
+            title="Copia",
+            border_style="green",
+        )
+    )
+
+
 def choose_continue_or_stop(remaining: int, batch_size: int) -> str:
     next_label = f"Continuar con los siguientes {batch_size}"
     selected = questionary.select(
@@ -397,6 +463,7 @@ def show_summary(
     md_path: str,
     progress_path: str,
     stopped: bool,
+    copy_note: str,
 ) -> None:
     missing = sum(1 for item in mp3s if not item.exists)
     complete = "sí" if pending_count == 0 else "no"
@@ -414,7 +481,7 @@ def show_summary(
         f"JSON: [muted]{json_path}[/muted]\n"
         f"Markdown: [muted]{md_path}[/muted]\n"
         f"Progreso: [muted]{progress_path}[/muted]\n"
-        "[muted]Esta etapa todavía no copia ni recorta archivos.[/muted]"
+        f"[muted]{copy_note}[/muted]"
     )
     console.print(Panel(body, title=status, border_style="green"))
 

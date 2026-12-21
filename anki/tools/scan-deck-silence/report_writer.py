@@ -127,7 +127,7 @@ def write_progress(
         if filename in current_measures and current_measures[filename].flagged
     ]
     payload = {
-        "stage": 2,
+        "stage": 3,
         "profile": profile,
         "deck": deck_name,
         "updated_at": _now(),
@@ -162,6 +162,7 @@ def write_reports(
     measures: dict[str, SilenceMeasure],
     batch_size: int,
     review_all: bool,
+    copy_report: dict | None = None,
 ) -> tuple[Path, Path]:
     """Replace the JSON and Markdown reports for this profile and deck."""
     output_dir = report_dir(profile, deck_name)
@@ -179,7 +180,7 @@ def write_reports(
     flagged = [item for item in measured if item.flagged]
     errors = [item.filename for item in measured if item.error]
     payload = {
-        "stage": 2,
+        "stage": 3,
         "profile": profile,
         "deck": deck_name,
         "generated_at": generated_at,
@@ -201,6 +202,7 @@ def write_reports(
             _mp3_payload(item, measures.get(item.filename), item.filename in reviewed_set)
             for item in mp3s
         ],
+        "copy": copy_report,
     }
 
     json_path = output_dir / "scan-report.json"
@@ -312,31 +314,51 @@ def _markdown_report(payload: dict) -> str:
         f"- Silencio mínimo: `{min_silence}` segundos",
         f"- Criterio: {min_silence} segundos o más al inicio o al final. El silencio del medio no marca.",
         "",
-        "## Marcados",
-        "",
     ]
+    lines.extend(_copy_summary_lines(payload.get("copy")))
+    lines.extend(["## Marcados", ""])
     flagged_rows = [item for item in payload["mp3s"] if item["flagged"]]
+    copy_by_name = _copy_status_by_name(payload.get("copy"))
     if not flagged_rows:
         lines.append(
             f"Ningún MP3 revisado tiene {min_silence} segundos o más de silencio al inicio o al final."
         )
         lines.append("")
     else:
-        lines.extend(
-            [
-                "| Archivo | Duración | Inicio | Final |",
-                "| --- | --- | --- | --- |",
-            ]
-        )
-        for item in flagged_rows:
-            lines.append(
-                "| `{filename}` | {duration} | {leading} | {trailing} |".format(
-                    filename=item["filename"],
-                    duration=_seconds(item["duration"]),
-                    leading=_seconds(item["leading_silence"]),
-                    trailing=_seconds(item["trailing_silence"]),
-                )
+        if copy_by_name:
+            lines.extend(
+                [
+                    "| Archivo | Duración | Inicio | Final | Copia |",
+                    "| --- | --- | --- | --- | --- |",
+                ]
             )
+        else:
+            lines.extend(
+                [
+                    "| Archivo | Duración | Inicio | Final |",
+                    "| --- | --- | --- | --- |",
+                ]
+            )
+        for item in flagged_rows:
+            if copy_by_name:
+                lines.append(
+                    "| `{filename}` | {duration} | {leading} | {trailing} | {copy} |".format(
+                        filename=item["filename"],
+                        duration=_seconds(item["duration"]),
+                        leading=_seconds(item["leading_silence"]),
+                        trailing=_seconds(item["trailing_silence"]),
+                        copy=_copy_label(copy_by_name.get(item["filename"])),
+                    )
+                )
+            else:
+                lines.append(
+                    "| `{filename}` | {duration} | {leading} | {trailing} |".format(
+                        filename=item["filename"],
+                        duration=_seconds(item["duration"]),
+                        leading=_seconds(item["leading_silence"]),
+                        trailing=_seconds(item["trailing_silence"]),
+                    )
+                )
         lines.append("")
 
     if not payload["mp3s"]:
@@ -359,6 +381,64 @@ def _markdown_report(payload: dict) -> str:
         lines.append("")
 
     return "\n".join(lines)
+
+
+def _copy_summary_lines(copy_report: object) -> list[str]:
+    if not isinstance(copy_report, dict):
+        return []
+    status = copy_report.get("status")
+    labels = {
+        "copied": "copiado",
+        "not_copied": "no se copió en esta corrida",
+        "cancelled": "cancelado",
+        "nothing_to_copy": "nada que copiar",
+        "waiting": "espera a que la revisión esté completa",
+    }
+    lines = [
+        "## Copia",
+        "",
+        f"- Resultado: {labels.get(status, status)}",
+        f"- Copiados: {copy_report.get('copied_count', 0)}",
+        f"- Omitidos: {copy_report.get('skipped_count', 0)}",
+        f"- Errores de copia: {copy_report.get('error_count', 0)}",
+        f"- Carpeta: `{copy_report.get('destination', '')}`",
+        "",
+    ]
+    error_items = [
+        item
+        for item in copy_report.get("items", [])
+        if isinstance(item, dict) and item.get("status") == "error"
+    ]
+    if error_items:
+        lines.append("Errores:")
+        lines.append("")
+        for item in error_items:
+            lines.append(f"- `{item.get('filename')}`: {item.get('error')}")
+        lines.append("")
+    return lines
+
+
+def _copy_status_by_name(copy_report: object) -> dict[str, str]:
+    if not isinstance(copy_report, dict):
+        return {}
+    statuses: dict[str, str] = {}
+    for item in copy_report.get("items", []):
+        if isinstance(item, dict) and isinstance(item.get("filename"), str):
+            statuses[item["filename"]] = str(item.get("status") or "")
+    return statuses
+
+
+def _copy_label(status: str | None) -> str:
+    labels = {
+        "copied": "copiado",
+        "skipped": "omitido",
+        "error": "error",
+        "not_copied": "no copiado",
+        "cancelled": "cancelado",
+    }
+    if not status:
+        return "—"
+    return labels.get(status, status)
 
 
 def _seconds(value: float | None) -> str:

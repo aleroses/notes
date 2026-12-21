@@ -215,13 +215,18 @@ Criterio: un MP3 con silencio al inicio o al final, igual o mayor que el tiempo 
 
 ### Etapa 3 — Copiar los MP3 marcados
 
-- Copiar a la carpeta de trabajo solo los archivos del listado.
+Plan: [STAGE-3.md](STAGE-3.md).  
+Uso: [USAGE-stage-3.md](USAGE-stage-3.md).
+
+- Copiar solo cuando la revisión del deck está completa.
+- Copiar a `data/<perfil>/<deck>/` solo los archivos del listado, con el nombre original.
 - Dejar los originales en Anki.
+- Si un archivo ya existe en la carpeta de trabajo, no pisarlo sin avisar.
 - Anotar en los informes qué se copió y dónde quedó.
 - Mostrar cuántos se copiaron y dónde quedaron.
 - Dejar la guía de uso en `docs/USAGE-stage-3.md`.
 
-Criterio: los archivos copiados están en la carpeta de trabajo y siguen existiendo en `collection.media` con el mismo nombre.
+Criterio: los archivos copiados están en la carpeta de trabajo y siguen existiendo en `collection.media` con el mismo nombre. Etapa revisada el 2026-12-20 con el perfil `Ghost`.
 
 ### Etapa 4 — Guía completa
 
