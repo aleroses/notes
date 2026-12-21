@@ -4,7 +4,21 @@ Herramienta de terminal para revisar los MP3 de un deck de Anki y encontrar los 
 
 El diseño de la terminal es moderno: banner, paneles, menús de flechas y listados claros.
 
-El plan de ataque está en [docs/PROPOSAL.md](docs/PROPOSAL.md).
+El plan de ataque está en [docs/PROPOSAL.md](docs/PROPOSAL.md). La guía completa está en [docs/USAGE.md](docs/USAGE.md).
+
+## Instalar y ejecutar
+
+Hace falta `ffmpeg` y `ffprobe`. La instalación de Python la haces tú.
+
+```bash
+cd /home/ghost/Documents/notes/anki/tools/scan-deck-silence
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 scan_deck_silence.py
+```
+
+Si el entorno ya existe, basta con activar `.venv` y ejecutar `python3 scan_deck_silence.py`. Cierra Anki antes de empezar.
 
 ## Estado
 
@@ -13,6 +27,8 @@ La etapa 1 está revisada. El uso está en [docs/USAGE-stage-1.md](docs/USAGE-st
 La etapa 2 está revisada. Mide con un mínimo por defecto de 0.3 segundos, y deja elegir otro tiempo. Se puede revisar de 10 en 10, con otra cantidad o todo de una vez, y también parar y retomar. El uso está en [docs/USAGE-stage-2.md](docs/USAGE-stage-2.md). El plan y las pruebas quedan en [docs/STAGE-2.md](docs/STAGE-2.md).
 
 La etapa 3 está revisada. Copia a la carpeta de trabajo los MP3 marcados y deja los originales en Anki. El uso está en [docs/USAGE-stage-3.md](docs/USAGE-stage-3.md). El plan y las pruebas quedan en [docs/STAGE-3.md](docs/STAGE-3.md).
+
+La etapa 4 está revisada. La guía completa está en [docs/USAGE.md](docs/USAGE.md). No cambia el programa.
 
 ## Qué hace ahora
 

@@ -230,12 +230,14 @@ Criterio: los archivos copiados están en la carpeta de trabajo y siguen existie
 
 ### Etapa 4 — Guía completa
 
+Uso: [USAGE.md](USAGE.md).
+
 - README con los pasos para instalar y ejecutar el flujo ya disponible.
 - Guía breve de la corrida completa: perfil, deck, listado, informes y copia.
 - Las guías de cada etapa se mantienen.
 - Sin cambiar el comportamiento de las etapas anteriores, salvo correcciones de uso.
 
-Criterio: se puede repetir el flujo leyendo solo esa guía.
+Criterio: se puede repetir el flujo leyendo solo esa guía. Etapa revisada el 2026-12-20.
 
 ## Fuera de alcance por ahora
 

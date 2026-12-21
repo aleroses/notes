@@ -2,7 +2,7 @@
 
 Esta guía es para copiar a la carpeta de trabajo los MP3 marcados de un deck. Los originales se quedan en Anki. Esta etapa no recorta audio.
 
-La etapa 3 está revisada. Esta guía describe cómo usarla. El comando es `python3 scan_deck_silence.py`.
+La etapa 3 está revisada. Esta guía describe la copia. Para el flujo completo, sigue [USAGE.md](USAGE.md). El comando es `python3 scan_deck_silence.py`.
 
 ## Qué vas a obtener
 

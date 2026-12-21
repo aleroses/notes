@@ -2,7 +2,7 @@
 
 Esta guía describe la etapa 1, cuando el programa solo listaba los MP3 de un deck.
 
-El comando actual ya mide silencios y puede copiar los MP3 marcados. Para usarlo, sigue [USAGE-stage-3.md](USAGE-stage-3.md).
+El comando actual ya mide silencios y puede copiar los MP3 marcados. Para usarlo, sigue [USAGE.md](USAGE.md).
 
 ## Qué vas a obtener
 

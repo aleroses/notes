@@ -2,7 +2,7 @@
 
 Esta guía describe la etapa 2, cuando el programa medía silencios y todavía no copiaba archivos.
 
-El comando actual ya puede copiar los MP3 marcados. Para usarlo, sigue [USAGE-stage-3.md](USAGE-stage-3.md).
+Para usar el programa ahora, sigue [USAGE.md](USAGE.md).
 
 ## Qué vas a obtener
 
