@@ -1,8 +1,8 @@
 # Uso de la etapa 1
 
-Esta guía es para listar los MP3 de un deck. Todavía no busca silencios y no copia archivos.
+Esta guía describe la etapa 1, cuando el programa solo listaba los MP3 de un deck.
 
-Esta etapa ya se revisó con dos corridas reales. Esta guía describe cómo repetirla.
+El comando actual ya mide silencios. Para usarlo, sigue [USAGE-stage-2.md](USAGE-stage-2.md).
 
 ## Qué vas a obtener
 

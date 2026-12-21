@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 1: choose an Anki profile and deck, then list that deck's MP3 files."""
+"""Choose an Anki profile and deck, then flag MP3 files with long edge silence."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import sys
 
 from anki_collection import (
     ANKI_ROOT,
+    Mp3Ref,
     anki_process_running,
     collection_path,
     collection_sidecars_present,
@@ -19,19 +20,49 @@ from anki_collection import (
     media_dir,
     open_collection,
 )
-from report_writer import SCRIPT_DIR, write_reports
+from report_writer import (
+    CHECKPOINT_SIZE,
+    SCRIPT_DIR,
+    clear_progress,
+    load_progress,
+    measures_from_progress,
+    pending_filenames,
+    progress_is_corrupt,
+    progress_matches_settings,
+    progress_path,
+    reconcile_reviewed,
+    reviewed_from_progress,
+    write_progress,
+    write_reports,
+)
+from silence_detect import (
+    SilenceMeasure,
+    current_min_silence_seconds,
+    ffmpeg_available,
+    measure_edge_silence,
+    set_min_silence_seconds,
+)
 from terminal_ui import (
     ask_deck_fragment,
+    choose_continue_or_stop,
     choose_deck,
+    choose_min_silence,
     choose_profile,
+    choose_resume_mode,
+    choose_review_mode,
     confirm_anki_closed,
+    measure_progress,
     print_error,
     print_muted,
+    print_ok,
     print_warn,
     require_tty,
     show_banner,
+    show_batch_header,
+    show_batch_totals,
     show_deck,
-    show_mp3_table,
+    show_flagged_table,
+    show_min_silence,
     show_profile,
     show_summary,
 )
@@ -81,9 +112,310 @@ def choose_deck_interactive(decks):
         return choose_deck(matches)
 
 
+def measure_batch(profile: str, batch: list[Mp3Ref], batch_number: int) -> list[SilenceMeasure]:
+    media_folder = media_dir(profile)
+    measures: list[SilenceMeasure] = []
+    with measure_progress() as progress:
+        task = progress.add_task(
+            f"Tanda {batch_number}: midiendo silencios",
+            total=len(batch),
+        )
+        for index, item in enumerate(batch, start=1):
+            progress.update(
+                task,
+                description=f"Tanda {batch_number}: {index}/{len(batch)} {item.filename}",
+            )
+            measures.append(measure_edge_silence(media_folder / item.filename, item.filename))
+            progress.advance(task)
+    return measures
+
+
+def save_scan_state(
+    *,
+    profile: str,
+    deck_name: str,
+    mp3s: list[Mp3Ref],
+    reviewed: list[str],
+    measures: dict[str, SilenceMeasure],
+    batch_size: int,
+    review_all: bool,
+) -> tuple[object, object, object]:
+    saved_progress = write_progress(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed=reviewed,
+        measures=measures,
+        batch_size=batch_size,
+        review_all=review_all,
+    )
+    json_path, md_path = write_reports(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed=reviewed,
+        measures=measures,
+        batch_size=batch_size,
+        review_all=review_all,
+    )
+    return json_path, md_path, saved_progress
+
+
+def prepare_review_state(
+    profile: str,
+    deck_name: str,
+    mp3s: list[Mp3Ref],
+) -> tuple[list[str], dict[str, SilenceMeasure]]:
+    if progress_is_corrupt(profile, deck_name):
+        print_warn("No pude leer el progreso guardado. Se empieza de nuevo.")
+        clear_progress(profile, deck_name)
+        return [], {}
+
+    payload = load_progress(profile, deck_name)
+    if payload is None:
+        return [], {}
+    if not progress_matches_settings(payload):
+        print_warn(
+            "El avance guardado se midió con otro umbral de silencio. "
+            f"Ahora el mínimo es {current_min_silence_seconds()} segundos, así que se empieza de nuevo."
+        )
+        clear_progress(profile, deck_name)
+        return [], {}
+
+    reviewed = reconcile_reviewed(mp3s, reviewed_from_progress(payload))
+    measures = measures_from_progress(payload)
+    measures = {filename: measures[filename] for filename in reviewed if filename in measures}
+    pending = pending_filenames(mp3s, reviewed)
+    if not reviewed:
+        return [], {}
+
+    flagged_count = sum(
+        1 for filename in reviewed if measures.get(filename) and measures[filename].flagged
+    )
+    mode = choose_resume_mode(len(reviewed), len(pending), flagged_count)
+    if mode == "exit":
+        print_muted("No se cambió nada.")
+        raise SystemExit(0)
+    if mode == "restart":
+        clear_progress(profile, deck_name)
+        print_ok("Se borró solo el progreso de este deck. Los audios de Anki no cambian.")
+        return [], {}
+
+    if pending:
+        print_ok("Se retoma la revisión. Los MP3 ya revisados se omiten.")
+    else:
+        print_ok("Este deck ya estaba revisado por completo. Se muestra el informe anterior.")
+    return reviewed, measures
+
+
+def finish_scan(
+    *,
+    profile: str,
+    deck_name: str,
+    mp3s: list[Mp3Ref],
+    reviewed: list[str],
+    measures: dict[str, SilenceMeasure],
+    stopped: bool,
+    batch_size: int,
+    review_all: bool,
+) -> None:
+    json_path, md_path, saved_progress = save_scan_state(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed=reviewed,
+        measures=measures,
+        batch_size=batch_size,
+        review_all=review_all,
+    )
+    pending = pending_filenames(mp3s, reviewed)
+    flagged_count = sum(1 for filename in reviewed if measures.get(filename) and measures[filename].flagged)
+    error_count = sum(1 for filename in reviewed if measures.get(filename) and measures[filename].error)
+    show_flagged_table(
+        [measures[filename] for filename in reviewed if filename in measures],
+        title="MP3 marcados hasta ahora",
+        empty_message=(
+            f"Ningún MP3 revisado tiene {current_min_silence_seconds()} segundos o más "
+            "de silencio al inicio o al final."
+        ),
+    )
+    show_summary(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed_count=len(reviewed),
+        pending_count=len(pending),
+        flagged_count=flagged_count,
+        error_count=error_count,
+        json_path=relative_to_tool(json_path),
+        md_path=relative_to_tool(md_path),
+        progress_path=relative_to_tool(saved_progress),
+        stopped=stopped,
+    )
+
+
+def apply_measures(
+    batch_measures: list[SilenceMeasure],
+    reviewed: list[str],
+    measures: dict[str, SilenceMeasure],
+) -> None:
+    for item in batch_measures:
+        measures[item.filename] = item
+        reviewed.append(item.filename)
+
+
+def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
+    reviewed, measures = prepare_review_state(profile, deck_name, mp3s)
+    pending_at_start = pending_filenames(mp3s, reviewed)
+    if not pending_at_start:
+        payload = load_progress(profile, deck_name) or {}
+        finish_scan(
+            profile=profile,
+            deck_name=deck_name,
+            mp3s=mp3s,
+            reviewed=reviewed,
+            measures=measures,
+            stopped=False,
+            batch_size=int(payload.get("batch_size") or 0),
+            review_all=bool(payload.get("review_all")),
+        )
+        return
+
+    review_mode, batch_size = choose_review_mode(len(pending_at_start))
+    review_all = review_mode == "all"
+    batch_number = (len(reviewed) // max(batch_size, 1)) + 1
+    stopped = False
+    by_name = {item.filename: item for item in mp3s}
+
+    if review_all:
+        pending_names = pending_filenames(mp3s, reviewed)
+        show_batch_header(
+            batch_number=1,
+            batch_count=len(pending_names),
+            reviewed_count=len(reviewed),
+            pending_count=len(pending_names),
+        )
+        measured_in_pass: list[SilenceMeasure] = []
+        with measure_progress() as progress:
+            task = progress.add_task("Midiendo todo lo pendiente", total=len(pending_names))
+            for index, name in enumerate(pending_names, start=1):
+                item = by_name[name]
+                progress.update(
+                    task,
+                    description=f"Midiendo {index}/{len(pending_names)} {item.filename}",
+                )
+                result = measure_edge_silence(media_dir(profile) / item.filename, item.filename)
+                measured_in_pass.append(result)
+                apply_measures([result], reviewed, measures)
+                progress.advance(task)
+                if index % CHECKPOINT_SIZE == 0:
+                    save_scan_state(
+                        profile=profile,
+                        deck_name=deck_name,
+                        mp3s=mp3s,
+                        reviewed=reviewed,
+                        measures=measures,
+                        batch_size=batch_size,
+                        review_all=True,
+                    )
+        save_scan_state(
+            profile=profile,
+            deck_name=deck_name,
+            mp3s=mp3s,
+            reviewed=reviewed,
+            measures=measures,
+            batch_size=batch_size,
+            review_all=True,
+        )
+        show_flagged_table(
+            measured_in_pass,
+            title="Marcados de esta revisión",
+            empty_message="Esta revisión no marcó ningún MP3.",
+        )
+        show_batch_totals(
+            reviewed_count=len(reviewed),
+            pending_count=len(pending_filenames(mp3s, reviewed)),
+            flagged_count=sum(
+                1 for filename in reviewed if measures.get(filename) and measures[filename].flagged
+            ),
+            error_count=sum(
+                1 for filename in reviewed if measures.get(filename) and measures[filename].error
+            ),
+        )
+    else:
+        while True:
+            pending_names = pending_filenames(mp3s, reviewed)
+            if not pending_names:
+                break
+
+            batch = [by_name[name] for name in pending_names[:batch_size]]
+            show_batch_header(
+                batch_number=batch_number,
+                batch_count=len(batch),
+                reviewed_count=len(reviewed),
+                pending_count=len(pending_names),
+            )
+            batch_measures = measure_batch(profile, batch, batch_number)
+            apply_measures(batch_measures, reviewed, measures)
+
+            # Save the completed batch before asking whether to continue.
+            save_scan_state(
+                profile=profile,
+                deck_name=deck_name,
+                mp3s=mp3s,
+                reviewed=reviewed,
+                measures=measures,
+                batch_size=batch_size,
+                review_all=False,
+            )
+            show_flagged_table(
+                batch_measures,
+                title=f"Marcados de la tanda {batch_number}",
+                empty_message="Esta tanda no marcó ningún MP3.",
+            )
+            pending_after = pending_filenames(mp3s, reviewed)
+            show_batch_totals(
+                reviewed_count=len(reviewed),
+                pending_count=len(pending_after),
+                flagged_count=sum(
+                    1
+                    for filename in reviewed
+                    if measures.get(filename) and measures[filename].flagged
+                ),
+                error_count=sum(
+                    1
+                    for filename in reviewed
+                    if measures.get(filename) and measures[filename].error
+                ),
+            )
+
+            if not pending_after:
+                break
+            if choose_continue_or_stop(len(pending_after), batch_size) == "stop":
+                stopped = True
+                print_muted("La revisión quedó guardada. Puedes retomar otro día.")
+                break
+            batch_number += 1
+
+    finish_scan(
+        profile=profile,
+        deck_name=deck_name,
+        mp3s=mp3s,
+        reviewed=reviewed,
+        measures=measures,
+        stopped=stopped,
+        batch_size=batch_size,
+        review_all=review_all,
+    )
+
+
 def main() -> int:
     require_tty()
     show_banner()
+
+    if not ffmpeg_available():
+        print_error("Hace falta ffmpeg y ffprobe para medir los silencios.")
+        return 1
 
     profiles = list_profiles()
     if not profiles:
@@ -133,19 +465,19 @@ def main() -> int:
         return 1
     connection.close()
 
-    show_mp3_table(mp3s)
-    json_path, md_path = write_reports(
-        profile=profile,
-        deck_name=selected.human_name,
-        mp3s=mp3s,
-    )
-    show_summary(
-        profile=profile,
-        deck_name=selected.human_name,
-        mp3s=mp3s,
-        json_path=relative_to_tool(json_path),
-        md_path=relative_to_tool(md_path),
-    )
+    if not mp3s:
+        print_warn("Este deck no tiene MP3 en sus notas.")
+
+    min_silence = choose_min_silence()
+    set_min_silence_seconds(min_silence)
+    show_min_silence(min_silence)
+
+    try:
+        scan_in_batches(profile, selected.human_name, mp3s)
+    except KeyboardInterrupt:
+        print_warn("Se detuvo la medición. Si una tanda ya había terminado, ese avance quedó guardado.")
+        print_muted(f"Progreso: {relative_to_tool(progress_path(profile, selected.human_name))}")
+        return 1
     return 0
 
 

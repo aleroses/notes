@@ -10,7 +10,7 @@ Según el perfil y el deck que se pidan:
 
 1. Localizar los MP3 de ese deck.
 2. Revisarlos en la carpeta de medios del perfil.
-3. Listar los que tengan **3 segundos o más de silencio al inicio o al final**.
+3. Listar los que tengan silencio al inicio o al final. El mínimo por defecto es **0.3 segundos**, y se puede cambiar.
 4. Guardar ese listado en JSON y en Markdown.
 5. Copiar esos archivos a una carpeta de trabajo de este proyecto.
 
@@ -26,8 +26,9 @@ Los originales se quedan en Anki. El recorte del silencio se hará más adelante
 | Subdecks | Al elegir un deck se incluyen sus subdecks. |
 | MP3 repetido | Si el mismo archivo aparece en varias notas, se lista una sola vez. |
 | Silencio | Solo al inicio o al final. El silencio en medio del audio no marca el archivo. |
-| Umbral | 3 segundos o más. |
-| Listado | Cada corrida deja un JSON y un Markdown para revisión rápida. |
+| Umbral | Por defecto, 0.3 segundos o más. Se puede elegir otro tiempo, en segundos. |
+| Tandas | La etapa 2 puede medir de 10 en 10, con otra cantidad o todo de una vez. Permite parar y retoma lo pendiente sin repetir lo ya revisado. |
+| Listado | Cada corrida deja un JSON y un Markdown para revisión rápida. El avance de la etapa 2 queda en `scan-progress.json`. |
 | Diseño | La terminal debe verse moderna: banner, paneles, menús de flechas y listados claros. |
 | Archivos | Se copian. No se mueven ni se borran de `collection.media`. |
 | Recorte | Fuera de este proyecto por ahora. |
@@ -68,7 +69,7 @@ flowchart TD
     I --> J[Sacar los MP3 de las notas de ese deck y sus subdecks]
     J --> K[Buscar cada MP3 en collection.media]
     K --> L[Medir silencio al inicio y al final]
-    L --> M{¿3 segundos o más?}
+    L --> M{¿Llega al tiempo mínimo?}
     M -->|Sí| N[Incluir en el listado]
     M -->|No| O[Descartar]
     N --> P[Mostrar listado en terminal]
@@ -123,12 +124,12 @@ Solo cuentan el silencio inicial y el silencio final.
 
 - Silencio inicial: desde el segundo 0 hasta que empieza el habla.
 - Silencio final: desde que termina el habla hasta el final del archivo.
-- Un archivo entra en el listado si cualquiera de esos dos tramos dura 3 segundos o más.
+- Un archivo entra en el listado si cualquiera de esos dos tramos dura el tiempo mínimo elegido o más. Por defecto, 0.3 segundos.
 
 Parámetros que hay que fijar y probar en la etapa 2:
 
-- Umbral de ruido para decidir qué es silencio. Punto de partida propuesto: `-40dB`, el mismo que ya usa la detección de silencio de `edit-audio-anki`.
-- Duración mínima del tramo: `3` segundos.
+- Umbral de ruido para decidir qué es silencio: `-40dB`.
+- Duración mínima del tramo: `0.3` segundos por defecto. Se puede elegir otro valor, en segundos.
 
 La detección prevista usa `ffmpeg` / `ffprobe`, que ya están en esta máquina. Si hace falta un paquete de Python, se indica el comando y la instalación la haces tú.
 
@@ -149,7 +150,7 @@ También un resumen: perfil, deck, cuántos MP3 tenía el deck, cuántos se revi
 Cada revisión escribe siempre dos archivos, aunque no haya ningún MP3 marcado:
 
 - `scan-report.json`: listado para que el programa lo reutilice en la copia.
-- `scan-report.md`: el mismo resultado, para abrirlo y revisarlo rápido.
+- `scan-report.md`: resumen y solo los MP3 marcados, para abrirlo y revisarlo rápido.
 
 Ruta prevista: `data/<perfil>/<deck>/`.
 
@@ -197,14 +198,20 @@ Criterio: con un deck real, la lista de MP3 coincide con los audios de esas nota
 
 ### Etapa 2 — Detectar silencio al inicio o al final
 
+Plan: [STAGE-2.md](STAGE-2.md).  
+Uso: [USAGE-stage-2.md](USAGE-stage-2.md).
+
 - Sobre los MP3 de la etapa 1, medir silencio inicial y final.
-- Marcar los que tengan 3 segundos o más en cualquiera de esos dos extremos.
+- Preguntar el tiempo mínimo de silencio. Por defecto, 0.3 segundos. Se puede elegir otro valor, en segundos.
+- Marcar los que tengan ese tiempo mínimo, o más, en cualquiera de esos dos extremos.
+- Dejar revisar de 10 en 10, con otra cantidad o todo de una vez. Tras cada tanda, continuar o parar, salvo cuando se mide todo de una vez.
+- Guardar el avance en `scan-progress.json` y retomar sin repetir lo ya revisado.
 - Mostrar el listado y el resumen en la terminal.
 - Actualizar `scan-report.json` y `scan-report.md` con el resultado.
 - Dejar la guía de uso en `docs/USAGE-stage-2.md`.
 - No copiar todavía.
 
-Criterio: un MP3 con silencio largo al inicio o al final aparece; uno sin esos silencios no aparece; un silencio solo en el medio no lo marca. Los dos informes reflejan el mismo listado.
+Criterio: un MP3 con silencio al inicio o al final, igual o mayor que el tiempo elegido, aparece; uno sin esos silencios no aparece; un silencio solo en el medio no lo marca. Las tandas se pueden pausar y retomar. Los dos informes reflejan el mismo listado. Etapa revisada el 2026-12-20 con el perfil `Ghost`.
 
 ### Etapa 3 — Copiar los MP3 marcados
 
