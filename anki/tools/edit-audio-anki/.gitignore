@@ -8,3 +8,6 @@ data/*
 !data/output_files/
 data/output_files/*
 !data/output_files/.gitkeep
+!data/scan-batches/
+data/scan-batches/*
+!data/scan-batches/.gitkeep

@@ -129,7 +129,7 @@ def align_cues_to_speech(
     return aligned
 
 
-def make_whisper_srt(mp3_path: Path, srt_path: Path, one_cue: bool) -> Path:
+def load_whisper_model():
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
@@ -139,7 +139,17 @@ def make_whisper_srt(mp3_path: Path, srt_path: Path, one_cue: bool) -> Path:
             "    python3 -m pip install -r requirements.txt"
         ) from exc
 
-    model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+    return WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+
+
+def make_whisper_srt(
+    mp3_path: Path,
+    srt_path: Path,
+    one_cue: bool,
+    model=None,
+) -> Path:
+    if model is None:
+        model = load_whisper_model()
     segments, _info = model.transcribe(str(mp3_path), language="en")
     cues = []
     for segment in segments:

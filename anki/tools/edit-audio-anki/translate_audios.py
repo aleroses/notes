@@ -59,6 +59,7 @@ def parse_args() -> argparse.Namespace:
             "  python3 translate_audios.py\n"
             "  python3 translate_audios.py --cut --translator none --no-zip\n"
             "  python3 translate_audios.py --translator deepl --no-zip\n"
+            "  python3 translate_audios.py --from-scan\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -133,6 +134,17 @@ def parse_args() -> argparse.Namespace:
         "--cut",
         action="store_true",
         help="Corta con el MP3 y el SRT que ya están en data/",
+    )
+    parser.add_argument(
+        "--from-scan",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="CARPETA",
+        help=(
+            "Recorta la tanda de scan-deck-silence. "
+            "Si omites la carpeta, eliges una con las flechas"
+        ),
     )
     parser.set_defaults(create_zip=None)
     return parser.parse_args()
@@ -1055,6 +1067,17 @@ def main() -> None:
     ensure_ffmpeg()
     ensure_python_packages()
     setup_terminal()
+
+    if args.from_scan is not None:
+        if args.cut or args.mp3 is not None or args.srt is not None:
+            fail("Usa --from-scan solo, sin --cut ni archivos sueltos.")
+        from scan_batch import run_scan_batch_flow
+
+        try:
+            run_scan_batch_flow(args)
+        except RuntimeError as exc:
+            fail(str(exc))
+        return
 
     wants_cut = args.cut or (args.mp3 is not None and args.srt is not None)
     if wants_cut:

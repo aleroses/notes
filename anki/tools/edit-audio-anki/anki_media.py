@@ -16,6 +16,24 @@ APOSTROPHES = str.maketrans({
 })
 
 
+def anki_process_running() -> bool:
+    """Return True when a desktop Anki process is running."""
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return False
+
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            command = (entry / "comm").read_text(encoding="utf-8").strip().casefold()
+        except OSError:
+            continue
+        if command in {"anki", "anki-bin"} or command.startswith("anki"):
+            return True
+    return False
+
+
 def list_profiles(anki_root: Path = ANKI_ROOT) -> list[str]:
     root = anki_root.expanduser().resolve()
     if not root.is_dir():

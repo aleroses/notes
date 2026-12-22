@@ -341,3 +341,124 @@ def show_long_ready(run_dir: Path) -> None:
         box=box.ROUNDED,
         padding=(1, 2),
     ))
+
+
+def show_scan_batch_banner() -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        "[bold]Recorta el silencio de inicio y de fin de una tanda[/bold]\n"
+        "[muted]Lee la carpeta de scan-deck-silence. El flujo de un solo audio no cambia.[/muted]",
+        title="edit-audio-anki",
+        subtitle="lote",
+        border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_scan_batch_summary(
+    profile: str,
+    deck: str,
+    work_dir: Path,
+    total: int,
+    ready: int,
+    skipped: int,
+) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Perfil[/ok]  {markup(profile)}\n"
+        f"[ok]Deck[/ok]  {markup(deck)}\n"
+        f"[ok]Carpeta[/ok]  {markup(display_path(work_dir))}\n"
+        f"[ok]Marcados[/ok]  {total}\n"
+        f"[ok]Recortados[/ok]  {ready}\n"
+        f"[ok]Omitidos[/ok]  {skipped}\n"
+        "[muted]Abre los recortes de output/ y escucha. Los originales de Anki siguen igual.[/muted]",
+        title="Tanda recortada",
+        border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def ask_scan_folder(choices: list[str]) -> str:
+    return ask_select("Elige la carpeta del scan:", choices)
+
+
+def ask_scan_batch_resume(complete: bool) -> str:
+    choices = ["Retomar donde se dejó", "Empezar de nuevo"]
+    if complete:
+        choices.append("Salir")
+    return ask_select("Esta tanda ya tiene avance:", choices)
+
+
+def ask_scan_batch_next() -> str:
+    return ask_select(
+        "Cuando termines de escuchar:",
+        [
+            "La tanda quedó bien",
+            "Corregir un archivo",
+            "Parar y guardar",
+        ],
+    )
+
+
+def ask_return_batch_to_anki() -> bool:
+    choice = ask_select(
+        "¿Devuelvo la tanda a Anki?",
+        [
+            "Sí, devolver la tanda a Anki",
+            "No, dejar los recortes en la carpeta de trabajo",
+        ],
+    )
+    return choice.startswith("Sí")
+
+
+def pause_anki_closed() -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        "[muted]Cierra Anki antes de devolver los audios. "
+        "Cada original pasará a nombre_old.mp3.[/muted]",
+        title="Anki cerrado",
+        border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+    while True:
+        choice = ask_select(
+            "Cuando Anki esté cerrado:",
+            ["Ya cerré Anki", "Salir"],
+        )
+        if choice == "Salir":
+            raise KeyboardInterrupt
+        return
+
+
+def show_scan_batch_kept(work_dir: Path) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Carpeta[/ok]  {markup(display_path(work_dir))}\n"
+        "[muted]Los recortes se quedan en la carpeta de trabajo. Anki no cambia.[/muted]",
+        title="Listo",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_scan_batch_returned(
+    work_dir: Path,
+    returned: int,
+    kept: int,
+) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Devueltos[/ok]  {returned}\n"
+        f"[ok]Sin devolver[/ok]  {kept}\n"
+        f"[ok]Carpeta[/ok]  {markup(display_path(work_dir))}\n"
+        "[muted]Cada original quedó como nombre_old.mp3. "
+        "Si ya existía _old, ese recorte se quedó en la carpeta de trabajo.[/muted]",
+        title="Tanda devuelta a Anki",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
