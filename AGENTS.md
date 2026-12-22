@@ -5,6 +5,12 @@
 Repositorio de apuntes en Markdown (carpetas `english/`, `anki/` y `software/`).
 Los apuntes están en español y algunas pocas en inglés. Los mensajes de commit van en inglés.
 
+## Planes y documentos de trabajo
+
+- Cuando pida un plan, una propuesta, una guía o un documento de trabajo, escríbelo en un archivo `.md` del repositorio y dime la ruta.
+- No dejes ese texto solo en la consola ni me pidas leerlo ahí.
+- El chat puede resumir el estado. El texto que reviso está en el archivo.
+
 ## Regla principal: alcance mínimo
 
 - Trabaja SOLO sobre el archivo y la sección que yo indique explícitamente.
