@@ -4,7 +4,7 @@ Esta guía es la referencia de uso e instalación de `edit-audio-anki`. Con ella
 
 Esta carpeta tiene tres flujos.
 
-1. **Flujo guiado.** Un solo comando copia el MP3 desde Anki desde la ruta `/home/ghost/.local/share/Anki2/Ghost/collection.media/`, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas, y cierra esa ejecución. Si el corto vino de Anki, también puedes devolverlo a `/collection.media/`.
+1. **Un audio.** Un solo comando copia el MP3 desde Anki desde la ruta `/home/ghost/.local/share/Anki2/Ghost/collection.media/`, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas, y cierra esa ejecución. Si el corto vino de Anki, también puedes devolverlo a `/collection.media/`.
 2. **Corte con un MP3 y un SRT ya listos.** Coloca el `.mp3` y el `.srt` sueltos en `/home/ghost/Documents/notes/anki/tools/edit-audio-anki/data/`, no dentro de una subcarpeta. Luego corta un archivo por cada subtítulo, traduce el texto de inglés a español y deja el TSV para Anki. El ZIP es opcional. El detalle está en las secciones 3, 4 y 5.
 3. **Lote desde scan-deck-silence.** Recorta el silencio de inicio y de fin de todos los MP3 marcados de un deck, con Whisper, y puede devolverlos a Anki.
 
@@ -117,7 +117,7 @@ python3 translate_audios.py --from-scan
 
 `translate_audios_compat.py` sigue funcionando: llama al mismo programa.
 
-## 2. Flujo guiado: un solo comando de punta a punta
+## 2. Un audio: copiar, revisar el SRT y recortar
 
 Con el entorno activado:
 
@@ -127,27 +127,54 @@ python3 translate_audios.py
 
 Ese comando recorre el flujo completo. En cada menú mueves las flechas y pulsas Enter. El nombre del MP3 se escribe.
 
-Los menús no preguntan el margen. Si ejecutas solo ese comando, el corte usa 0,10 s antes y después. Para cambiarlo en un solo archivo, pásalo al arrancar:
+Los menús no preguntan el margen. El SRT de la pausa muestra los tiempos del habla. El margen se aplica después, al cortar el MP3.
+
+Sin flags, `python3 translate_audios.py` corta con **0,10 s antes** del inicio del SRT y **0,10 s después** del final. El `.srt` de `data/` sigue con los tiempos del habla.
+
+Para otro margen en un solo archivo, pásale estas flags al arrancar:
 
 ```bash
-python3 translate_audios.py --start-padding 0.15 --end-padding 0.20
+# Los tiempos 0.20 y 0.25 se pueden cambiar
+python3 translate_audios.py --start-padding 0.20 --end-padding 0.25
 ```
+
+Nota: Esas flags cambian el MP3 recortado de `data/output_files/`. El `.srt` no cambia: en la pausa verás los mismos tiempos del habla, con flags o sin ellas. El cálculo está en [[#Margen del corte]].
 
 ### Pasos
 
-1. Elige `Anki` o `Ya está en data`.
-2. Si viene de Anki, elige el perfil. Los perfiles salen de `/home/ghost/.local/share/Anki2/`. Hoy en esta máquina aparece `Ghost`. Escribe el nombre o una parte, por ejemplo `No Big Deal`. El programa copia el MP3 a `data/`. El archivo de Anki no se borra. Los audios están en `/home/ghost/.local/share/Anki2/<perfil>/collection.media/`.
-3. Si ya está en `data/`, el MP3 tiene que estar suelto en esa carpeta. Escribe el nombre o una parte.
-4. Elige una sola vez `Corto: limpiar el inicio` o `Largo: cortar por líneas`.
-5. Si es corto, elige `Silencio: solo marcar el habla` o `Whisper: texto y tiempos`. Si es largo, el SRT sale de Whisper, por líneas.
-6. Espera el SRT. Ábrelo junto con el MP3 en `data/`. Si el texto o los tiempos no están bien, corrige el SRT y guárdalo.
-7. En la pausa elige `Continuar` o `Volver a mostrar el SRT`.
-8. Si el audio es corto, lo recorta y deja un MP3 con el nombre original en `data/output_files/<nombre>/`. No pregunta traducción ni ZIP. Escucha el recorte.
-9. Elige `Sí, el corte quedó bien` o `No, corregir el SRT y repetir el corte`. Si no quedó bien, corrige el SRT, guárdalo y elige `Repetir solo el corte`. No hace falta ejecutar el comando otra vez.
-10. Si el corte corto quedó bien y el audio vino de Anki, cierra Anki y elige `Sí, devolver el audio a Anki` o `No, dejarlo en data/output_files`. Si aceptas, renombra el original a `nombre_old.mp3` y copia el recorte con el nombre original. Este flujo no espera a que Anki se cierre: ciérralo tú antes de aceptar.
-11. Si el audio es largo, elige la traducción y el ZIP con las flechas, corta un MP3 por línea y deja el resultado en `data/output_files/<nombre>/`. Los archivos se llaman `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, y así. Ese corte largo no vuelve a Anki. Si el corte no quedó bien, al repetirlo no vuelve a preguntar traducción ni ZIP.
+Este comando trabaja un MP3 cada vez. Los menús van con flechas y Enter. El nombre se escribe.
 
-Si al inicio elegiste corto, el resultado sigue siendo un solo MP3 con el nombre original.
+```mermaid
+flowchart TD
+    A[Ejecutas python3 translate_audios.py] --> B{¿De dónde viene el audio?}
+    B -->|Anki| C[Eliges perfil y escribes parte del nombre]
+    B -->|Ya está en data| D[Escribes parte del nombre]
+    C --> E[Copia el MP3 a data]
+    D --> F[Usa el MP3 suelto de data]
+    E --> G{¿Corto o largo?}
+    F --> G
+    G -->|Corto| H{¿Silencio o Whisper?}
+    G -->|Largo| I[Whisper arma el SRT por líneas]
+    H --> J[Pausa: abres el MP3 y el SRT]
+    I --> J
+    J --> K[Continuar]
+    K -->|Corto| L[Recorta un MP3 con el nombre original]
+    K -->|Largo| M[Traducción, ZIP y un MP3 por línea]
+    L --> N{¿El corte quedó bien?}
+    M --> N
+    N -->|No| O[Corriges el SRT y repites solo el corte]
+    O --> N
+    N -->|Sí, corto de Anki| P{¿Devolver a Anki?}
+    N -->|Sí, largo o no vino de Anki| Q[Queda en data/output_files]
+    P -->|Sí| R[El original pasa a nombre_old.mp3]
+    P -->|No| Q
+```
+
+Para encontrar el MP3 basta una parte del nombre, por ejemplo `No Big Deal`. No hace falta copiar espacios raros ni el apóstrofo exacto. Si hay varias coincidencias, eliges el archivo con las flechas. Si hay más de 30, escribe más letras. Si viene de Anki, los perfiles salen de `/home/ghost/.local/share/Anki2/`. Hoy en esta máquina aparece `Ghost`. El archivo de Anki no se borra. Si ya está en `data/`, el MP3 tiene que estar suelto en esa carpeta.
+
+Corto o largo se elige una sola vez. En corto, el SRT puede ser `Silencio: solo marcar el habla` o `Whisper: texto y tiempos`. En largo, el SRT sale de Whisper, por líneas. En la pausa abres `data/<nombre>.mp3` y `data/<nombre>.srt`. Si el texto o los tiempos no están bien, corriges el SRT, lo guardas y eliges `Continuar`.
+
+Si el corte no quedó bien, corriges el SRT y eliges `Repetir solo el corte`. No hace falta ejecutar el comando otra vez. El corto deja un MP3 con el nombre original en `data/output_files/<nombre>/`. El largo deja `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3` y el TSV en esa misma carpeta, y no vuelve a Anki.
 
 En el audio largo, la traducción se elige así:
 
@@ -155,53 +182,11 @@ En el audio largo, la traducción se elige así:
 - `Google: sin clave`: usa internet y no pide clave.
 - `DeepL: con clave`: pide la clave y no la muestra mientras la escribes. Esa clave no se guarda en un archivo. Si en esa terminal ya existe `DEEPL_API_KEY`, el programa la usa y no vuelve a pedirla.
 
-El ZIP del audio largo se elige con `Sí, crear el ZIP` o `No, dejar solo los MP3 y el TSV`.
-
-### Buscar el MP3
-
-Basta una parte del nombre. No hace falta copiar espacios raros ni el apóstrofo exacto. Si hay varias coincidencias, eliges el archivo con las flechas. Si hay más de 30, escribe más letras.
-
-### Cómo se arma el SRT
-
-En un audio corto eliges el tipo de SRT:
-
-| Opción | Qué pone en el SRT |
-| --- | --- |
-| Silencio | Los tiempos del habla. El texto es el nombre del MP3 |
-| Whisper | El texto transcrito. Los tiempos de inicio y fin salen de la misma detección de silencio |
-
-En un audio largo el SRT sale de Whisper, por líneas. El inicio de la primera línea y el final de la última se alinean con el habla detectada. Los tiempos entre líneas siguen saliendo de Whisper.
-
-En un audio corto, Whisper junta el texto en una sola línea. Si Whisper no saca texto, el SRT usa el nombre del MP3.
-
-Los tiempos del habla salen de ffmpeg con ruido `-40dB` y un silencio mínimo de `0,30` s. Un silencio de inicio o de fin más corto que eso puede no entrar en el SRT. El corte usa los tiempos del SRT, más el margen. No vuelve a medir ese silencio corto.
-
-### Margen del corte
-
-El corte no usa los tiempos del SRT tal cual. Añade **0,10 s antes** del inicio y **0,10 s después** del final. Si el SRT dice `00:00:01,447 --> 00:00:03,868`, el corte empieza en `1,347` s y termina en `3,968` s, salvo que el archivo empiece o acabe antes. Ese margen vale para el audio corto y para cada línea del audio largo. El flujo guiado no pregunta el margen. Para cambiarlo:
-
-```bash
-python3 translate_audios.py --start-padding 0.15 --end-padding 0.20
-```
-
-Si el corte ya se hizo con 0,10 s, hay que volver a cortar con esos flags para que tome el margen nuevo.
-
-### Qué debes ver
-
-En la terminal:
-
-- El panel `edit-audio-anki` con el subtítulo `etapa 5`.
-- Los menús con flechas.
-- El indicador `Generando el SRT...`.
-- El panel `Pausa para revisar`.
-- Si el audio es corto: `Recortando el audio...` y el panel `Audio recortado`.
-- Si el corto vino de Anki y el corte quedó bien: `¿Devuelvo el audio a Anki?`.
-- Si el audio es largo: `¿Qué traducción quieres?`, `¿Crear el ZIP?` y el panel `Audio largo cortado`.
-- Al terminar: un panel verde. En el corto puede ser `Audio devuelto a Anki` o `Listo`. En el largo es `Listo`.
+El ZIP del audio largo se elige con `Sí, crear el ZIP` o `No, dejar solo los MP3 y el TSV`. Si repites el corte largo, no vuelve a preguntar traducción ni ZIP.
 
 ### Devolver el audio corto a Anki
 
-Cierra Anki antes. Si Anki sigue reproduciendo el audio viejo, ciérralo del todo, vuelve a abrirlo y reproduce otra vez.
+Esto solo ocurre si el corte corto quedó bien y el audio vino de Anki. Cierra Anki antes. Este flujo no espera a que Anki se cierre.
 
 Al devolverlo, en `collection.media` quedan:
 
@@ -211,11 +196,84 @@ collection.media/
 └── episode_old.mp3
 ```
 
-`episode.mp3` es el recorte. `episode_old.mp3` es el archivo anterior. La tarjeta sigue usando el mismo nombre. `_old` conserva la fecha del archivo anterior, porque el programa lo renombra. El audio editado queda con el nombre original.
+`episode.mp3` es el recorte nuevo. `episode_old.mp3` es el archivo anterior. La tarjeta sigue usando el mismo nombre. `_old` conserva la fecha del archivo anterior, porque el programa lo renombra.
 
 Si ya existe `nombre_old.mp3`, el programa no lo pisa. El recorte se queda en `data/output_files/`. Para devolverlo después, mueve o renombra ese `_old` y vuelve a ejecutar.
 
-Si el audio no vino de Anki, el programa no pregunta por la devolución. El recorte se queda en `data/output_files/`.
+Si Anki sigue reproduciendo el audio viejo, ciérralo del todo, vuelve a abrirlo y reproduce otra vez. Si el audio no vino de Anki, o eliges no devolverlo, el recorte se queda en `data/output_files/`.
+
+### Cómo se arma el SRT
+
+El SRT guarda el texto y los tiempos del habla. El margen del corte no entra en ese archivo.
+
+| Audio | Cómo sale el SRT |
+| --- | --- |
+| Corto, `Silencio` | Una línea. Los tiempos son el inicio y el fin del habla. El texto es el nombre del MP3 |
+| Corto, `Whisper` | Una línea. El texto sale de Whisper. Los tiempos salen de la misma detección de silencio |
+| Largo | Whisper parte el texto por líneas. El inicio de la primera línea y el final de la última se alinean con el habla detectada. Los tiempos entre líneas siguen saliendo de Whisper |
+
+Si Whisper no saca texto, el SRT usa el nombre del MP3.
+
+Los tiempos del habla salen de ffmpeg con ruido `-40dB` y un silencio mínimo de `0,30` s. Un silencio de inicio o de fin más corto que eso puede no entrar en el SRT.
+
+Ejemplo de un audio corto con Whisper:
+
+| | |
+| --- | --- |
+| Archivo | `data/ES_EN1K_sweat_sentence.srt` |
+| Inicio del habla | `00:00:00,402` |
+| Fin del habla | `00:00:01,486` |
+| Texto | `You're not even sweating` |
+
+Esos `0,402` s y `1,486` s son el habla. El corte del MP3 usa esos tiempos más el margen. El cálculo está en [[#Margen del corte]].
+
+### Margen del corte
+
+El SRT marca el habla. El corte toma esos tiempos y añade margen al MP3. El `.srt` no cambia.
+
+El margen deja un poco de audio alrededor del habla. En el inicio, ese extra va **antes** del habla, así que el corte empieza más temprano: se resta. En el final, ese extra va **después** del habla, así que el corte termina más tarde: se suma.
+
+```text
+0 s -------- habla empieza -------- habla termina -------- fin del MP3
+                 1,447 s                 3,868 s
+
+Sin flags, margen 0,10 s:
+            corte empieza          corte termina
+               1,347 s                3,968 s
+            (1,447 − 0,10)         (3,868 + 0,10)
+```
+
+| Flag | Por defecto | Ejemplo de esta sección | Qué añade al MP3 |
+| --- | --- | --- | --- |
+| `--start-padding` | `0.10` | `0.20` | Segundos antes del inicio del SRT |
+| `--end-padding` | `0.10` | `0.25` | Segundos después del final del SRT |
+
+Si el SRT dice `00:00:01,447 --> 00:00:03,868`:
+
+| | Sin flags | Con `--start-padding 0.20 --end-padding 0.25` |
+| --- | --- | --- |
+| Inicio del SRT | 1,447 s | 1,447 s |
+| Fin del SRT | 3,868 s | 3,868 s |
+| Inicio del corte | **1,347 s** (`1,447 − 0,10`) | **1,247 s** (`1,447 − 0,20`) |
+| Fin del corte | **3,968 s** (`3,868 + 0,10`) | **4,118 s** (`3,868 + 0,25`) |
+
+Si el archivo empieza o acaba antes, el corte se queda en ese borde.
+
+Ese margen vale para el audio corto y para cada línea del audio largo. Los menús no preguntan el margen. Para cambiarlo:
+
+```bash
+python3 translate_audios.py --start-padding 0.20 --end-padding 0.25
+```
+
+Si el corte ya se hizo con 0,10 s, hay que volver a ejecutar el comando con esos flags y cortar otra vez. Abrir o revisar el SRT no alarga el MP3 ya recortado.
+
+### Qué debes ver
+
+Esta captura es una corrida de audio corto, desde Anki, con Whisper. El comando se lanzó con `--start-padding 0.20 --end-padding 0.25`. El SRT sigue en `00:00:00,402 --> 00:00:01,486`, porque esas flags cambian el MP3 recortado.
+
+![Terminal de una corrida de un audio corto, desde la copia hasta la devolución a Anki](img/un-audio-sweat-sentence.png)
+
+Arriba ves el panel `edit-audio-anki`. Después vienen los menús, el SRT, la pausa para revisar, el panel `Audio recortado` y, si aceptas devolverlo, `Audio devuelto a Anki`. En un audio largo, después de la pausa aparecen la traducción, el ZIP y `Audio largo cortado`.
 
 ## 2b. Lote desde scan-deck-silence
 
@@ -228,7 +286,7 @@ Este flujo recorta el silencio de inicio y de fin de todos los MP3 que `scan-dec
 1. Lee la carpeta de resultados de `scan-deck-silence`.
 2. Copia los MP3 marcados a `data/scan-batches/<perfil>/<deck>/`. No escribe nada en `scan-deck-silence`.
 3. Genera un SRT con Whisper para cada MP3. El texto sale de Whisper. El inicio y el final del habla salen de la detección de silencio.
-4. Recorta cada archivo como audio corto. El corte no usa los tiempos del SRT tal cual: añade **0,10 s antes** del inicio y **0,10 s después** del final. Si el SRT dice `00:00:01,447 --> 00:00:03,868`, el corte empieza en `1,347` s y termina en `3,968` s, salvo que el archivo empiece o acabe antes. Puedes cambiarlo con `--start-padding` y `--end-padding`. Si la tanda ya estaba recortada, hay que volver a cortar para que tome el margen nuevo.
+4. Recorta cada archivo como audio corto. El SRT marca el habla. El corte añade margen al MP3: sin flags, **0,10 s antes** del inicio y **0,10 s después** del final. Si el SRT dice `00:00:01,447 --> 00:00:03,868`, el corte empieza en `1,347` s y termina en `3,968` s, salvo que el archivo empiece o acabe antes. `--start-padding` y `--end-padding` cambian ese margen en el MP3. El `.srt` sigue con los tiempos del habla. Si la tanda ya estaba recortada, hay que volver a cortar para que tome el margen nuevo.
 5. Te deja escuchar la tanda. Si uno quedó mal, corriges su SRT y recortas solo ese.
 6. Cuando confirmas, devuelve cada recorte a Anki: el original pasa a `nombre_old.mp3` y el recorte queda con el nombre original.
 
@@ -285,7 +343,7 @@ Si pasas la carpeta, ponla entre comillas. El nombre lleva `|`, y zsh lo toma co
 python3 translate_audios.py --from-scan '../scan-deck-silence/data/Ghost/Refold-English-1k-English-|-Transcription'
 ```
 
-El corte deja 0,10 s de margen antes y después de los tiempos del SRT. Si quieres más aire, pídelo al arrancar:
+Sin flags, el corte deja 0,10 s de margen antes y después de los tiempos del SRT. El SRT de cada archivo sigue mostrando el habla. Si quieres más aire en el MP3, pídelo al arrancar:
 
 ```bash
 python3 translate_audios.py --from-scan --start-padding 0.20 --end-padding 0.20
@@ -383,7 +441,7 @@ Para cortar con un MP3 y un SRT que ya están listos:
 python3 translate_audios.py --cut
 ```
 
-Este corte tampoco usa los tiempos del SRT tal cual. Cada línea lleva **0,10 s extra antes** y **0,10 s extra después**. Para cambiarlo:
+Este corte toma los tiempos del SRT y añade margen al MP3. Sin flags, cada línea lleva **0,10 s extra antes** y **0,10 s extra después**. El `.srt` no cambia. Para otro margen:
 
 ```bash
 python3 translate_audios.py --cut --start-padding 0.20 --end-padding 0.20
@@ -443,7 +501,7 @@ data/
         └── episode.mp3
 ```
 
-El original de `data/` se queda. Ese recorte usa 0,10 s de margen antes y después de los tiempos del SRT, salvo que hayas arrancado con `--start-padding` y `--end-padding`. Si el audio vino de Anki y aceptas devolverlo, el recorte también queda en `collection.media` con el nombre original, y el archivo anterior queda como `nombre_old.mp3`.
+El original de `data/` se queda. Ese recorte usa 0,10 s de margen antes y después de los tiempos del SRT, salvo que hayas arrancado con `--start-padding` y `--end-padding`. El `.srt` de `data/` sigue con los tiempos del habla. Si el audio vino de Anki y aceptas devolverlo, el recorte también queda en `collection.media` con el nombre original, y el archivo anterior queda como `nombre_old.mp3`.
 
 En el flujo guiado, un audio largo deja un MP3 por línea:
 
@@ -475,7 +533,7 @@ data/
 
 `episode_package.zip` solo aparece si respondiste que sí, o si ejecutaste con `--zip`.
 
-Cada MP3 es un subtítulo, con 0,10 segundos extra antes y después.
+Cada MP3 es un subtítulo, con 0,10 segundos extra antes y después, salvo que hayas arrancado con `--start-padding` y `--end-padding`. El SRT sigue con los tiempos de cada línea.
 
 El TSV no lleva cabecera. Las columnas son:
 
@@ -522,8 +580,8 @@ python3 translate_audios.py --help
 | `--translator` | pregunta | Solo en `--cut`: `none`, `google` o `deepl`. En el flujo guiado el audio largo pregunta la traducción con las flechas |
 | `--source` | `en` | Idioma del subtítulo |
 | `--target` | `es` | Idioma de la traducción |
-| `--start-padding` | `0.10` | Segundos extra antes de cada corte. Vale en el flujo guiado, en `--cut` y en `--from-scan` |
-| `--end-padding` | `0.10` | Segundos extra después de cada corte. Vale en el flujo guiado, en `--cut` y en `--from-scan` |
+| `--start-padding` | `0.10` | Segundos extra antes de cada corte del MP3. El SRT no cambia. Vale en el flujo guiado, en `--cut` y en `--from-scan` |
+| `--end-padding` | `0.10` | Segundos extra después de cada corte del MP3. El SRT no cambia. Vale en el flujo guiado, en `--cut` y en `--from-scan` |
 | `--zip` | — | Solo en `--cut`: crea el ZIP y no pregunta |
 | `--no-zip` | — | Solo en `--cut`: no crea el ZIP y no pregunta |
 | `--cut` | — | Corta con el MP3 y el SRT de `data/` |
@@ -533,7 +591,7 @@ python3 translate_audios.py --help
 
 `--from-scan` no usa `--raw` ni `--output`. El lote escribe en `data/scan-batches/`.
 
-El corte no recorta exactamente en los tiempos del SRT. Por defecto deja 0,10 s de margen a cada lado. Los márgenes tienen que ser 0 o mayores.
+El corte toma los tiempos del SRT y añade margen al MP3. Sin flags, deja 0,10 s a cada lado. El SRT sigue mostrando el habla. Los márgenes tienen que ser 0 o mayores. Con flags, pásalos al arrancar; el SRT de la revisión no muestra esos segundos extra.
 
 Ejemplo con un segundo de margen al final:
 
