@@ -78,8 +78,8 @@ def print_muted(message: str) -> None:
 def show_prepare_banner() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
-        "[bold]Copia el audio, recorta el corto o corta el largo por líneas[/bold]\n"
-        "[muted]El audio corto puede volver a Anki. El largo se queda en data/output_files[/muted]",
+        "[bold]Copia el audio, genera el SRT con Whisper y corta una o varias líneas[/bold]\n"
+        "[muted]Una línea puede volver a Anki si el audio vino de Anki. Varias líneas se quedan en data/output_files[/muted]",
         title="edit-audio-anki",
         subtitle="etapa 5",
         border_style="cyan",
@@ -144,16 +144,28 @@ def ask_mp3_name(search) -> Path:
                 return path
 
 
-def show_srt(srt_path: Path) -> None:
+def show_srt(srt_path: Path, title: str = "SRT") -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         markup(srt_path.read_text(encoding="utf-8").rstrip()),
-        title="SRT",
+        title=title,
         subtitle=markup(display_path(srt_path)),
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
     ))
+
+
+def show_srt_compare(previous_path: Path, generated_path: Path) -> None:
+    show_srt(previous_path, title="SRT anterior")
+    show_srt(generated_path, title="SRT nuevo")
+
+
+def ask_which_srt() -> str:
+    return ask_select(
+        "¿Qué SRT uso para el corte?",
+        ["Usar el SRT anterior", "Usar el SRT nuevo"],
+    )
 
 
 def pause_for_review(mp3_path: Path, srt_path: Path) -> None:
@@ -344,9 +356,14 @@ def show_anki_replaced(anki_mp3: Path, backup_mp3: Path, output_audio: Path) -> 
 def show_long_cut_result(
     run_dir: Path,
     audio_count: int,
-    tsv_path: Path,
+    tsv_path: Path | None,
     zip_path: Path | None,
 ) -> None:
+    tsv_line = (
+        f"[ok]TSV[/ok]  {markup(tsv_path.name)}"
+        if tsv_path is not None
+        else "[muted]TSV no creado[/muted]"
+    )
     zip_line = (
         f"[ok]ZIP[/ok]  {markup(zip_path.name)}"
         if zip_path is not None
@@ -356,10 +373,10 @@ def show_long_cut_result(
     CONSOLE.print(Panel(
         f"[ok]Carpeta[/ok]  {markup(display_path(run_dir))}\n"
         f"[ok]Cortes[/ok]  {audio_count} MP3\n"
-        f"[ok]TSV[/ok]  {markup(tsv_path.name)}\n"
+        f"{tsv_line}\n"
         f"{zip_line}\n"
         "[muted]Abre los MP3 y comprueba que cada línea quedó bien cortada.[/muted]",
-        title="Audio largo cortado",
+        title="Audio cortado",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),

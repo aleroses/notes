@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from anki_export import line_audio_name
+from anki_export import cut_audio_name
 from make_srt import audio_duration
 
 START_PADDING = 0.15
@@ -181,6 +181,7 @@ def cut_long_audio(
     duration = audio_duration(mp3_path)
     run_dir = prepare_output_dir(output_root, mp3_path, srt_path)
     jobs = []
+    cue_count = len(cues)
     for cue in cues:
         start, end = padded_bounds(
             cue["start"],
@@ -189,7 +190,7 @@ def cut_long_audio(
             start_padding,
             end_padding,
         )
-        audio_name = line_audio_name(mp3_path.stem, cue["index"])
+        audio_name = cut_audio_name(mp3_path.stem, cue["index"], cue_count)
         output_audio = run_dir / audio_name
         cut_clip(mp3_path, start, end - start, output_audio)
         jobs.append({

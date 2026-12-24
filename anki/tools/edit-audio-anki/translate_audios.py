@@ -670,7 +670,7 @@ def process_pair(
     create_zip: bool,
     create_tsv: bool = True,
 ) -> dict:
-    from anki_export import line_audio_name, write_tsv, write_zip
+    from anki_export import cut_audio_name, write_tsv, write_zip
     from rich.progress import (
         BarColumn,
         MofNCompleteColumn,
@@ -740,9 +740,10 @@ def process_pair(
     task_id = progress.add_task("Preparando", total=len(jobs))
 
     with progress:
+        cue_count = len(jobs)
         for offset, job in enumerate(jobs):
             index = job["index"]
-            audio_name = line_audio_name(base_name, index)
+            audio_name = cut_audio_name(base_name, index, cue_count)
             preview = short_text(job["text"], 42)
             label = f"{index:04d}  {preview}" if preview else f"{index:04d}"
             progress.update(task_id, description=markup(label))
@@ -837,73 +838,200 @@ def translate_jobs(engine: dict, jobs: list[dict], source: str, target: str) -> 
     return rows, failed
 
 
-def run_long_flow(
-    args: argparse.Namespace,
-    mp3_path: Path,
-    srt_path: Path,
-    output_root: Path,
-) -> None:
-    from anki_export import write_tsv, write_zip
-    from cut_audio import cut_long_audio
+def choose_work_srt(mp3_path: Path) -> Path:
+    from make_srt import generated_srt_path, make_work_srt
     from terminal_ui import (
-        ask_cut_ok,
-        ask_deepl_key,
-        ask_translator,
-        ask_zip,
-        cutting_audio,
-        pause_to_fix_srt,
+        ask_which_srt,
+        generating_srt,
         print_muted,
-        print_warn,
-        show_long_cut_result,
-        show_long_ready,
+        show_srt,
+        show_srt_compare,
     )
-    from translate_text import build_engine as make_engine
-    from translate_text import scrub
 
-    translator = ask_translator()
-    secret = ask_deepl_key() if translator == "deepl" else ""
-    try:
-        engine = make_engine(translator, args.source, args.target, secret)
-    except RuntimeError as exc:
-        fail(scrub(str(exc), secret))
+    work_srt = mp3_path.with_suffix(".srt")
+    generated = generated_srt_path(mp3_path)
+    if generated.exists():
+        generated.unlink()
 
-    if translator == "none":
+    with generating_srt():
+        make_work_srt(mp3_path, generated)
+
+    if work_srt.is_file():
+        print_muted("Ya había un SRT. Compara el anterior con el nuevo y elige cuál usar.")
+        show_srt_compare(work_srt, generated)
+        choice = ask_which_srt()
+        if choice.endswith("nuevo"):
+            generated.replace(work_srt)
+        else:
+            generated.unlink()
+        return work_srt
+
+    generated.replace(work_srt)
+    show_srt(work_srt)
+    return work_srt
+
+
+def resolve_guided_outputs() -> tuple[bool, str, bool]:
+    from terminal_ui import ask_cut_outputs, ask_translation_engine, print_muted
+
+    create_tsv, want_translate, create_zip = ask_cut_outputs()
+    if want_translate:
+        kind = ask_translation_engine()
+        create_tsv = True
+    else:
+        kind = "none"
+
+    if not create_tsv:
+        print_muted("Sin TSV. Quedan los MP3 cortados.")
+    elif kind == "none":
         print_muted("Sin traducción. La columna en español quedará vacía.")
-    elif translator == "google":
+    elif kind == "google":
         print_muted("Traducción con Google Translate, sin clave.")
     else:
         print_muted("Traducción con DeepL.")
 
-    create_zip = ask_zip()
-    if create_zip:
-        print_muted("Se creará el ZIP.")
-    else:
+    if create_zip and create_tsv:
+        print_muted("Se creará el ZIP, con los MP3 y el TSV.")
+    elif create_zip:
+        print_muted("Se creará el ZIP, solo con los MP3.")
+    elif create_tsv:
         print_muted("Sin ZIP. Quedan los MP3 y el TSV.")
+    else:
+        print_muted("Sin ZIP. Quedan los MP3 cortados.")
+    return create_tsv, kind, create_zip
+
+
+def build_guided_engine(args: argparse.Namespace, kind: str) -> dict:
+    from terminal_ui import ask_deepl_key
+    from translate_text import build_engine as make_engine
+    from translate_text import scrub
+
+    secret = ask_deepl_key() if kind == "deepl" else ""
+    try:
+        return make_engine(kind, args.source, args.target, secret)
+    except RuntimeError as exc:
+        fail(scrub(str(exc), secret))
+
+
+def write_guided_outputs(
+    run_dir: Path,
+    mp3_path: Path,
+    jobs: list[dict],
+    engine: dict,
+    args: argparse.Namespace,
+    create_tsv: bool,
+    create_zip: bool,
+) -> tuple[Path | None, Path | None]:
+    from anki_export import write_tsv, write_zip
+
+    tsv_path = None
+    if create_tsv:
+        rows, _failed = translate_jobs(engine, jobs, args.source, args.target)
+        tsv_path = run_dir / f"{mp3_path.stem}_anki.tsv"
+        write_tsv(tsv_path, rows)
+    zip_path = run_dir / f"{mp3_path.stem}_package.zip" if create_zip else None
+    if zip_path is not None:
+        write_zip(zip_path, run_dir, tsv_path)
+    return tsv_path, zip_path
+
+
+def run_guided_cut(
+    args: argparse.Namespace,
+    mp3_path: Path,
+    srt_path: Path,
+    output_root: Path,
+    profile: str | None,
+    source_mp3: Path | None,
+) -> None:
+    from anki_media import replace_anki_media
+    from cut_audio import cut_long_audio, cut_short_audio, read_srt_cues
+    from terminal_ui import (
+        ask_cut_ok,
+        ask_return_to_anki,
+        cutting_audio,
+        pause_to_fix_srt,
+        print_warn,
+        show_anki_replaced,
+        show_cut_result,
+        show_kept_in_output,
+        show_long_cut_result,
+        show_long_ready,
+    )
+
+    create_tsv, kind, create_zip = resolve_guided_outputs()
+    engine = build_guided_engine(args, kind)
 
     while True:
         try:
+            cues = read_srt_cues(srt_path)
             with cutting_audio():
-                run_dir, jobs = cut_long_audio(
+                if len(cues) == 1:
+                    output_audio = cut_short_audio(
+                        mp3_path,
+                        srt_path,
+                        output_root,
+                        args.start_padding,
+                        args.end_padding,
+                    )
+                    run_dir = output_audio.parent
+                    jobs = [{
+                        "index": 1,
+                        "text": cues[0]["text"],
+                        "audio_name": output_audio.name,
+                        "audio_path": output_audio,
+                    }]
+                else:
+                    run_dir, jobs = cut_long_audio(
+                        mp3_path,
+                        srt_path,
+                        output_root,
+                        args.start_padding,
+                        args.end_padding,
+                    )
+                    output_audio = jobs[0]["audio_path"]
+                tsv_path, zip_path = write_guided_outputs(
+                    run_dir,
                     mp3_path,
-                    srt_path,
-                    output_root,
-                    args.start_padding,
-                    args.end_padding,
+                    jobs,
+                    engine,
+                    args,
+                    create_tsv,
+                    create_zip,
                 )
-                rows, _failed = translate_jobs(engine, jobs, args.source, args.target)
-                tsv_path = run_dir / f"{mp3_path.stem}_anki.tsv"
-                write_tsv(tsv_path, rows)
-                zip_path = run_dir / f"{mp3_path.stem}_package.zip" if create_zip else None
-                if zip_path is not None:
-                    write_zip(zip_path, run_dir, tsv_path)
         except RuntimeError as exc:
             print_warn(str(exc))
             pause_to_fix_srt(srt_path)
             continue
 
-        show_long_cut_result(run_dir, len(jobs), tsv_path, zip_path)
+        if len(jobs) == 1 and not create_tsv and not create_zip:
+            show_cut_result(output_audio)
+        else:
+            show_long_cut_result(run_dir, len(jobs), tsv_path, zip_path)
+
         if ask_cut_ok():
-            show_long_ready(run_dir)
+            one_line_from_anki = (
+                len(jobs) == 1 and profile is not None and source_mp3 is not None
+            )
+            if not one_line_from_anki:
+                if len(jobs) == 1:
+                    show_kept_in_output(output_audio)
+                else:
+                    show_long_ready(run_dir)
+                return
+            if not ask_return_to_anki():
+                show_kept_in_output(output_audio)
+                return
+            try:
+                anki_mp3, backup_mp3 = replace_anki_media(
+                    profile,
+                    source_mp3.name,
+                    output_audio,
+                )
+            except RuntimeError as exc:
+                print_warn(str(exc))
+                show_kept_in_output(output_audio)
+                return
+            show_anki_replaced(anki_mp3, backup_mp3, output_audio)
             return
         pause_to_fix_srt(srt_path)
 
@@ -912,29 +1040,15 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
     from anki_media import (
         copy_mp3_to_raw,
         list_profiles,
-        replace_anki_media,
         search_anki_mp3s,
         search_raw_mp3s,
     )
-    from cut_audio import cut_short_audio
-    from make_srt import make_srt
     from terminal_ui import (
-        ask_cut_ok,
         ask_mp3_name,
-        ask_return_to_anki,
         ask_select,
-        cutting_audio,
-        generating_srt,
         pause_for_review,
-        pause_to_fix_srt,
-        print_muted,
         print_ok,
-        print_warn,
-        show_anki_replaced,
-        show_cut_result,
-        show_kept_in_output,
         show_prepare_banner,
-        show_srt,
     )
 
     raw_dir = (args.raw if args.raw is not None else DEFAULT_RAW_DIR).expanduser().resolve()
@@ -959,25 +1073,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         else:
             mp3_path = ask_mp3_name(lambda name: search_raw_mp3s(raw_dir, name))
 
-        audio_kind = ask_select(
-            "¿Qué tipo de audio es?",
-            ["Corto: limpiar el inicio", "Largo: cortar por líneas"],
-        )
-        kind = "short" if audio_kind.startswith("Corto") else "long"
-
-        if kind == "short":
-            srt_mode_label = ask_select(
-                "¿Cómo genero el SRT?",
-                ["Silencio: solo marcar el habla", "Whisper: texto y tiempos"],
-            )
-            srt_mode = "silence" if srt_mode_label.startswith("Silencio") else "whisper"
-        else:
-            srt_mode = "whisper"
-            print_muted("Audio largo: el SRT sale de Whisper.")
-
-        with generating_srt():
-            srt_path = make_srt(mp3_path, srt_mode, kind)
-        show_srt(srt_path)
+        srt_path = choose_work_srt(mp3_path)
         pause_for_review(mp3_path, srt_path)
 
         if not mp3_path.is_file() or not srt_path.is_file():
@@ -986,46 +1082,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         output_root = (
             args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
         )
-        if kind == "long":
-            run_long_flow(args, mp3_path, srt_path, output_root)
-            return
-
-        while True:
-            try:
-                with cutting_audio():
-                    output_audio = cut_short_audio(
-                        mp3_path,
-                        srt_path,
-                        output_root,
-                        args.start_padding,
-                        args.end_padding,
-                    )
-            except RuntimeError as exc:
-                print_warn(str(exc))
-                pause_to_fix_srt(srt_path)
-                continue
-
-            show_cut_result(output_audio)
-            if ask_cut_ok():
-                if profile is None or source_mp3 is None:
-                    show_kept_in_output(output_audio)
-                    return
-                if not ask_return_to_anki():
-                    show_kept_in_output(output_audio)
-                    return
-                try:
-                    anki_mp3, backup_mp3 = replace_anki_media(
-                        profile,
-                        source_mp3.name,
-                        output_audio,
-                    )
-                except RuntimeError as exc:
-                    print_warn(str(exc))
-                    show_kept_in_output(output_audio)
-                    return
-                show_anki_replaced(anki_mp3, backup_mp3, output_audio)
-                return
-            pause_to_fix_srt(srt_path)
+        run_guided_cut(args, mp3_path, srt_path, output_root, profile, source_mp3)
     except RuntimeError as exc:
         fail(str(exc))
 

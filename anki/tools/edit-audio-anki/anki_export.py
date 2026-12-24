@@ -11,6 +11,12 @@ def line_audio_name(base_name: str, index: int) -> str:
     return f"{base_name}_Line_{index:04d}.mp3"
 
 
+def cut_audio_name(base_name: str, index: int, cue_count: int) -> str:
+    if cue_count == 1:
+        return f"{base_name}.mp3"
+    return line_audio_name(base_name, index)
+
+
 def write_tsv(tsv_path: Path, rows: list[list[str]]) -> None:
     with tsv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")
