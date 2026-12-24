@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cut an MP3 from an SRT, translate each cue, and write an Anki TSV.
+"""Cut an MP3 from an SRT, optionally translate, and write Anki files.
+
+The current command is python3 edit_audio_anki.py.
+This module still holds the program and can also be run as
+python3 translate_audios.py.
 
 Reads data/ and writes data/output_files/<name>/.
 A MP3 and an SRT can also be passed on the command line.
@@ -15,9 +19,9 @@ TSV columns, without a header:
     3. Anki audio, as [sound:file.mp3]
 
 Usage:
-    python3 translate_audios.py
-    python3 translate_audios.py --cut
-    python3 translate_audios.py episode.mp3 episode.srt
+    python3 edit_audio_anki.py
+    python3 edit_audio_anki.py --cut
+    python3 edit_audio_anki.py episode.mp3 episode.srt
 
 The guide is README.md.
 """
@@ -51,17 +55,16 @@ BOX = None
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Copia el audio, genera el SRT, recorta el audio corto, "
-            "corta un audio largo por líneas o corta un MP3 por cada subtítulo. "
-            "La traducción y el ZIP son opcionales en el corte por líneas."
+            "Copia el audio, genera el SRT con Whisper y corta una o varias líneas. "
+            "El TSV, la traducción y el ZIP son opcionales."
         ),
         epilog=(
             "examples:\n"
-            "  python3 translate_audios.py\n"
-            "  python3 translate_audios.py --cut --translator none --no-zip\n"
-            "  python3 translate_audios.py --cut episode.mp3\n"
-            "  python3 translate_audios.py --translator deepl --no-zip\n"
-            "  python3 translate_audios.py --from-scan\n"
+            "  python3 edit_audio_anki.py\n"
+            "  python3 edit_audio_anki.py --cut --translator none --no-zip\n"
+            "  python3 edit_audio_anki.py --cut episode.mp3\n"
+            "  python3 edit_audio_anki.py --translator deepl --no-zip\n"
+            "  python3 edit_audio_anki.py --from-scan\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -343,8 +346,8 @@ def ask_zip() -> bool:
         fail(
             "No puedo preguntar si creo el ZIP.\n"
             "Indícalo al ejecutar:\n"
-            "    python3 translate_audios.py --zip\n"
-            "    python3 translate_audios.py --no-zip"
+            "    python3 edit_audio_anki.py --zip\n"
+            "    python3 edit_audio_anki.py --no-zip"
         )
 
     CONSOLE.print()
@@ -361,8 +364,8 @@ def ask_zip() -> bool:
     except EOFError:
         fail(
             "La respuesta del ZIP no llegó.\n"
-            "    python3 translate_audios.py --zip\n"
-            "    python3 translate_audios.py --no-zip"
+            "    python3 edit_audio_anki.py --zip\n"
+            "    python3 edit_audio_anki.py --no-zip"
         )
     return answer.strip().lower() == "y"
 
@@ -374,9 +377,9 @@ def ask_translator() -> str:
         fail(
             "No puedo preguntar qué traducción usar.\n"
             "Indícalo al ejecutar:\n"
-            "    python3 translate_audios.py --translator none\n"
-            "    python3 translate_audios.py --translator google\n"
-            "    python3 translate_audios.py --translator deepl"
+            "    python3 edit_audio_anki.py --translator none\n"
+            "    python3 edit_audio_anki.py --translator google\n"
+            "    python3 edit_audio_anki.py --translator deepl"
         )
 
     CONSOLE.print()
@@ -393,7 +396,7 @@ def ask_translator() -> str:
     except EOFError:
         fail(
             "La respuesta de la traducción no llegó.\n"
-            "    python3 translate_audios.py --translator google"
+            "    python3 edit_audio_anki.py --translator google"
         )
     return answer.strip().lower()
 
@@ -505,7 +508,7 @@ def discover_mp3s(raw_dir: Path) -> list[Path]:
         fail(
             f"No hay audio en {location}.\n\n"
             "Copia un archivo .mp3 ahí, y vuelve a ejecutar:\n"
-            "    python3 translate_audios.py --cut"
+            "    python3 edit_audio_anki.py --cut"
         )
     if not mp3s:
         fail(f"En {location} hay subtítulos. Falta el archivo .mp3.")
@@ -530,8 +533,8 @@ def resolve_cut_inputs(args: argparse.Namespace) -> list[tuple[Path, Path | None
     if has_srt and not has_mp3:
         fail(
             "Pasa el MP3 junto con el SRT, o no pases ninguno para leer data/.\n"
-            "    python3 translate_audios.py --cut\n"
-            "    python3 translate_audios.py --cut episode.mp3"
+            "    python3 edit_audio_anki.py --cut\n"
+            "    python3 edit_audio_anki.py --cut episode.mp3"
         )
     if has_mp3 and has_srt:
         mp3_file = require_file(args.mp3, ".mp3", "MP3")
@@ -1293,7 +1296,7 @@ def resolve_cut_outputs(args: argparse.Namespace) -> tuple[bool, str, bool]:
     """Choose TSV, translator, and ZIP for --cut.
 
     Flags still skip the matching part of the question. If both
-    --translator and --zip/--no-zip are set, the checkbox menu is skipped
+    --translator and --zip/--no-zip are set, the output menu is skipped
     and the TSV is written, matching the previous --cut default.
     """
     from terminal_ui import ask_cut_outputs, ask_translation_engine
@@ -1305,8 +1308,8 @@ def resolve_cut_outputs(args: argparse.Namespace) -> tuple[bool, str, bool]:
         fail(
             "No puedo preguntar qué crear.\n"
             "Indícalo al ejecutar:\n"
-            "    python3 translate_audios.py --cut --translator none --no-zip\n"
-            "    python3 translate_audios.py --cut --translator google --zip"
+            "    python3 edit_audio_anki.py --cut --translator none --no-zip\n"
+            "    python3 edit_audio_anki.py --cut --translator google --zip"
         )
 
     create_tsv, want_translate, create_zip = ask_cut_outputs()

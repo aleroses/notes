@@ -58,6 +58,19 @@ def load_deepl():
     return deepl
 
 
+def deepl_client_class(deepl_module):
+    """DeepL 2 renamed Translator to DeepLClient. Keep both names."""
+    client_class = getattr(deepl_module, "DeepLClient", None)
+    if client_class is None:
+        client_class = getattr(deepl_module, "Translator", None)
+    if client_class is None:
+        raise RuntimeError(
+            "El paquete deepl instalado no tiene DeepLClient ni Translator.\n"
+            "    python3 -m pip install -U deepl"
+        )
+    return client_class
+
+
 def build_engine(kind: str, source: str, target: str, deepl_key: str = "") -> dict:
     if kind == "none":
         return {"kind": "none", "client": None, "secret": ""}
@@ -75,7 +88,7 @@ def build_engine(kind: str, source: str, target: str, deepl_key: str = "") -> di
         raise RuntimeError("Falta la clave de DeepL.")
     deepl = load_deepl()
     try:
-        client = deepl.Translator(deepl_key)
+        client = deepl_client_class(deepl)(deepl_key)
     except Exception as exc:
         raise RuntimeError(scrub(f"No pude preparar DeepL: {exc}", deepl_key)) from exc
     return {"kind": "deepl", "client": client, "secret": deepl_key}

@@ -289,26 +289,34 @@ def ask_translation_engine() -> str:
     return "deepl"
 
 
+TSV_ONLY_LABEL = "TSV: oración original y [sound:archivo.mp3]"
+TSV_TRANSLATE_LABEL = "TSV + traducción: oración original, traducción al español y [sound:archivo.mp3]"
+ZIP_LABEL = "ZIP: todo en un comprimido"
+NONE_LABEL = "Nada: solo los MP3 cortados"
+
+
 def ask_cut_outputs() -> tuple[bool, bool, bool]:
-    """Return whether to write TSV, translate into the TSV, and create the ZIP."""
-    require_tty()
-    questionary = ensure_questionary()
-    answer = questionary.checkbox(
-        "Marca lo que quieres crear. Espacio marca o desmarca. Enter confirma.",
-        choices=[
-            questionary.Choice("TSV", checked=True),
-            questionary.Choice("Traducción en TSV", checked=True),
-            questionary.Choice("ZIP", checked=True),
-        ],
-        style=menu_style(),
-    ).ask()
-    if answer is None:
-        raise KeyboardInterrupt
-    selected = set(answer)
-    translate = "Traducción en TSV" in selected
-    create_tsv = "TSV" in selected or translate
-    create_zip = "ZIP" in selected
-    return create_tsv, translate, create_zip
+    """Return whether to write TSV, translate into the TSV, and create the ZIP.
+
+    One arrow-key choice:
+    - TSV only: TSV, no translation, no ZIP
+    - TSV plus translation: TSV and translation, no ZIP
+    - ZIP: TSV, translation, and ZIP
+    - Nada: cut MP3s only
+    """
+    choice = ask_select(
+        "¿Qué quieres crear?",
+        [TSV_ONLY_LABEL, TSV_TRANSLATE_LABEL, ZIP_LABEL, NONE_LABEL],
+    )
+    if choice == NONE_LABEL:
+        return False, False, False
+    if choice == ZIP_LABEL:
+        return True, True, True
+    if choice == TSV_TRANSLATE_LABEL:
+        return True, True, False
+    if choice == TSV_ONLY_LABEL:
+        return True, False, False
+    raise RuntimeError(f"Opción desconocida: {choice}")
 
 
 def ask_zip() -> bool:
