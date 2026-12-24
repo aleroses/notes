@@ -27,7 +27,7 @@ source .venv/bin/activate
 
 Los menús se usan con flechas y Enter. En las casillas, Espacio marca o desmarca y Enter confirma.
 
-## Qué cambió en la etapa 5
+## Qué cambió en la etapa 6
 
 Estas pruebas cubren lo que ya está hecho:
 
@@ -59,11 +59,14 @@ Estas pruebas cubren lo que ya está hecho:
 - Antes de copiar, Anki tiene que estar cerrado.
 - Los archivos `Line_0001`, `Line_0002`, etc. se copian con ese nombre.
 - La copia no mueve el recorte: el archivo de trabajo se queda.
-- El lote de scan sigue dejando cada recorte en su carpeta, dentro de la carpeta del lote.
+- El lote de scan usa el SRT de trabajo, las casillas y la copia a Anki.
+- Si un clip de scan parece tener varias frases, avisa, pausa para escuchar el original y pregunta con flechas si se deja con el nombre original o se parte en `Line_0001`.
+- Un clip de scan de una frase sigue con el nombre original.
+- Si eliges dejar el nombre original, el corte usa el inicio de la primera línea y el final de la última.
+- Si eliges partirlo, salen `Line_0001`, `Line_0002`, etc. y esos nombres se copian a Anki.
+- En el lote de scan, un solo MP3 sin TSV ni ZIP queda suelto en `output/<nombre>.mp3`. Si hay varias líneas, un TSV o un ZIP, va en `output/<nombre>/`.
 
-Todavía no cambia, y no hay que exigirlo ahora:
-
-- el aviso de varias frases en el lote de scan
+La etapa 6 ya cubre el lote de scan. El README se actualiza en la etapa 7.
 
 ## Flujo 1. Un audio: `python3 translate_audios.py`
 
@@ -239,7 +242,7 @@ Ejecuta `--cut` sin flags.
 
 ## Flujo 4. Lote desde scan-deck-silence: `python3 translate_audios.py --from-scan`
 
-Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`. La copia a Anki ya usa las reglas nuevas. El aviso de varias frases todavía no.
+Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 
 ### Arranque
 
@@ -251,15 +254,20 @@ Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 ### Corte del lote
 
 - [ ] Copia los MP3 a `data/scan-batches/<perfil>/<deck>/`.
-- [ ] Genera los SRT que falten con Whisper, en una sola línea.
-- [ ] Recorta cada MP3 como un solo archivo con el nombre original.
+- [ ] Genera el SRT de trabajo con Whisper. Una pausa interna de 0,45 s o más deja varias líneas.
+- [ ] Si un MP3 ya tenía SRT, muestra el anterior y el nuevo, y deja elegir con flechas.
+- [ ] Un clip de una frase no muestra el aviso de varias frases y conserva el nombre original.
+- [ ] Si un clip parece tener varias frases, avisa, pide escuchar el audio original y pregunta con flechas.
+- [ ] `Dejarlo con el nombre original` deja un solo MP3 con el nombre original.
+- [ ] `Partirlo en Line_0001, Line_0002, etc.` deja los archivos numerados.
+- [ ] Después de los SRT, muestra las casillas `TSV`, `Traducción en TSV` y `ZIP` una vez para la tanda.
 - [ ] Sin flags, el margen es 0,15 s antes y 0,20 s después.
 - [ ] Con `--from-scan --start-padding 0.20 --end-padding 0.25`, usa ese margen.
-- [ ] El recorte queda en `output/<nombre>/<nombre>.mp3`.
+- [ ] Si desmarcas TSV, traducción y ZIP, un clip de una línea queda suelto en `output/<nombre>.mp3`.
+- [ ] Si partes el clip, o marcas TSV o ZIP, el resultado queda en `output/<nombre>/`.
 - [ ] Tras el corte, el menú ofrece `La tanda quedó bien`, `Corregir un archivo` y `Parar y guardar`.
 - [ ] `Corregir un archivo` deja corregir el SRT y repetir solo ese corte.
 - [ ] `Parar y guardar` no cambia Anki. Al volver a entrar, ofrece `Retomar donde se dejó`.
-- [ ] Todavía no avisa si un clip parece tener varias frases.
 
 ### Copiar la tanda
 
@@ -267,6 +275,7 @@ Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 - [ ] Si aceptas y Anki está abierto, pide `Ya cerré Anki` o `Salir`, y no copia hasta que Anki esté cerrado.
 - [ ] Si el nombre ya existe, el original pasa a `nombre_old.mp3` y el recorte queda con el nombre original.
 - [ ] Si el nombre no existe, el recorte se copia como archivo nuevo.
+- [ ] Si partiste un clip, se copian `Line_0001`, `Line_0002`, etc. con ese nombre.
 - [ ] Si ya existe `nombre_old.mp3`, avisa y pregunta si se reemplaza o se deja para hacerlo a mano.
 - [ ] Si eliges dejarlo, ese recorte se queda en la carpeta de trabajo.
 - [ ] Si no aceptas, Anki no cambia.
@@ -290,5 +299,5 @@ Cuando se implemente una etapa nueva, añade aquí sus pruebas y marca las de la
 | 3 | Un solo MP3 suelto, o carpeta si hay TSV, ZIP o varios archivos |
 | 4 | Un archivo desde `data/`, lotes desde `data/batches/`, y `--cut` sin SRT obligatorio |
 | 5 | Copiar a Anki, o no, en todos los cortes |
-| 6 | Lote de scan con las reglas nuevas |
+| 6 | Lote de scan: SRT de trabajo, casillas, aviso de varias frases y copia a Anki |
 | 7 | README: clonar, flujos separados y comportamiento nuevo |

@@ -7,14 +7,23 @@ import shutil
 from pathlib import Path
 
 from anki_media import copy_mp3_to_raw, search_mp3s
-from cut_audio import cut_short_audio
-from make_srt import load_whisper_model, make_whisper_srt
+from cut_audio import cut_long_audio, cut_short_audio, read_srt_cues
+from make_srt import (
+    generated_srt_path,
+    leftover_generated_srt_path,
+    load_whisper_model,
+    make_work_srt,
+)
 from terminal_ui import (
     ask_mp3_name,
     ask_return_batch_to_anki,
     ask_scan_batch_next,
     ask_scan_batch_resume,
     ask_scan_folder,
+    ask_scan_line_split,
+    ask_which_srt,
+    generating_srt,
+    pause_scan_multi_phrase,
     pause_to_fix_srt,
     print_muted,
     print_ok,
@@ -25,6 +34,7 @@ from terminal_ui import (
     show_scan_batch_returned,
     show_scan_batch_summary,
     show_srt,
+    show_srt_compare,
 )
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -59,8 +69,31 @@ def output_root_for(work_dir: Path) -> Path:
 
 
 def trimmed_path(work_dir: Path, filename: str) -> Path:
+    outputs = cut_outputs(work_dir, filename)
+    if outputs:
+        return outputs[0]
     mp3_path = work_dir / filename
     return output_root_for(work_dir) / mp3_path.stem / mp3_path.name
+
+
+def cut_outputs(work_dir: Path, filename: str) -> list[Path]:
+    root = output_root_for(work_dir)
+    found = []
+    loose = root / filename
+    if loose.is_file():
+        found.append(loose)
+    folder = root / Path(filename).stem
+    if folder.is_dir():
+        found.extend(
+            sorted(
+                (
+                    path for path in folder.iterdir()
+                    if path.is_file() and path.suffix.lower() == ".mp3"
+                ),
+                key=lambda path: path.name.casefold(),
+            )
+        )
+    return found
 
 
 def progress_path(work_dir: Path) -> Path:
@@ -183,6 +216,7 @@ def empty_file_state() -> dict:
     return {
         "copied": False,
         "srt": False,
+        "split": None,
         "cut": False,
         "returned": False,
         "error": None,
@@ -248,41 +282,97 @@ def copy_batch_files(scan_dir: Path, work_dir: Path, progress: dict) -> None:
     save_progress(work_dir, progress)
 
 
+def choose_scan_work_srt(mp3_path: Path, model) -> Path:
+    work_srt = mp3_path.with_suffix(".srt")
+    generated = generated_srt_path(mp3_path)
+    leftover = leftover_generated_srt_path(mp3_path)
+    if generated.exists():
+        generated.unlink()
+    if leftover.exists():
+        leftover.unlink()
+
+    with generating_srt():
+        make_work_srt(mp3_path, generated, model=model)
+
+    if work_srt.is_file():
+        print_muted("Ya había un SRT. Compara el anterior con el nuevo y elige cuál usar.")
+        show_srt_compare(work_srt, generated)
+        choice = ask_which_srt()
+        if choice.endswith("nuevo"):
+            generated.replace(work_srt)
+        else:
+            generated.unlink()
+        return work_srt
+
+    generated.replace(work_srt)
+    show_srt(work_srt)
+    return work_srt
+
+
+def decide_scan_split(work_dir: Path, name: str, progress: dict) -> None:
+    state = progress["files"][name]
+    if state.get("split") in {"keep", "lines"}:
+        return
+    srt_path = (work_dir / name).with_suffix(".srt")
+    cues = read_srt_cues(srt_path)
+    if len(cues) <= 1:
+        state["split"] = "keep"
+        save_progress(work_dir, progress)
+        return
+    pause_scan_multi_phrase(work_dir / name, srt_path, len(cues))
+    state["split"] = ask_scan_line_split(name)
+    save_progress(work_dir, progress)
+
+
 def generate_batch_srts(work_dir: Path, progress: dict) -> None:
     pending = [
         name
         for name, state in progress["files"].items()
-        if state.get("copied") and not state.get("srt") and not (work_dir / name).with_suffix(".srt").is_file()
+        if state.get("copied") and not state.get("srt")
     ]
-    already = [
-        name
-        for name, state in progress["files"].items()
-        if state.get("copied") and (work_dir / name).with_suffix(".srt").is_file()
-    ]
-    for name in already:
-        progress["files"][name]["srt"] = True
-    save_progress(work_dir, progress)
-
     if not pending:
         print_muted("Los SRT de esta tanda ya estaban hechos.")
-        return
+    else:
+        print_muted(f"Voy a generar {len(pending)} SRT de trabajo con Whisper.")
+        model = load_whisper_model()
+        for index, name in enumerate(pending, start=1):
+            mp3_path = work_dir / name
+            print_muted(f"SRT {index}/{len(pending)}: {name}")
+            try:
+                choose_scan_work_srt(mp3_path, model)
+            except RuntimeError as exc:
+                progress["files"][name]["error"] = str(exc)
+                print_warn(f"No pude crear el SRT de {name}: {exc}")
+                save_progress(work_dir, progress)
+                continue
+            progress["files"][name]["srt"] = True
+            progress["files"][name]["error"] = None
+            save_progress(work_dir, progress)
 
-    print_muted(f"Voy a generar {len(pending)} SRT con Whisper.")
-    model = load_whisper_model()
-    for index, name in enumerate(pending, start=1):
-        mp3_path = work_dir / name
-        srt_path = mp3_path.with_suffix(".srt")
-        print_muted(f"SRT {index}/{len(pending)}: {name}")
-        try:
-            make_whisper_srt(mp3_path, srt_path, one_cue=True, model=model)
-        except RuntimeError as exc:
-            progress["files"][name]["error"] = str(exc)
-            print_warn(f"No pude crear el SRT de {name}: {exc}")
+    for name, state in progress["files"].items():
+        if not state.get("copied") or not state.get("srt"):
+            continue
+        if state.get("cut") and state.get("split") not in {"keep", "lines"}:
+            state["split"] = "keep"
             save_progress(work_dir, progress)
             continue
-        progress["files"][name]["srt"] = True
-        progress["files"][name]["error"] = None
-        save_progress(work_dir, progress)
+        decide_scan_split(work_dir, name, progress)
+
+
+def batch_output_choices(work_dir: Path, progress: dict) -> tuple[bool, str, bool]:
+    saved = progress.get("outputs")
+    if isinstance(saved, dict) and "tsv" in saved and "zip" in saved:
+        return bool(saved["tsv"]), str(saved.get("translator") or "none"), bool(saved["zip"])
+    from translate_audios import resolve_guided_outputs
+
+    create_tsv, kind, create_zip = resolve_guided_outputs()
+    progress["outputs"] = {
+        "tsv": create_tsv,
+        "translator": kind,
+        "zip": create_zip,
+    }
+    save_progress(work_dir, progress)
+    return create_tsv, kind, create_zip
 
 
 def cut_one_file(
@@ -290,31 +380,79 @@ def cut_one_file(
     name: str,
     start_padding: float,
     end_padding: float,
-) -> Path:
+    create_tsv: bool,
+    create_zip: bool,
+    engine: dict,
+    args,
+) -> list[Path]:
+    from translate_audios import write_guided_outputs
+
     mp3_path = work_dir / name
     srt_path = mp3_path.with_suffix(".srt")
     if not mp3_path.is_file() or not srt_path.is_file():
         raise RuntimeError(f"Faltan el MP3 o el SRT de {name}.")
-    return cut_short_audio(
-        mp3_path,
-        srt_path,
-        output_root_for(work_dir),
-        start_padding,
-        end_padding,
-    )
+
+    cues = read_srt_cues(srt_path)
+    split = progress_split(work_dir, name)
+    use_lines = len(cues) > 1 and split == "lines"
+    output_root = output_root_for(work_dir)
+    if use_lines:
+        run_dir, jobs = cut_long_audio(
+            mp3_path,
+            srt_path,
+            output_root,
+            start_padding,
+            end_padding,
+        )
+    else:
+        loose = not create_tsv and not create_zip
+        output_audio = cut_short_audio(
+            mp3_path,
+            srt_path,
+            output_root,
+            start_padding,
+            end_padding,
+            loose=loose,
+        )
+        run_dir = output_audio if loose else output_audio.parent
+        jobs = [{
+            "index": 1,
+            "text": cues[0]["text"],
+            "audio_name": output_audio.name,
+            "audio_path": output_audio,
+        }]
+    if create_tsv or create_zip:
+        write_guided_outputs(
+            run_dir,
+            mp3_path,
+            jobs,
+            engine,
+            args,
+            create_tsv,
+            create_zip,
+        )
+    return [job["audio_path"] for job in jobs]
+
+
+def progress_split(work_dir: Path, name: str) -> str:
+    progress = load_progress(work_dir) or {}
+    state = progress.get("files", {}).get(name, {})
+    split = state.get("split")
+    if split in {"keep", "lines"}:
+        return split
+    return "keep"
 
 
 def cut_batch_files(
     work_dir: Path,
     progress: dict,
-    start_padding: float,
-    end_padding: float,
+    args,
 ) -> None:
     pending = []
     for name, state in progress["files"].items():
         if not state.get("copied") or not state.get("srt"):
             continue
-        if state.get("cut") and trimmed_path(work_dir, name).is_file():
+        if state.get("cut") and cut_outputs(work_dir, name):
             continue
         pending.append(name)
 
@@ -322,11 +460,24 @@ def cut_batch_files(
         print_muted("Los recortes de esta tanda ya estaban hechos.")
         return
 
+    create_tsv, kind, create_zip = batch_output_choices(work_dir, progress)
+    from translate_audios import build_guided_engine
+
+    engine = build_guided_engine(args, kind)
     print_muted(f"Voy a recortar {len(pending)} MP3.")
     for index, name in enumerate(pending, start=1):
         print_muted(f"Corte {index}/{len(pending)}: {name}")
         try:
-            cut_one_file(work_dir, name, start_padding, end_padding)
+            cut_one_file(
+                work_dir,
+                name,
+                args.start_padding,
+                args.end_padding,
+                create_tsv,
+                create_zip,
+                engine,
+                args,
+            )
         except RuntimeError as exc:
             progress["files"][name]["cut"] = False
             progress["files"][name]["error"] = str(exc)
@@ -341,7 +492,7 @@ def cut_batch_files(
 def ready_names(work_dir: Path, progress: dict) -> list[str]:
     names = []
     for name, state in progress["files"].items():
-        if state.get("cut") and trimmed_path(work_dir, name).is_file():
+        if state.get("cut") and cut_outputs(work_dir, name):
             names.append(name)
     return names
 
@@ -362,19 +513,28 @@ def search_ready_mp3s(work_dir: Path, progress: dict, query: str) -> list[Path]:
 def recut_one_file(
     work_dir: Path,
     progress: dict,
-    start_padding: float,
-    end_padding: float,
+    args,
 ) -> None:
     mp3_path = ask_mp3_name(lambda query: search_ready_mp3s(work_dir, progress, query))
     srt_path = mp3_path.with_suffix(".srt")
     show_srt(srt_path)
     pause_to_fix_srt(srt_path)
+    progress["files"][mp3_path.name]["split"] = None
+    decide_scan_split(work_dir, mp3_path.name, progress)
+    create_tsv, kind, create_zip = batch_output_choices(work_dir, progress)
+    from translate_audios import build_guided_engine
+
+    engine = build_guided_engine(args, kind)
     try:
-        output_audio = cut_one_file(
+        outputs = cut_one_file(
             work_dir,
             mp3_path.name,
-            start_padding,
-            end_padding,
+            args.start_padding,
+            args.end_padding,
+            create_tsv,
+            create_zip,
+            engine,
+            args,
         )
     except RuntimeError as exc:
         progress["files"][mp3_path.name]["cut"] = False
@@ -385,7 +545,7 @@ def recut_one_file(
     progress["files"][mp3_path.name]["returned"] = False
     progress["files"][mp3_path.name]["error"] = None
     save_progress(work_dir, progress)
-    show_cut_result(output_audio)
+    show_cut_result(outputs[0])
 
 
 def return_batch_to_anki(work_dir: Path, progress: dict) -> tuple[int, int]:
@@ -399,20 +559,22 @@ def return_batch_to_anki(work_dir: Path, progress: dict) -> tuple[int, int]:
         if state.get("returned"):
             returned += 1
             continue
-        status, _destination, _backup = copy_one_cut(
-            profile,
-            trimmed_path(work_dir, name),
-        )
-        if status != "copied":
+        copied_all = True
+        for output_mp3 in cut_outputs(work_dir, name):
+            status, _destination, _backup = copy_one_cut(profile, output_mp3)
+            if status != "copied":
+                copied_all = False
+                print_warn(f"{output_mp3.name}: el recorte se quedó en la carpeta de trabajo.")
+            else:
+                print_ok(f"[ok]Copié[/ok] {output_mp3.name}")
+        if not copied_all:
             kept += 1
             state["error"] = "El recorte se quedó en la carpeta de trabajo."
-            print_warn(f"{name}: el recorte se quedó en la carpeta de trabajo.")
             save_progress(work_dir, progress)
             continue
         state["returned"] = True
         state["error"] = None
         returned += 1
-        print_ok(f"[ok]Copié[/ok] {name}")
         save_progress(work_dir, progress)
     return returned, kept
 
@@ -432,12 +594,7 @@ def run_scan_batch_flow(args) -> None:
 
     copy_batch_files(scan_dir, work_dir, progress)
     generate_batch_srts(work_dir, progress)
-    cut_batch_files(
-        work_dir,
-        progress,
-        args.start_padding,
-        args.end_padding,
-    )
+    cut_batch_files(work_dir, progress, args)
 
     while True:
         ready = ready_names(work_dir, progress)
@@ -458,12 +615,7 @@ def run_scan_batch_flow(args) -> None:
             print_muted("Guardé el avance. Anki no cambia.")
             return
         if choice == "Corregir un archivo":
-            recut_one_file(
-                work_dir,
-                progress,
-                args.start_padding,
-                args.end_padding,
-            )
+            recut_one_file(work_dir, progress, args)
             continue
         break
 

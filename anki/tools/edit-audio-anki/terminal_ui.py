@@ -529,6 +529,43 @@ def ask_scan_batch_next() -> str:
     )
 
 
+def pause_scan_multi_phrase(mp3_path: Path, srt_path: Path, line_count: int) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[warn]{markup(mp3_path.name)} parece tener varias frases.[/warn]\n"
+        f"[ok]Líneas[/ok]  {line_count}\n"
+        f"[ok]MP3[/ok]  {markup(display_path(mp3_path))}\n"
+        f"[ok]SRT[/ok]  {markup(display_path(srt_path))}\n"
+        "[muted]Escucha el audio original y revisa el SRT antes de elegir.[/muted]",
+        title="Varias frases",
+        border_style="yellow",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+    while True:
+        choice = ask_select(
+            "Cuando hayas escuchado el audio original:",
+            ["Continuar", "Volver a mostrar el SRT"],
+        )
+        if choice == "Volver a mostrar el SRT":
+            show_srt(srt_path)
+            continue
+        return
+
+
+def ask_scan_line_split(filename: str) -> str:
+    choice = ask_select(
+        f"{filename} parece tener varias frases. ¿Qué hago?",
+        [
+            "Dejarlo con el nombre original",
+            "Partirlo en Line_0001, Line_0002, etc.",
+        ],
+    )
+    if choice.startswith("Partirlo"):
+        return "lines"
+    return "keep"
+
+
 def ask_return_batch_to_anki() -> bool:
     choice = ask_select(
         "¿Copio los cortes a Anki?",
