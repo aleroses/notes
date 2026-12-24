@@ -6,7 +6,7 @@ Marca cada prueba cuando la hagas. Si una falla, anota el flujo, el comando y lo
 
 ## Antes de probar
 
-1. Cierra Anki si vas a copiar o devolver audio.
+1. Cierra Anki si vas a copiar audio.
 2. Entra a la carpeta del programa y activa el entorno:
 
 ```bash
@@ -26,6 +26,17 @@ source .venv/bin/activate
    - una carpeta de `scan-deck-silence` con `scan-report.json` y MP3 copiados, para `--from-scan`
 
 Los menús se usan con flechas y Enter. En las casillas, Espacio marca o desmarca y Enter confirma.
+
+## Qué cambió en la etapa 7
+
+El programa no cambia en esta etapa. El README describe el uso actual:
+
+- Primero hay que clonar `git@github.com:aleroses/notes.git`. El programa queda en `anki/tools/edit-audio-anki`.
+- El flujo de un audio de Anki no presenta `Ya está en data` como parte de ese flujo.
+- El gráfico de copia nombra `collection.media/`.
+- Cada flujo lleva solo sus pasos.
+- El margen es 0,15 s antes y 0,20 s después.
+- El README documenta el SRT de trabajo, la pausa de 0,45 s, `data/batches/`, las casillas, la salida suelta o en carpeta, y la copia a Anki.
 
 ## Qué cambió en la etapa 6
 
@@ -170,7 +181,7 @@ Este flujo lee `data/batches/`. No copia desde Anki al empezar. Al terminar, pre
 
 ### SRT y corte del lote
 
-- [ ] Genera con Whisper el SRT de cada MP3 que no lo tenga.
+- [ ] Siempre genera un SRT de trabajo con Whisper, aunque el MP3 ya tuviera `.srt`.
 - [ ] Si un MP3 ya tenía `.srt`, muestra el anterior y el nuevo, y deja elegir con flechas.
 - [ ] Pausa una vez para revisar el lote.
 - [ ] Después de `Continuar`, muestra las casillas una sola vez para todo el lote.
@@ -287,6 +298,17 @@ Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 - [ ] Un margen negativo se rechaza al empezar, también en `python3 translate_audios.py --start-padding -1`.
 - [ ] Sin `.venv` activo, o con el entorno de `scan-deck-silence`, faltan paquetes.
 - [ ] `deactivate` apaga el entorno de esta terminal.
+
+## README
+
+- [ ] `## 1. Instalar` dice que primero hay que clonar `git@github.com:aleroses/notes.git`.
+- [ ] El flujo de un audio de Anki no incluye `Ya está en data` en sus pasos.
+- [ ] El gráfico de ese flujo pregunta si copiar a `collection.media/`.
+- [ ] El flujo de `data/` y `data/batches/` está separado del flujo de Anki.
+- [ ] `--cut` dice que el SRT es opcional y que al final pregunta si copiar a Anki.
+- [ ] El lote de scan documenta el aviso de varias frases y la copia a `collection.media/`.
+- [ ] El margen por defecto del README es 0,15 s antes y 0,20 s después.
+- [ ] Ya no aparecen los menús `Corto` / `Largo` ni `Silencio` / `Whisper` como uso actual.
 
 ## Después de cada etapa
 
