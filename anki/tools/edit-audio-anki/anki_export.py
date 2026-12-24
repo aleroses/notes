@@ -21,8 +21,9 @@ def write_tsv(tsv_path: Path, rows: list[list[str]]) -> None:
         writer.writerows(rows)
 
 
-def write_zip(zip_path: Path, audio_dir: Path, tsv_path: Path) -> None:
+def write_zip(zip_path: Path, audio_dir: Path, tsv_path: Path | None = None) -> None:
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for audio in sorted(audio_dir.glob("*.mp3")):
             archive.write(audio, arcname=f"output_files/{audio.name}")
-        archive.write(tsv_path, arcname=tsv_path.name)
+        if tsv_path is not None:
+            archive.write(tsv_path, arcname=tsv_path.name)

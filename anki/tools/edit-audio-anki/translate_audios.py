@@ -37,8 +37,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_RAW_DIR = SCRIPT_DIR / "data"
 DEFAULT_OUTPUT_ROOT = SCRIPT_DIR / "data" / "output_files"
 
-START_PADDING = 0.10
-END_PADDING = 0.10
+START_PADDING = 0.15
+END_PADDING = 0.20
 SOURCE_LANG = "en"
 TARGET_LANG = "es"
 
@@ -317,7 +317,10 @@ def show_summary(stats: dict) -> None:
     table.add_row("Sin traducción", str(failed))
     table.add_row("Tiempo", format_elapsed(stats["elapsed"]))
     table.add_row("Carpeta", markup(display_path(stats["run_dir"])))
-    table.add_row("TSV", markup(stats["tsv_path"].name))
+    if stats["tsv_path"] is None:
+        table.add_row("TSV", "[muted]no creado[/muted]")
+    else:
+        table.add_row("TSV", markup(stats["tsv_path"].name))
     if stats["zip_path"] is None:
         table.add_row("ZIP", "[muted]no creado[/muted]")
     else:
@@ -658,7 +661,15 @@ def cut_line(mp3_file: Path, start: float, duration: float, output_audio: Path, 
         )
 
 
-def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip: bool) -> dict:
+def process_pair(
+    pair,
+    args,
+    pysrt,
+    engine: dict,
+    output_root: Path,
+    create_zip: bool,
+    create_tsv: bool = True,
+) -> dict:
     from anki_export import line_audio_name, write_tsv, write_zip
     from rich.progress import (
         BarColumn,
@@ -697,7 +708,7 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
             f"[warn]Reemplacé la salida anterior:[/warn] {markup(display_path(run_dir))}"
         )
 
-    tsv_path = run_dir / f"{base_name}_anki.tsv"
+    tsv_path = run_dir / f"{base_name}_anki.tsv" if create_tsv else None
     zip_path = run_dir / f"{base_name}_package.zip" if create_zip else None
     tsv_rows: list[list[str]] = []
     failed = 0
@@ -705,7 +716,7 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
     prepared = None
     started = time.perf_counter()
 
-    if engine["kind"] == "deepl":
+    if create_tsv and engine["kind"] == "deepl":
         prepared, deepl_error = deepl_translations(
             engine,
             [job["text"] for job in jobs],
@@ -746,7 +757,7 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
 
             text = job["text"]
             translation = ""
-            if engine["kind"] == "google":
+            if create_tsv and engine["kind"] == "google":
                 translation, warning = translate_line(engine, text)
                 if warning:
                     failed += 1
@@ -755,7 +766,7 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
                         f"{index} sin traducción[/warn] "
                         f"[muted]{markup(warning)}[/muted]"
                     )
-            elif engine["kind"] == "deepl":
+            elif create_tsv and engine["kind"] == "deepl":
                 translation = prepared[offset] if prepared is not None else ""
                 if not translation:
                     failed += 1
@@ -763,16 +774,18 @@ def process_pair(pair, args, pysrt, engine: dict, output_root: Path, create_zip:
             if translation:
                 translated_count += 1
 
-            tsv_rows.append([
-                text,
-                translation,
-                f"[sound:{audio_name}]",
-            ])
+            if create_tsv:
+                tsv_rows.append([
+                    text,
+                    translation,
+                    f"[sound:{audio_name}]",
+                ])
             progress.advance(task_id)
 
         progress.update(task_id, description="Cortes listos")
 
-    write_tsv(tsv_path, tsv_rows)
+    if tsv_path is not None:
+        write_tsv(tsv_path, tsv_rows)
     if zip_path is not None:
         write_zip(zip_path, run_dir, tsv_path)
 
@@ -1017,6 +1030,41 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         fail(str(exc))
 
 
+def resolve_cut_outputs(args: argparse.Namespace) -> tuple[bool, str, bool]:
+    """Choose TSV, translator, and ZIP for --cut.
+
+    Flags still skip the matching part of the question. If both
+    --translator and --zip/--no-zip are set, the checkbox menu is skipped
+    and the TSV is written, matching the previous --cut default.
+    """
+    from terminal_ui import ask_cut_outputs, ask_translation_engine
+
+    if args.translator is not None and args.create_zip is not None:
+        return True, args.translator, args.create_zip
+
+    if not sys.stdin.isatty():
+        fail(
+            "No puedo preguntar qué crear.\n"
+            "Indícalo al ejecutar:\n"
+            "    python3 translate_audios.py --cut --translator none --no-zip\n"
+            "    python3 translate_audios.py --cut --translator google --zip"
+        )
+
+    create_tsv, want_translate, create_zip = ask_cut_outputs()
+    if args.translator is not None:
+        kind = args.translator
+        create_tsv = True
+    elif want_translate:
+        kind = ask_translation_engine()
+        create_tsv = True
+    else:
+        kind = "none"
+
+    if args.create_zip is not None:
+        create_zip = args.create_zip
+    return create_tsv, kind, create_zip
+
+
 def run_cut_flow(args: argparse.Namespace) -> None:
     if args.start_padding < 0 or args.end_padding < 0:
         fail("Los márgenes tienen que ser 0 o mayores.")
@@ -1030,9 +1078,11 @@ def run_cut_flow(args: argparse.Namespace) -> None:
     if output_root.expanduser().resolve() == raw_dir and args.mp3 is None:
         fail("La carpeta de salida y data tienen que ser distintas.")
 
-    kind = args.translator if args.translator is not None else ask_translator()
+    create_tsv, kind, create_zip = resolve_cut_outputs(args)
     engine = build_engine(kind, args.source, args.target)
-    if kind == "none":
+    if not create_tsv:
+        CONSOLE.print("[muted]Sin TSV. Quedan los MP3 cortados.[/muted]")
+    elif kind == "none":
         CONSOLE.print("[muted]Sin traducción. La columna en español quedará vacía.[/muted]")
     elif kind == "google":
         CONSOLE.print("[muted]Traducción con Google Translate, sin clave.[/muted]")
@@ -1042,17 +1092,28 @@ def run_cut_flow(args: argparse.Namespace) -> None:
     if len(pairs) > 1:
         CONSOLE.print(f"[muted]{len(pairs)} audios en la entrada[/muted]")
 
-    create_zip = args.create_zip if args.create_zip is not None else ask_zip()
-    if create_zip:
-        CONSOLE.print("[muted]Se creará el ZIP de cada audio.[/muted]")
-    else:
+    if create_zip and create_tsv:
+        CONSOLE.print("[muted]Se creará el ZIP de cada audio, con los MP3 y el TSV.[/muted]")
+    elif create_zip:
+        CONSOLE.print("[muted]Se creará el ZIP de cada audio, solo con los MP3.[/muted]")
+    elif create_tsv:
         CONSOLE.print("[muted]Sin ZIP. Quedan los MP3 y el TSV.[/muted]")
+    else:
+        CONSOLE.print("[muted]Sin ZIP. Quedan los MP3 cortados.[/muted]")
 
     started = time.perf_counter()
     total_audios = 0
     total_failed = 0
     for pair in pairs:
-        stats = process_pair(pair, args, pysrt, engine, output_root, create_zip)
+        stats = process_pair(
+            pair,
+            args,
+            pysrt,
+            engine,
+            output_root,
+            create_zip,
+            create_tsv,
+        )
         total_audios += stats["audios"]
         total_failed += stats["failed"]
 

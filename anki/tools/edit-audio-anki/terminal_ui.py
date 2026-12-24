@@ -235,6 +235,41 @@ def ask_translator() -> str:
     return "deepl"
 
 
+def ask_translation_engine() -> str:
+    choice = ask_select(
+        "¿Qué traducción quieres?",
+        [
+            "Google: sin clave",
+            "DeepL: con clave",
+        ],
+    )
+    if choice.startswith("Google"):
+        return "google"
+    return "deepl"
+
+
+def ask_cut_outputs() -> tuple[bool, bool, bool]:
+    """Return whether to write TSV, translate into the TSV, and create the ZIP."""
+    require_tty()
+    questionary = ensure_questionary()
+    answer = questionary.checkbox(
+        "Marca lo que quieres crear. Espacio marca o desmarca. Enter confirma.",
+        choices=[
+            questionary.Choice("TSV", checked=True),
+            questionary.Choice("Traducción en TSV", checked=True),
+            questionary.Choice("ZIP", checked=True),
+        ],
+        style=menu_style(),
+    ).ask()
+    if answer is None:
+        raise KeyboardInterrupt
+    selected = set(answer)
+    translate = "Traducción en TSV" in selected
+    create_tsv = "TSV" in selected or translate
+    create_zip = "ZIP" in selected
+    return create_tsv, translate, create_zip
+
+
 def ask_zip() -> bool:
     choice = ask_select(
         "¿Crear el ZIP?",

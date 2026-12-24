@@ -9,8 +9,8 @@ from pathlib import Path
 from anki_export import line_audio_name
 from make_srt import audio_duration
 
-START_PADDING = 0.10
-END_PADDING = 0.10
+START_PADDING = 0.15
+END_PADDING = 0.20
 
 
 def to_seconds(timestamp) -> float:
