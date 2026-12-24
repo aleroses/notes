@@ -1,6 +1,6 @@
 # Uso del recorte por lotes
 
-`python3 translate_audios.py --from-scan` recorta el silencio de inicio y de fin de todos los MP3 que `scan-deck-silence` marcó en un deck. El flujo de un solo audio no cambia: sigue siendo `python3 translate_audios.py`.
+`python3 edit_audio_anki.py --from-scan` recorta el silencio de inicio y de fin de todos los MP3 que `scan-deck-silence` marcó en un deck. El flujo de un solo audio no cambia: sigue siendo `python3 edit_audio_anki.py`.
 
 El plan de este flujo está en [SCAN-BATCH.md](SCAN-BATCH.md). La guía general de la carpeta es `README.md`.
 
@@ -18,7 +18,7 @@ Guarda el avance. Puedes parar y retomar otro día.
 ## Qué no hace
 
 - No modifica `scan-deck-silence`.
-- No cambia `python3 translate_audios.py` ni `--cut`.
+- No cambia `python3 edit_audio_anki.py` ni `--cut`.
 - No parte el audio por líneas. Cada tarjeta de Anki sigue usando el mismo nombre de archivo.
 - No pisa un `nombre_old.mp3` que ya exista.
 
@@ -61,13 +61,13 @@ El prompt tiene que mostrar `edit-audio-anki`. Si muestra `scan-deck-silence`, e
 4. Ejecuta el lote. Lo más simple es no escribir la ruta y elegir la carpeta con las flechas:
 
 ```bash
-python3 translate_audios.py --from-scan
+python3 edit_audio_anki.py --from-scan
 ```
 
 Si pasas la carpeta, ponla entre comillas. El nombre lleva `|`, y zsh lo toma como tubería si no hay comillas:
 
 ```bash
-python3 translate_audios.py --from-scan '../scan-deck-silence/data/Ghost/Refold-English-1k-English-|-Transcription'
+python3 edit_audio_anki.py --from-scan '../scan-deck-silence/data/Ghost/Refold-English-1k-English-|-Transcription'
 ```
 
 5. Si esa tanda ya tenía avance, elige `Retomar donde se dejó` o `Empezar de nuevo`. Empezar de nuevo borra solo la carpeta de trabajo de ese deck. No toca Anki ni `scan-deck-silence`.

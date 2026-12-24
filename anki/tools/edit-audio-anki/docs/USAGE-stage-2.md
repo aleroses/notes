@@ -48,7 +48,7 @@ source .venv/bin/activate
 4. Ejecuta:
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 5. Completa los pasos de la etapa 1 hasta la pausa: origen, nombre, corto o largo, y SRT.
@@ -104,7 +104,7 @@ Si el audio es largo, después de continuar el programa pregunta la traducción 
 **Quieres cortar como antes, con un MP3 y un SRT ya listos.** Ese corte por líneas se conserva:
 
 ```bash
-python3 translate_audios.py --cut
+python3 edit_audio_anki.py --cut
 ```
 
 ## Qué queda para después

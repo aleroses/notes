@@ -5,17 +5,17 @@ Esta guía es la referencia de uso e instalación de `edit-audio-anki`. Con ella
 Esta carpeta tiene estos flujos.
 
 1. **Un audio de Anki.**  
-	- `python3 translate_audios.py`, luego `Un solo archivo` y `Anki`.
+	- `python3 edit_audio_anki.py`, luego `Un solo archivo` y `Anki`.
 	- Copia el MP3 desde `collection.media/`, genera el SRT de trabajo y pausa para que revises.
 	- Corta una línea o varias, y pregunta si copiar el resultado a Anki.
 2. **Un audio que ya está en `data/`, o un lote de `data/batches/`.**  
-	- El mismo comando `python3 translate_audios.py`.
+	- El mismo comando `python3 edit_audio_anki.py`.
 	- Un solo archivo se busca en `data/`. Varios archivos salen de `data/batches/`.
 3. **Cortar un MP3 ya listo.**  
-	- `python3 translate_audios.py --cut`.
+	- `python3 edit_audio_anki.py --cut`.
 	- El `.mp3` va suelto en `data/`. El `.srt` es opcional: si falta, el programa lo genera.
 4. **Lote desde scan-deck-silence.**  
-	- `python3 translate_audios.py --from-scan`.
+	- `python3 edit_audio_anki.py --from-scan`.
 	- Recorta los MP3 marcados de un deck. Si un clip parece tener varias frases, pregunta si deja el nombre original o lo parte.
 
 Los resultados de un audio o de `--cut` aparecen en `data/output_files/`. El lote de `data/batches/` también deja el resultado ahí, dentro de la carpeta del lote. El lote de scan trabaja en `data/scan-batches/`.
@@ -36,7 +36,7 @@ Hace falta:
 
 Los comandos de instalación son para Pop!_OS, Ubuntu y otras derivadas de Debian.
 
-En la terminal, las decisiones se eligen con las flechas y Enter. El nombre del MP3 se escribe para buscarlo. La clave de DeepL se escribe oculta. En las casillas, Espacio marca o desmarca y Enter confirma. `--translator`, `--zip` y `--no-zip` pueden saltarse parte de la pregunta de `--cut`.
+En la terminal, las decisiones se eligen con las flechas y Enter. El nombre del MP3 se escribe para buscarlo. La clave de DeepL se escribe oculta. `--translator`, `--zip` y `--no-zip` pueden saltarse parte de la pregunta de `--cut`.
 
 ## 1. Instalar
 
@@ -89,7 +89,7 @@ Eso instala:
 | --- | --- |
 | `pysrt` | Leer el archivo `.srt` |
 | `deep-translator` 1.11.4 | Traducir con Google Translate, sin clave |
-| `deepl` | Traducir con DeepL, con clave de API |
+| `deepl` 2 o posterior | Traducir con DeepL, con clave de API |
 | `rich` | La salida de la terminal |
 | `questionary` | Los menús con flechas y Enter |
 | `faster-whisper` | La transcripción local para el SRT |
@@ -121,29 +121,39 @@ source .venv/bin/activate
 
 El prompt tiene que mostrar `edit-audio-anki`. Si muestra `scan-deck-silence`, estás en el otro entorno: `deactivate` y activa este.
 
+### Pruebas unitarias
+
+Con el entorno activado:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Esas pruebas comprueban el margen, el TSV, el ZIP, la búsqueda del MP3, la copia a Anki, el menú de archivos extra y el comando. No abren los menús ni usan Whisper. La prueba manual de cada flujo está en `docs/TEST-flows.md`.
+
 ## 2. Flujos del uso de la herramienta
 
 Para arrancar después de instalar y con el entorno activado, elige un flujo:
 
 ```bash
 # Un audio, o un lote de data/batches
-python3 translate_audios.py
+python3 edit_audio_anki.py
 # Cortar un MP3 ya listo
-python3 translate_audios.py --cut
+python3 edit_audio_anki.py --cut
 # Lote desde scan-deck-silence
-python3 translate_audios.py --from-scan
+python3 edit_audio_anki.py --from-scan
 ```
 
-`translate_audios_compat.py` sigue funcionando: llama al mismo programa.
+El comando actual es `python3 edit_audio_anki.py`. `translate_audios.py` y `translate_audios_compat.py` siguen arrancando el mismo programa.
 
 Sin flags, los tres comandos cortan con **0,15 s antes** del inicio del SRT y **0,20 s después** del final. El `.srt` sigue con los tiempos del habla. El margen se aplica al cortar el MP3.
 
 Para otro margen, pasa las flags al arrancar:
 
 ```bash
-python3 translate_audios.py --start-padding 0.20 --end-padding 0.25
-python3 translate_audios.py --cut --start-padding 0.20 --end-padding 0.25
-python3 translate_audios.py --from-scan --start-padding 0.20 --end-padding 0.25
+python3 edit_audio_anki.py --start-padding 0.20 --end-padding 0.25
+python3 edit_audio_anki.py --cut --start-padding 0.20 --end-padding 0.25
+python3 edit_audio_anki.py --from-scan --start-padding 0.20 --end-padding 0.25
 ```
 
 Los menús no preguntan el margen.
@@ -155,20 +165,20 @@ Este flujo copia un MP3 desde Anki. No usa `Ya está en data`.
 Con el entorno activado:
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 #### Pasos
 
 ```mermaid
 flowchart TD
-    A[Ejecutas python3 translate_audios.py] --> B[Un solo archivo]
+    A[Ejecutas python3 edit_audio_anki.py] --> B[Un solo archivo]
     B --> C[Anki]
     C --> D[Eliges perfil y escribes parte del nombre]
     D --> E[Copia el MP3 a data]
     E --> F[Whisper genera el SRT de trabajo]
     F --> G[Pausa: abres el MP3 y el SRT]
-    G --> H[Casillas: TSV, traducción y ZIP]
+    G --> H[Menú: TSV, TSV + traducción, ZIP o Nada]
     H --> I[Corta una línea o varias]
     I --> J{¿El corte quedó bien?}
     J -->|No| K[Corriges el SRT y repites solo el corte]
@@ -182,18 +192,20 @@ Elige `Un solo archivo` y después `Anki`. El programa lista los perfiles y elig
 
 El programa siempre genera un SRT de trabajo con Whisper. Si `data/` ya tenía un `.srt`, muestra el anterior y el nuevo, y eliges cuál usar. En la pausa abres `data/<nombre>.mp3` y `data/<nombre>.srt`. Si el texto o los tiempos no están bien, corriges el SRT, lo guardas y eliges `Continuar`.
 
-Después de la pausa aparecen las casillas `TSV`, `Traducción en TSV` y `ZIP`. Si marcas `Traducción en TSV`, también se crea el TSV. La traducción va en la segunda columna.
+Después de la pausa aparece el menú `TSV: oración original y [sound:archivo.mp3]`, `TSV + traducción: oración original, traducción al español y [sound:archivo.mp3]`, `ZIP: todo en un comprimido` y `Nada: solo los MP3 cortados`. Eliges una opción con las flechas y Enter. Si eliges `TSV + traducción` o `ZIP`, la traducción va en la segunda columna.
 
-Si el corte no quedó bien, corriges el SRT y eliges `Repetir solo el corte`. No hace falta ejecutar el comando otra vez. Esa repetición no vuelve a preguntar las casillas.
+Si el corte no quedó bien, corriges el SRT y eliges `Repetir solo el corte`. No hace falta ejecutar el comando otra vez. Esa repetición no vuelve a preguntar ese menú.
 
 #### Cómo se arma el SRT
 
 El SRT guarda el texto y los tiempos del habla. El margen del corte no entra en ese archivo.
 
-1. Whisper transcribe el texto.
+1. Whisper transcribe el texto en inglés.
 2. ffmpeg marca el inicio y el fin del habla, con ruido `-40dB` y un silencio mínimo de `0,30` s.
 3. Si no hay una pausa interna de `0,45` s o más, el SRT queda en una línea.
 4. Si hay una pausa interna de `0,45` s o más, cada tramo de habla es una línea.
+
+`--source` y `--target` cambian la traducción. No cambian el idioma de Whisper.
 
 Una pausa más corta que `0,45` s no parte el audio. El inicio de la primera línea y el final de la última se alinean con el habla. Si Whisper no saca texto, el SRT usa el nombre del MP3.
 
@@ -242,14 +254,18 @@ Si el archivo empieza o acaba antes, el corte se queda en ese borde. Ese margen 
 
 Si el corte ya se hizo, hay que cortar otra vez para que tome un margen nuevo. Abrir o revisar el SRT no alarga el MP3 ya recortado.
 
-#### Casillas, traducción y ZIP
+#### Menú de archivos extra, traducción y ZIP
 
-| Casilla | Qué crea |
+El menú pide una sola opción. Te mueves con las flechas y confirmas con Enter.
+
+El TSV no lleva id ni cabecera. Cada fila tiene la oración original, la traducción y `[sound:archivo.mp3]`. Si no pides traducción, la columna del medio queda vacía.
+
+| Opción | Qué crea |
 | --- | --- |
-| Ninguna | Solo los MP3 cortados |
-| `TSV` | El TSV, con la columna en español vacía |
-| `Traducción en TSV` | El TSV, y pregunta Google o DeepL |
-| `ZIP` | Un ZIP. Si también hay TSV, el ZIP lleva los MP3 y el TSV. Si no, lleva solo los MP3 |
+| `TSV: oración original y [sound:archivo.mp3]` | El TSV, sin traducir y sin ZIP |
+| `TSV + traducción: oración original, traducción al español y [sound:archivo.mp3]` | El TSV, pregunta Google o DeepL, y no crea ZIP |
+| `ZIP: todo en un comprimido` | El TSV traducido y un ZIP con los MP3 y el TSV. Pregunta Google o DeepL |
+| `Nada: solo los MP3 cortados` | Ningún archivo extra. Solo quedan los MP3 cortados |
 
 - `Google`: usa internet y no pide clave.
 - `DeepL`: pide la clave y no la muestra mientras la escribes. Esa clave no se guarda en un archivo. Si en esa terminal ya existe `DEEPL_API_KEY`, el programa la usa y no vuelve a pedirla.
@@ -278,9 +294,13 @@ Si Anki sigue reproduciendo el audio viejo, ciérralo del todo, vuelve a abrirlo
 
 #### Qué debes ver
 
-Esta captura es de una corrida anterior del flujo de Anki. El comando se lanzó con `--start-padding 0.20 --end-padding 0.25`. El SRT sigue en `00:00:00,402 --> 00:00:01,486`, porque esas flags cambian el MP3 cortado. Los menús actuales ya no preguntan si el audio es corto o largo.
+Hoy el panel dice que copia el audio, genera el SRT con Whisper y corta una o varias líneas. Pregunta `¿Qué quieres procesar?` y después `¿De dónde viene el audio?`. Ya no pregunta si el audio es corto o largo, ni si el SRT sale del silencio o de Whisper.
 
-![Terminal de una corrida de un audio desde Anki](img/un-audio-sweat-sentence.png)
+Después de copiar, genera el SRT, pausa para revisar, muestra `¿Qué quieres crear?` y corta. En esa pregunta te mueves con las flechas y confirmas con Enter. Si el corte quedó bien, pregunta `¿Copio el audio a Anki?`.
+
+Esta captura es de una corrida de un audio desde Anki. Se eligió `Nada: solo los MP3 cortados`. El SRT quedó en una línea y el MP3 cortado quedó suelto en `data/output_files/`.
+
+![Terminal de un audio desde Anki](img/un-audio-anki.png)
 
 #### Resultado
 
@@ -309,12 +329,12 @@ Varias líneas dejan `episode_Line_0001.mp3`, `episode_Line_0002.mp3`, etc. El o
 Este flujo no copia desde Anki al empezar. Usa archivos que ya están en la carpeta del programa.
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 #### Un solo archivo de data
 
-Elige `Un solo archivo` y después `Ya está en data`. El MP3 tiene que estar suelto en `data/`. El programa genera el SRT de trabajo, pausa, muestra las casillas y corta. Al final pregunta si copiar el resultado a Anki. Como el audio no vino de Anki, pide el perfil.
+Elige `Un solo archivo` y después `Ya está en data`. El MP3 tiene que estar suelto en `data/`. El programa genera el SRT de trabajo, pausa, muestra el menú de archivos extra y corta. Al final pregunta si copiar el resultado a Anki. Como el audio no vino de Anki, pide el perfil.
 
 #### Varios archivos
 
@@ -327,25 +347,33 @@ Elige `Varios archivos`. El programa mira `data/batches/`, no los MP3 sueltos de
 | Carpetas y MP3 sueltos a la vez | Pide ordenar la carpeta y espera Enter. Después vuelve a revisarla |
 | Ningún MP3 | Avisa y no corta |
 
-Cada archivo genera su SRT de trabajo. Si ya tenía `.srt`, muestra el anterior y el nuevo. Después hay una pausa para revisar el lote. Las casillas se preguntan una vez para todo el lote. Cada archivo se corta según su propio SRT: una línea o varias.
+Cada archivo genera su SRT de trabajo. Si ya tenía `.srt`, muestra el anterior y el nuevo. Después hay una pausa para revisar el lote. El menú de archivos extra se pregunta una vez para todo el lote. Cada archivo se corta según su propio SRT: una línea o varias.
 
-El resultado queda en `data/output_files/<nombre del lote>/`. Al terminar, pregunta si copiar los cortes a Anki. Si aceptas, pide el perfil.
+El resultado queda en `data/output_files/<nombre del lote>/`. Dentro de esa carpeta, un archivo de una línea, sin TSV y sin ZIP, puede quedar suelto como `<nombre>.mp3`. Un archivo de varias líneas, o uno con TSV o ZIP, queda en su propia subcarpeta.
+
+El lote no pregunta si cada corte quedó bien. Si uno quedó mal, corrige su SRT y vuelve a lanzar el lote, o corta ese MP3 con `--cut`.
+
+Al terminar, pregunta si copiar los cortes a Anki. Si aceptas, pide el perfil.
+
+`Varios archivos` lee siempre `data/batches/`. `--raw` no cambia esa carpeta.
 
 ### 3. Cortar un MP3 ya listo
 
-Este flujo no copia desde Anki al empezar. El `.srt` es opcional.
+Este flujo no copia desde Anki al empezar. El `.srt` es opcional. Si `data/` tiene varios MP3 sueltos, `--cut` los procesa todos.
+
+`--cut` no hace la pausa de revisión del flujo guiado y no pregunta si el corte quedó bien. Si el SRT está mal, corrígelo y vuelve a lanzar `--cut`.
 
 Con el entorno activado:
 
 ```bash
-python3 translate_audios.py --cut
+python3 edit_audio_anki.py --cut
 ```
 
 También puedes señalar el MP3, con o sin SRT:
 
 ```bash
-python3 translate_audios.py --cut episode.mp3
-python3 translate_audios.py /ruta/episode.mp3 /ruta/episode.srt
+python3 edit_audio_anki.py --cut episode.mp3
+python3 edit_audio_anki.py /ruta/episode.mp3 /ruta/episode.srt
 ```
 
 #### Poner los archivos en data
@@ -363,22 +391,22 @@ edit-audio-anki/
 | Caso | Qué hace el programa |
 | --- | --- |
 | Un solo `.mp3` y un solo `.srt` | Usa los dos, aunque el nombre no coincida |
-| Un `.mp3` sin `.srt` | Genera el SRT con Whisper y sigue |
+| Un `.mp3` sin `.srt` | Genera el SRT con Whisper, lo muestra y sigue |
 | Varios audios | Empareja por el mismo nombre. Si falta el `.srt`, lo genera |
 | Un archivo `nombre.generated.srt` o `.nombre.generated.srt` | No lo toma como subtítulo |
 | Subcarpetas de `data/` | No las lee |
 | `data/output_files/` | No lo usa como entrada |
-| `data/batches/` | No lo usa `--cut`. Ese lote se abre con `python3 translate_audios.py` |
+| `data/batches/` | No lo usa `--cut`. Ese lote se abre con `python3 edit_audio_anki.py` |
 
 #### Pasos
 
 ```mermaid
 flowchart TD
-    A[Dejas el MP3 en data] --> B[Ejecutas python3 translate_audios.py --cut]
+    A[Dejas el MP3 en data] --> B[Ejecutas python3 edit_audio_anki.py --cut]
     B --> C{¿Hay SRT?}
     C -->|No| D[Whisper genera el SRT]
     C -->|Sí| E[Usa ese SRT]
-    D --> F[Casillas: TSV, traducción y ZIP]
+    D --> F[Menú: TSV, TSV + traducción, ZIP o Nada]
     E --> F
     F --> G[Corta una línea o varias]
     G --> H{¿Copiar a collection.media/?}
@@ -386,12 +414,12 @@ flowchart TD
     H -->|Sí| J[Pide el perfil y copia a collection.media]
 ```
 
-Sin flags, aparecen las casillas `TSV`, `Traducción en TSV` y `ZIP`. Si pasas a la vez `--translator` y `--zip` o `--no-zip`, no muestra las casillas y escribe el TSV.
+Sin flags, aparece el menú `TSV: oración original y [sound:archivo.mp3]`, `TSV + traducción: oración original, traducción al español y [sound:archivo.mp3]`, `ZIP: todo en un comprimido` y `Nada: solo los MP3 cortados`. Eliges una opción con las flechas y Enter. Si pasas a la vez `--translator` y `--zip` o `--no-zip`, no muestra ese menú y escribe el TSV.
 
 ```bash
-python3 translate_audios.py --cut --translator none --no-zip
-python3 translate_audios.py --cut --translator google --zip
-python3 translate_audios.py --cut --translator deepl
+python3 edit_audio_anki.py --cut --translator none --no-zip
+python3 edit_audio_anki.py --cut --translator google --zip
+python3 edit_audio_anki.py --cut --translator deepl
 ```
 
 | Traducción | Qué hace |
@@ -402,7 +430,7 @@ python3 translate_audios.py --cut --translator deepl
 
 La clave de DeepL no se guarda en un archivo. Solo existe en la memoria mientras corre este comando. Si en esa terminal ya existe `DEEPL_API_KEY`, el script la usa y no vuelve a pedirla. Esa variable se pierde al cerrar la terminal. No pongas la clave en un archivo de esta carpeta ni en el comando, porque el historial de la terminal sí puede conservarla.
 
-`--zip` y `--no-zip` no se pueden usar juntos. Si falta `--translator` o la flag del ZIP, todavía puede aparecer el menú de casillas.
+`--zip` y `--no-zip` no se pueden usar juntos. Si falta `--translator` o la flag del ZIP, todavía puede aparecer el menú de archivos extra.
 
 El margen de `--cut` es el mismo de [[#Margen del corte]].
 
@@ -428,18 +456,18 @@ Al terminar, pregunta si copiar el resultado a `collection.media/`. Como `--cut`
 
 ### 4. Lote desde scan-deck-silence
 
-Este flujo recorta los MP3 que `scan-deck-silence` marcó en un deck. Usa el SRT de trabajo, las casillas y la copia a Anki. No modifica `scan-deck-silence` y no copia MP3 desde Anki al empezar. El lote solo arranca con `--from-scan`.
+Este flujo recorta los MP3 que `scan-deck-silence` marcó en un deck. Usa el SRT de trabajo, el menú de archivos extra y la copia a Anki. No modifica `scan-deck-silence` y no copia MP3 desde Anki al empezar. El lote solo arranca con `--from-scan`.
 
 Con el entorno de `edit-audio-anki` activado, lo más simple es no escribir la ruta. El programa lista las carpetas de `../scan-deck-silence/data/` que tengan `scan-report.json` y MP3 copiados, y eliges una con las flechas:
 
 ```bash
-python3 translate_audios.py --from-scan
+python3 edit_audio_anki.py --from-scan
 ```
 
 Si pasas la carpeta, ponla entre comillas. El nombre lleva `|`, y zsh lo toma como tubería si no hay comillas:
 
 ```bash
-python3 translate_audios.py --from-scan '../scan-deck-silence/data/Ghost/Refold-English-1k-English-|-Transcription'
+python3 edit_audio_anki.py --from-scan '../scan-deck-silence/data/Ghost/Refold-English-1k-English-|-Transcription'
 ```
 
 `--from-scan` se usa solo. No lo combines con `--cut` ni con un MP3 y un SRT sueltos. `--raw` y `--output` no cambian la carpeta de trabajo: el lote escribe siempre en `data/scan-batches/`.
@@ -470,7 +498,7 @@ El avance se guarda en `batch-progress.json`, archivo por archivo.
 
 ```mermaid
 flowchart TD
-    A[Ejecutas python3 translate_audios.py --from-scan] --> B[Eliges la carpeta del deck]
+    A[Ejecutas python3 edit_audio_anki.py --from-scan] --> B[Eliges la carpeta del deck]
     B --> C{¿La tanda ya tiene avance?}
     C -->|Sí| D{¿Retomar, empezar de nuevo o salir?}
     C -->|No| E[Copia los MP3 marcados a data/scan-batches]
@@ -481,7 +509,7 @@ flowchart TD
     G --> H{¿Varias frases?}
     H -->|No| I[Deja el nombre original]
     H -->|Sí| J[Pausa y pregunta: nombre original o Line_0001]
-    I --> K[Casillas y corte]
+    I --> K[Menú de archivos extra y corte]
     J --> K
     K --> L[Escuchas los recortes de output]
     L --> M{¿La tanda quedó bien?}
@@ -508,7 +536,7 @@ Whisper tarda. Un clip de una frase conserva el nombre original. Si un clip pare
 | `Dejarlo con el nombre original` | Corta un solo MP3, desde el inicio de la primera línea hasta el final de la última |
 | `Partirlo en Line_0001, Line_0002, etc.` | Deja un MP3 por línea, con esos nombres |
 
-Después muestra las casillas una vez para la tanda. Cuando termina el corte, abre `output/` y escucha. Los originales de Anki siguen igual hasta que aceptes copiar.
+Después muestra el menú de archivos extra una vez para la tanda. Cuando termina el corte, abre `output/` y escucha. Los originales de Anki siguen igual hasta que aceptes copiar.
 
 Después de escuchar, el menú ofrece `La tanda quedó bien`, `Corregir un archivo` o `Parar y guardar`. Si uno quedó mal, elige `Corregir un archivo`, escribe el nombre o una parte, corrige el SRT y pide repetir solo ese corte. Si el SRT corregido tiene varias líneas, vuelve a preguntar si dejas el nombre original o partes el clip.
 
@@ -535,7 +563,7 @@ Si el nombre ya existe, el original pasa a `nombre_old.mp3`. Si el nombre no exi
 
 #### Qué debes ver
 
-Arriba ves el panel del lote. Si no pasaste la carpeta, eliges el deck con las flechas. Después vienen la copia, los SRT de trabajo, el aviso si hay varias frases, las casillas, el corte y el panel `Tanda recortada`. Si copias la tanda, al final aparece el panel de la tanda copiada a Anki.
+Arriba ves el panel del lote. Si no pasaste la carpeta, eliges el deck con las flechas. Después vienen la copia, los SRT de trabajo, el aviso si hay varias frases, el menú de archivos extra, el corte y el panel `Tanda recortada`. Si copias la tanda, al final aparece el panel de la tanda copiada a Anki.
 
 #### Resultado
 
@@ -550,7 +578,7 @@ edit-audio-anki/data/scan-batches/Ghost/Refold-English-1k-English-|-Transcriptio
     └── nombre.mp3
 ```
 
-Si partes el clip, o marcas TSV o ZIP, el resultado queda en `output/<nombre>/`.
+Si partes el clip, o eliges TSV, TSV + traducción o ZIP, el resultado queda en `output/<nombre>/`.
 
 Los nombres de carpeta cambian espacios y `::` por `-`, igual que en `scan-deck-silence`. El perfil y el deck reales salen de `scan-report.json`.
 
@@ -598,14 +626,14 @@ source .venv/bin/activate
 ## 4. Opciones
 
 ```bash
-python3 translate_audios.py --help
+python3 edit_audio_anki.py --help
 ```
 
 | Opción | Por defecto | Qué cambia |
 | --- | --- | --- |
-| `--raw CARPETA` | `data/` | Carpeta de entrada. En el flujo guiado, ahí copia el MP3 de Anki y busca el audio. En `--cut`, ahí busca el MP3 y el SRT |
+| `--raw CARPETA` | `data/` | Carpeta de entrada. En un solo archivo, ahí copia el MP3 de Anki y busca el audio. En `--cut`, ahí busca el MP3 y el SRT. `Varios archivos` sigue leyendo `data/batches/` |
 | `--output CARPETA` | `data/output_files/` | Dónde escribe el resultado del corte |
-| `--translator` | pregunta | Solo en `--cut`: `none`, `google` o `deepl`. Si también pasas `--zip` o `--no-zip`, no muestra las casillas |
+| `--translator` | pregunta | Solo en `--cut`: `none`, `google` o `deepl`. Si también pasas `--zip` o `--no-zip`, no muestra el menú de archivos extra |
 | `--source` | `en` | Idioma del subtítulo |
 | `--target` | `es` | Idioma de la traducción |
 | `--start-padding` | `0.15` | Segundos extra antes de cada corte del MP3. El SRT no cambia. Vale en el flujo guiado, en `--cut` y en `--from-scan` |
@@ -615,7 +643,7 @@ python3 translate_audios.py --help
 | `--cut` | — | Corta los MP3 de `data/`. El SRT es opcional |
 | `--from-scan CARPETA` | — | Recorta la tanda de `scan-deck-silence`. Si omites la carpeta, eliges una con las flechas |
 
-`--zip` y `--no-zip` no se pueden usar juntos. `--translator`, `--zip` y `--no-zip` se usan junto con `--cut`. El flujo guiado pregunta las casillas y no lee esas flags.
+`--zip` y `--no-zip` no se pueden usar juntos. `--translator`, `--zip` y `--no-zip` se usan junto con `--cut`. El flujo guiado pregunta el menú de archivos extra y no lee esas flags.
 
 `--from-scan` no usa `--raw` ni `--output`. El lote escribe en `data/scan-batches/`.
 
@@ -624,7 +652,7 @@ El corte toma los tiempos del SRT y añade margen al MP3. Sin flags, deja 0,15 s
 Ejemplo con un segundo de margen al final:
 
 ```bash
-python3 translate_audios.py --cut --end-padding 1
+python3 edit_audio_anki.py --cut --end-padding 1
 ```
 
 ## 5. Si algo falla
@@ -634,10 +662,12 @@ python3 translate_audios.py --cut --end-padding 1
 - **Falta `python3`, `venv` o `pip`.** Instálalos con `sudo apt install python3 python3-venv python3-pip`.
 - **El programa pide una terminal interactiva.** Ábrelo en una terminal normal, no desde un entorno sin teclado.
 - **data vacío al cortar.** El script te lo dice. Copia el `.mp3` y vuelve a lanzarlo con `--cut`.
-- **Varios archivos sin pareja.** Si falta el SRT, `--cut` lo genera. Si hay varios y los nombres no coinciden, iguala los nombres.
+- **Varios archivos sin pareja.** Si falta el SRT, `--cut` lo genera. Un SRT con otro nombre no se empareja: el programa crea uno nuevo para ese MP3.
+- **`--cut` procesó más de un audio.** Ese comando corta todos los MP3 sueltos de `data/`. Deja solo el que quieres cortar, o pasa el MP3 en el comando.
 - **El SRT no se lee.** Guárdalo como UTF-8.
 - **Líneas sin traducción.** Con Google, el servicio a veces rechaza la petición. Con DeepL, revisa la clave y la conexión. Puedes volver a ejecutar el mismo audio.
-- **Falta `deepl`.** Activa `.venv` y ejecuta `python3 -m pip install deepl`. Hace falta solo si eliges DeepL.
+- **Falta `deepl`.** Activa `.venv` y ejecuta `python3 -m pip install -r requirements.txt`. Hace falta solo si eliges DeepL.
+- **Sale `module 'deepl' has no attribute 'Translator'`.** DeepL 2 quitó `Translator` y usa `DeepLClient`. Este programa ya llama a `DeepLClient`. Si el error sigue, activa `.venv` y ejecuta `python3 -m pip install -r requirements.txt`.
 - **Sale `metadata_errors` al generar el SRT con Whisper.** Activa `.venv` y ejecuta `python3 -m pip install "av<19"`.
 - **La primera ejecución de Whisper tarda.** Está descargando el modelo `small`. Espera a que termine. Las siguientes veces usa la copia local.
 - **El nombre del MP3 de Anki no aparece.** Escribe otra parte del nombre. Si hay más de 30 coincidencias, escribe más letras.
@@ -658,7 +688,8 @@ python3 translate_audios.py --cut --end-padding 1
 
 | Archivo | Para qué |
 | --- | --- |
-| `translate_audios.py` | Arranca los flujos |
+| `edit_audio_anki.py` | Arranca los flujos |
+| `translate_audios.py` | Código del programa. También arranca, por compatibilidad |
 | `translate_audios_compat.py` | Llama al mismo programa |
 | `scan_batch.py` | El lote desde `scan-deck-silence` |
 | `anki_media.py` | Busca perfiles, copia el MP3 y copia el corte a Anki |
@@ -670,6 +701,8 @@ python3 translate_audios.py --cut --end-padding 1
 | `requirements.txt` | Paquetes de Python |
 | `data/` | Entrada, resultados y lotes. No se sube a git, salvo los `.gitkeep` |
 | `data/batches/` | Lotes de varios archivos |
+| `data/scan-batches/` | Trabajo del lote de `scan-deck-silence` |
+| `tests/` | Pruebas unitarias |
 | `docs/` | Planes, notas de etapa y la guía de pruebas |
 
 `.venv/` se crea al instalar y no se sube a git.

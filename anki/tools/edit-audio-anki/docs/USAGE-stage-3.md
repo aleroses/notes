@@ -45,7 +45,7 @@ source .venv/bin/activate
 5. Ejecuta:
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 6. Completa el recorte corto y, cuando el corte quede bien, elige `Sí, el corte quedó bien`.

@@ -76,7 +76,7 @@ source .venv/bin/activate
 4. Ejecuta:
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 5. En cada menú, mueve las flechas y pulsa Enter.
@@ -143,7 +143,7 @@ python3 -m pip install "av<19"
 **Quieres cortar como antes, con un MP3 y un SRT ya listos.** Esta etapa todavía conserva ese corte:
 
 ```bash
-python3 translate_audios.py --cut
+python3 edit_audio_anki.py --cut
 ```
 
 ## Qué queda para después

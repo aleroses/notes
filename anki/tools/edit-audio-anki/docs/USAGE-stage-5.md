@@ -1,10 +1,10 @@
 # Uso del flujo completo
 
-`python3 translate_audios.py` recorre todo el programa. Copias el audio si viene de Anki, creas el SRT, lo revisas, cortas y cierras esa misma ejecución.
+`python3 edit_audio_anki.py` recorre todo el programa. Copias el audio si viene de Anki, creas el SRT, lo revisas, cortas y cierras esa misma ejecución.
 
 Los detalles de cada parte siguen en [USAGE-stage-1.md](USAGE-stage-1.md), [USAGE-stage-2.md](USAGE-stage-2.md), [USAGE-stage-3.md](USAGE-stage-3.md) y [USAGE-stage-4.md](USAGE-stage-4.md). La guía general de la carpeta es `README.md`.
 
-Si ya tienes un MP3 y un SRT hechos a mano, usa `python3 translate_audios.py --cut`. Ese camino está en `README.md`.
+Si ya tienes un MP3 y un SRT hechos a mano, usa `python3 edit_audio_anki.py --cut`. Ese camino está en `README.md`.
 
 ## Qué hace
 
@@ -70,7 +70,7 @@ source .venv/bin/activate
 4. Ejecuta:
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 5. Elige `Anki` o `Ya está en data`.
@@ -175,5 +175,5 @@ El SRT de esa prueba iba de `00:00:00,364` a `00:00:02,173`. El original dura un
 **Quieres cortar como antes, con un MP3 y un SRT ya listos.** Ese corte se conserva:
 
 ```bash
-python3 translate_audios.py --cut
+python3 edit_audio_anki.py --cut
 ```

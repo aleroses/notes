@@ -52,7 +52,7 @@ source .venv/bin/activate
 4. Ejecuta:
 
 ```bash
-python3 translate_audios.py
+python3 edit_audio_anki.py
 ```
 
 5. Elige el origen, el perfil si viene de Anki, y el nombre del MP3.
@@ -134,7 +134,7 @@ El TSV no lleva cabecera. Las columnas son:
 **Quieres cortar como antes, con un MP3 y un SRT ya listos.** Ese corte por líneas se conserva:
 
 ```bash
-python3 translate_audios.py --cut
+python3 edit_audio_anki.py --cut
 ```
 
 ## Qué queda para después
