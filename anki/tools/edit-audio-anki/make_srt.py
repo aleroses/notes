@@ -288,6 +288,11 @@ def make_work_srt(mp3_path: Path, srt_path: Path, model=None) -> Path:
 
 
 def generated_srt_path(mp3_path: Path) -> Path:
+    """Hidden comparison file. The leading dot keeps --cut from treating it as a work SRT."""
+    return mp3_path.with_name(f".{mp3_path.stem}.generated.srt")
+
+
+def leftover_generated_srt_path(mp3_path: Path) -> Path:
     return mp3_path.with_name(f"{mp3_path.stem}.generated.srt")
 
 

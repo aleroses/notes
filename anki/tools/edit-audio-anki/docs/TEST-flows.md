@@ -69,6 +69,7 @@ Este flujo copia o lee un MP3, genera el SRT con Whisper, pausa, corta una o var
 - [ ] Después de mostrar los dos, pregunta con flechas `¿Qué SRT uso para el corte?`.
 - [ ] `Usar el SRT anterior` deja el `.srt` que ya estaba.
 - [ ] `Usar el SRT nuevo` reemplaza `data/<nombre>.srt` con el SRT recién generado.
+- [ ] Al terminar la comparación, no queda `data/<nombre>.generated.srt` ni `data/.<nombre>.generated.srt`.
 - [ ] En la pausa se pueden abrir `data/<nombre>.mp3` y `data/<nombre>.srt`.
 - [ ] `Volver a mostrar el SRT` vuelve a imprimir el SRT elegido.
 - [ ] `Continuar` sigue a las casillas y al corte.
@@ -131,6 +132,7 @@ Este flujo no copia desde Anki y no genera el SRT. Hoy sigue exigiendo el `.srt`
 - [ ] El SRT está en UTF-8.
 - [ ] `python3 translate_audios.py --cut` abre el panel de corte.
 - [ ] Si falta el `.srt`, avisa y no corta. Generar el SRT que falta llega en una etapa posterior.
+- [ ] Un archivo `nombre.generated.srt` o `.nombre.generated.srt` en `data/` no se toma como subtítulo de `--cut`.
 
 ### Casillas
 

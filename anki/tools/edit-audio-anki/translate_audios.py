@@ -482,6 +482,7 @@ def list_media(folder: Path, suffix: str) -> list[Path]:
             path for path in folder.iterdir()
             if path.is_file()
             and not path.name.startswith(".")
+            and not path.name.endswith(".generated.srt")
             and path.suffix.lower() == suffix
         ),
         key=lambda path: path.name.lower(),
@@ -839,7 +840,7 @@ def translate_jobs(engine: dict, jobs: list[dict], source: str, target: str) -> 
 
 
 def choose_work_srt(mp3_path: Path) -> Path:
-    from make_srt import generated_srt_path, make_work_srt
+    from make_srt import generated_srt_path, leftover_generated_srt_path, make_work_srt
     from terminal_ui import (
         ask_which_srt,
         generating_srt,
@@ -850,8 +851,11 @@ def choose_work_srt(mp3_path: Path) -> Path:
 
     work_srt = mp3_path.with_suffix(".srt")
     generated = generated_srt_path(mp3_path)
+    leftover = leftover_generated_srt_path(mp3_path)
     if generated.exists():
         generated.unlink()
+    if leftover.exists():
+        leftover.unlink()
 
     with generating_srt():
         make_work_srt(mp3_path, generated)
