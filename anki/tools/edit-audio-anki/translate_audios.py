@@ -947,12 +947,13 @@ def run_guided_cut(
     profile: str | None,
     source_mp3: Path | None,
 ) -> None:
-    from anki_media import replace_anki_media
+    from anki_media import anki_process_running, replace_anki_media
     from cut_audio import cut_long_audio, cut_short_audio, read_srt_cues
     from terminal_ui import (
         ask_cut_ok,
         ask_return_to_anki,
         cutting_audio,
+        pause_anki_closed,
         pause_to_fix_srt,
         print_warn,
         show_anki_replaced,
@@ -1025,6 +1026,8 @@ def run_guided_cut(
             if not ask_return_to_anki():
                 show_kept_in_output(output_audio)
                 return
+            if anki_process_running():
+                pause_anki_closed()
             try:
                 anki_mp3, backup_mp3 = replace_anki_media(
                     profile,
@@ -1189,6 +1192,8 @@ def main() -> None:
     ensure_ffmpeg()
     ensure_python_packages()
     setup_terminal()
+    if args.start_padding < 0 or args.end_padding < 0:
+        fail("Los márgenes tienen que ser 0 o mayores.")
 
     if args.from_scan is not None:
         if args.cut or args.mp3 is not None or args.srt is not None:

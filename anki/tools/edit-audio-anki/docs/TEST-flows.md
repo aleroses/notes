@@ -111,6 +111,7 @@ Después de `Continuar` en la pausa:
 - [ ] Pregunta `¿El corte quedó bien?`.
 - [ ] Si el corte quedó mal, corriges el SRT, eliges `Repetir solo el corte` y el MP3 nuevo usa los tiempos corregidos.
 - [ ] Si el audio vino de Anki y el corte quedó bien, pregunta si devolverlo a Anki.
+- [ ] Si aceptas devolverlo y Anki está abierto, pide `Ya cerré Anki` o `Salir`.
 - [ ] Si aceptas devolverlo, cierra Anki antes. En `collection.media/` quedan `nombre.mp3` y `nombre_old.mp3`.
 - [ ] Si no aceptas, el recorte se queda en `data/output_files/` y Anki no cambia.
 - [ ] Si el audio ya estaba en `data/`, no pregunta si devolverlo a Anki. Eso todavía es el comportamiento actual.
@@ -206,7 +207,7 @@ Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 ## Pruebas comunes
 
 - [ ] `python3 translate_audios.py --help` muestra `--start-padding` por defecto `0.15` y `--end-padding` por defecto `0.20`.
-- [ ] Un margen negativo se rechaza.
+- [ ] Un margen negativo se rechaza al empezar, también en `python3 translate_audios.py --start-padding -1`.
 - [ ] Sin `.venv` activo, o con el entorno de `scan-deck-silence`, faltan paquetes.
 - [ ] `deactivate` apaga el entorno de esta terminal.
 

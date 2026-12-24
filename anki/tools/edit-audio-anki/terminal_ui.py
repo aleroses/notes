@@ -81,7 +81,7 @@ def show_prepare_banner() -> None:
         "[bold]Copia el audio, genera el SRT con Whisper y corta una o varias líneas[/bold]\n"
         "[muted]Una línea puede volver a Anki si el audio vino de Anki. Varias líneas se quedan en data/output_files[/muted]",
         title="edit-audio-anki",
-        subtitle="etapa 5",
+        subtitle="un audio",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
