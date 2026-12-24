@@ -4,9 +4,19 @@ Esta guía es la referencia de uso e instalación de `edit-audio-anki`. Con ella
 
 Esta carpeta tiene tres flujos.
 
-1. **Cortar un audio extraido de Anki.** Un solo comando copia el MP3 desde Anki desde la ruta `/home/ghost/.local/share/Anki2/Ghost/collection.media/`, genera el SRT, se pausa para que revises, recorta el audio corto o corta el largo por líneas, y cierra esa ejecución. Si el corto vino de Anki, también puedes devolverlo a `/collection.media/`.
-2. **Cortar un MP3 y un SRT ya listos.** Coloca el `.mp3` y el `.srt` sueltos en `/home/ghost/Documents/notes/anki/tools/edit-audio-anki/data/`, no dentro de una subcarpeta. Luego corta un archivo por cada subtítulo, traduce el texto de inglés a español y deja el TSV para Anki. El ZIP es opcional. El detalle está en [[#2. Cortar un MP3 y un SRT ya listos]].
-3. **Lote desde scan-deck-silence.** Recorta el silencio de inicio y de fin de todos los MP3 marcados de un deck, con Whisper, y puede devolverlos a Anki.
+1. **Cortar un audio desde Anki.**  
+	- Un solo comando copia el MP3 desde Anki desde la ruta `/home/ghost/.local/share/Anki2/Ghost/collection.media/`
+	- Genera el SRT, se pausa para que revises.
+	- Recorta el audio corto o corta el largo por líneas, y cierra esa ejecución.
+	- Si el corto vino de Anki, también puedes devolverlo a `/collection.media/`.
+2. **Cortar un MP3 y un SRT ya listos.**  
+	- Coloca el `.mp3` y el `.srt` sueltos en `/home/ghost/Documents/notes/anki/tools/edit-audio-anki/data/`, no dentro de una subcarpeta.
+	- Luego corta un archivo por cada subtítulo.
+	- Traduce el texto de inglés a español y deja el TSV para Anki.
+	- Un ZIP es opcional.
+3. **Lote desde scan-deck-silence.**  
+	- Recorta el silencio de inicio y de fin de todos los MP3 marcados de un deck, con Whisper.
+	- Puede devolverlos a Anki.
 
 Los archivos de entrada van en `data/`. Los resultados del corte aparecen en `data/output_files/`. El lote trabaja en `data/scan-batches/`.
 
@@ -26,7 +36,7 @@ Hace falta:
 
 Los comandos de instalación son para Pop!_OS, Ubuntu y otras derivadas de Debian.
 
-El flujo guiado y el lote usan menús con flechas. `--cut` también pregunta en la terminal, salvo que pases `--translator`, `--zip` o `--no-zip`.
+El programa usa menús con flechas para las acciones dentro de la terminal. `--cut` también pregunta en la terminal, salvo que pases `--translator`, `--zip` o `--no-zip`.
 
 ## 1. Instalar
 
@@ -102,14 +112,14 @@ source .venv/bin/activate
 
 El prompt tiene que mostrar `edit-audio-anki`. Si muestra `scan-deck-silence`, estás en el otro entorno: `deactivate` y activa este.
 
-## 2. Cómo arrancar después de instalar
+## 2. Flujos del uso de la herramienta
 
-Con el entorno activado, elige un flujo:
+Para arrancar después de instalar y con el entorno activado, elige un flujo:
 
 ```bash
-# Flujo guiado de un archivo
+# Cortar un audio extraido de Anki
 python3 translate_audios.py
-# Corte con MP3 y SRT listos
+# Cortar un MP3 y un SRT ya listos
 python3 translate_audios.py --cut
 # Lote desde scan-deck-silence
 python3 translate_audios.py --from-scan
@@ -117,9 +127,7 @@ python3 translate_audios.py --from-scan
 
 `translate_audios_compat.py` sigue funcionando: llama al mismo programa.
 
-## 3. Flujos del uso de la herramienta
-
-### 1. Un audio: copiar, revisar el SRT y recortar
+### 1. Un audio en Anki: copiar, revisar el SRT y recortar
 
 Con el entorno activado:
 
@@ -140,7 +148,7 @@ Para otro margen en un solo archivo, pásale estas flags al arrancar:
 python3 translate_audios.py --start-padding 0.20 --end-padding 0.25
 ```
 
-Nota: Esas flags cambian el MP3 recortado de `data/output_files/`. El `.srt` no cambia: en la pausa verás los mismos tiempos del habla, con flags o sin ellas. El cálculo está en [[#Margen del corte]].
+Nota: Esas flags cambian el MP3 recortado de `data/output_files/`. El `.srt` no cambia: en la pausa verás los mismos tiempos del habla, con flags o sin ellas.
 
 #### Pasos
 
@@ -629,7 +637,7 @@ Si aceptas devolver la tanda, el recorte también queda en `collection.media` co
 - **Quieres repetir toda la tanda:** elige `Empezar de nuevo`. Eso no borra los audios de Anki.
 - **Cambiaste el margen y los MP3 ya estaban recortados:** `Retomar donde se dejó` deja el corte anterior. Elige `Empezar de nuevo`, o recorta cada archivo con `Corregir un archivo`.
 
-## 4. Salir del entorno
+## 3. Salir del entorno
 
 `deactivate` apaga el entorno en la terminal donde ejecutaste `source .venv/bin/activate`. La carpeta `.venv` sigue en su sitio.
 
@@ -649,7 +657,7 @@ Para ejecutar el script otra vez, activa el entorno de nuevo:
 source .venv/bin/activate
 ```
 
-## 5. Opciones
+## 4. Opciones
 
 ```bash
 python3 translate_audios.py --help
@@ -693,7 +701,7 @@ Y en el lote:
 python3 translate_audios.py --from-scan --start-padding 0.20 --end-padding 0.20
 ```
 
-## 6. Si algo falla
+## 5. Si algo falla
 
 - **Faltan paquetes.** Activa `.venv` y ejecuta otra vez `python3 -m pip install -r requirements.txt`.
 - **Falta ffmpeg o ffprobe.** Instálalos con `sudo apt install ffmpeg`.
@@ -722,7 +730,7 @@ python3 translate_audios.py --from-scan --start-padding 0.20 --end-padding 0.20
 - **Ya existe `nombre_old.mp3` al devolver la tanda.** El programa no lo pisa. Ese recorte se queda en `data/scan-batches/`.
 - **Quieres retomar el lote.** Ejecuta otra vez `--from-scan` con la misma carpeta y elige `Retomar donde se dejó`.
 
-## 7. Archivos del proyecto
+## 6. Archivos del proyecto
 
 | Archivo | Para qué |
 | --- | --- |
