@@ -350,17 +350,28 @@ def ask_deepl_key() -> str:
 
 def ask_return_to_anki() -> bool:
     choice = ask_select(
-        "¿Devuelvo el audio a Anki?",
-        ["Sí, devolver el audio a Anki", "No, dejarlo en data/output_files"],
+        "¿Copio el audio a Anki?",
+        ["Sí, copiar el audio a Anki", "No, dejarlo en la carpeta de trabajo"],
     )
     return choice.startswith("Sí")
+
+
+def ask_replace_old_backup(backup_name: str) -> bool:
+    choice = ask_select(
+        f"Ya existe {backup_name}. ¿Qué hago?",
+        [
+            "Reemplazar el _old y copiar el recorte",
+            "Dejarlo para revisarlo y hacerlo a mano",
+        ],
+    )
+    return choice.startswith("Reemplazar")
 
 
 def show_kept_in_output(output_audio: Path) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         f"[ok]Recorte[/ok]  {markup(display_path(output_audio))}\n"
-        "[muted]El archivo se queda en data/output_files/. Anki no cambia.[/muted]",
+        "[muted]El archivo se queda en la carpeta de trabajo. Anki no cambia.[/muted]",
         title="Listo",
         border_style="green",
         box=box.ROUNDED,
@@ -368,14 +379,49 @@ def show_kept_in_output(output_audio: Path) -> None:
     ))
 
 
-def show_anki_replaced(anki_mp3: Path, backup_mp3: Path, output_audio: Path) -> None:
+def show_anki_replaced(
+    anki_mp3: Path,
+    backup_mp3: Path | None,
+    output_audio: Path,
+) -> None:
+    if backup_mp3 is None:
+        detail = (
+            "[muted]El nombre no estaba en collection.media. "
+            "Se copió como archivo nuevo. El recorte de trabajo se queda.[/muted]"
+        )
+        backup_line = "[muted]No había un archivo anterior que pasar a _old.[/muted]"
+    else:
+        detail = (
+            "[muted]La tarjeta sigue usando el mismo nombre. "
+            "El archivo anterior queda como _old. El recorte de trabajo se queda.[/muted]"
+        )
+        backup_line = f"[ok]Copia anterior[/ok]  {markup(display_path(backup_mp3))}"
     CONSOLE.print()
     CONSOLE.print(Panel(
         f"[ok]Anki[/ok]  {markup(display_path(anki_mp3))}\n"
-        f"[ok]Copia anterior[/ok]  {markup(display_path(backup_mp3))}\n"
+        f"{backup_line}\n"
         f"[ok]Recorte[/ok]  {markup(display_path(output_audio))}\n"
-        "[muted]La tarjeta sigue usando el mismo nombre. El archivo anterior queda como _old.[/muted]",
-        title="Audio devuelto a Anki",
+        f"{detail}",
+        title="Audio copiado a Anki",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+
+
+def show_cuts_copied(
+    kept_path: Path,
+    copied: int,
+    kept: int,
+) -> None:
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Copiados[/ok]  {copied}\n"
+        f"[ok]Sin copiar[/ok]  {kept}\n"
+        f"[ok]Carpeta[/ok]  {markup(display_path(kept_path))}\n"
+        "[muted]Los cortes de trabajo se quedan. "
+        "Si un nombre ya existía, el anterior quedó como _old.[/muted]",
+        title="Cortes copiados a Anki",
         border_style="green",
         box=box.ROUNDED,
         padding=(1, 2),
@@ -416,7 +462,7 @@ def show_long_ready(run_dir: Path) -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         f"[ok]Carpeta[/ok]  {markup(display_path(run_dir))}\n"
-        "[muted]Los cortes se quedan en data/output_files/. Anki no cambia.[/muted]",
+        "[muted]Los cortes se quedan en la carpeta de trabajo. Anki no cambia.[/muted]",
         title="Listo",
         border_style="green",
         box=box.ROUNDED,
@@ -485,10 +531,10 @@ def ask_scan_batch_next() -> str:
 
 def ask_return_batch_to_anki() -> bool:
     choice = ask_select(
-        "¿Devuelvo la tanda a Anki?",
+        "¿Copio los cortes a Anki?",
         [
-            "Sí, devolver la tanda a Anki",
-            "No, dejar los recortes en la carpeta de trabajo",
+            "Sí, copiar los cortes a Anki",
+            "No, dejarlos en la carpeta de trabajo",
         ],
     )
     return choice.startswith("Sí")
@@ -497,8 +543,9 @@ def ask_return_batch_to_anki() -> bool:
 def pause_anki_closed() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
-        "[muted]Cierra Anki antes de devolver los audios. "
-        "Cada original pasará a nombre_old.mp3.[/muted]",
+        "[muted]Cierra Anki antes de copiar los audios. "
+        "Si el nombre ya existe, el actual pasa a nombre_old.mp3. "
+        "Si no existe, se copia como archivo nuevo.[/muted]",
         title="Anki cerrado",
         border_style="cyan",
         box=box.ROUNDED,
@@ -536,9 +583,10 @@ def show_scan_batch_returned(
         f"[ok]Devueltos[/ok]  {returned}\n"
         f"[ok]Sin devolver[/ok]  {kept}\n"
         f"[ok]Carpeta[/ok]  {markup(display_path(work_dir))}\n"
-        "[muted]Cada original quedó como nombre_old.mp3. "
-        "Si ya existía _old, ese recorte se quedó en la carpeta de trabajo.[/muted]",
-        title="Tanda devuelta a Anki",
+        "[muted]Si el nombre ya existía, el anterior quedó como nombre_old.mp3. "
+        "Si no existía, el recorte se copió como archivo nuevo. "
+        "Los recortes de trabajo se quedan.[/muted]",
+        title="Tanda copiada a Anki",
         border_style="green",
         box=box.ROUNDED,
         padding=(1, 2),

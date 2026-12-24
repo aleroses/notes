@@ -956,28 +956,141 @@ def write_guided_outputs(
     return tsv_path, zip_path
 
 
+def cut_mp3s_from_run(run_dir: Path) -> list[Path]:
+    if run_dir.is_file() and run_dir.suffix.lower() == ".mp3":
+        return [run_dir]
+    if not run_dir.is_dir():
+        return []
+    return list_media(run_dir, ".mp3")
+
+
+def wait_until_anki_closed() -> None:
+    from anki_media import anki_process_running
+    from terminal_ui import pause_anki_closed
+
+    while anki_process_running():
+        pause_anki_closed()
+
+
+def choose_copy_profile(profile: str | None) -> str:
+    from anki_media import list_profiles
+    from terminal_ui import ask_select
+
+    if profile:
+        return profile
+    profiles = list_profiles()
+    if not profiles:
+        raise RuntimeError("No encontré perfiles de Anki con collection.media.")
+    return ask_select("Elige el perfil de Anki:", profiles)
+
+
+def copy_one_cut(profile: str, mp3_path: Path) -> tuple[str, Path | None, Path | None]:
+    """Copy one cut. Returns status, Anki path, and backup path."""
+    from anki_media import ExistingOldBackup, copy_cut_to_anki
+    from terminal_ui import ask_replace_old_backup, print_warn
+
+    try:
+        destination, backup = copy_cut_to_anki(profile, mp3_path.name, mp3_path)
+        return "copied", destination, backup
+    except ExistingOldBackup as exc:
+        print_warn(str(exc))
+        if not ask_replace_old_backup(exc.backup.name):
+            return "kept", None, None
+        destination, backup = copy_cut_to_anki(
+            profile,
+            mp3_path.name,
+            mp3_path,
+            replace_old=True,
+        )
+        return "copied", destination, backup
+    except RuntimeError as exc:
+        print_warn(str(exc))
+        return "kept", None, None
+
+
+def offer_copy_cuts(
+    mp3_paths: list[Path],
+    profile: str | None,
+    kept_path: Path,
+    batch: bool = False,
+) -> None:
+    from terminal_ui import (
+        ask_return_batch_to_anki,
+        ask_return_to_anki,
+        print_muted,
+        show_anki_replaced,
+        show_cuts_copied,
+        show_kept_in_output,
+        show_long_ready,
+    )
+
+    if not mp3_paths:
+        show_long_ready(kept_path)
+        return
+
+    if not sys.stdin.isatty():
+        print_muted(
+            "No pregunté si copiar a Anki. "
+            "Los cortes se quedan en la carpeta de trabajo."
+        )
+        if len(mp3_paths) == 1:
+            show_kept_in_output(mp3_paths[0])
+        else:
+            show_long_ready(kept_path)
+        return
+
+    wants_copy = (
+        ask_return_batch_to_anki()
+        if batch or len(mp3_paths) != 1
+        else ask_return_to_anki()
+    )
+    if not wants_copy:
+        if len(mp3_paths) == 1:
+            show_kept_in_output(mp3_paths[0])
+        else:
+            show_long_ready(kept_path)
+        return
+
+    chosen = choose_copy_profile(profile)
+    wait_until_anki_closed()
+
+    copied = 0
+    kept = 0
+    last_destination = None
+    last_backup = None
+    for mp3_path in mp3_paths:
+        status, destination, backup = copy_one_cut(chosen, mp3_path)
+        if status == "copied":
+            copied += 1
+            last_destination = destination
+            last_backup = backup
+        else:
+            kept += 1
+
+    if len(mp3_paths) == 1 and copied == 1 and last_destination is not None:
+        show_anki_replaced(last_destination, last_backup, mp3_paths[0])
+        return
+    if len(mp3_paths) == 1:
+        show_kept_in_output(mp3_paths[0])
+        return
+    show_cuts_copied(kept_path, copied, kept)
+
+
 def run_guided_cut(
     args: argparse.Namespace,
     mp3_path: Path,
     srt_path: Path,
     output_root: Path,
     profile: str | None,
-    source_mp3: Path | None,
 ) -> None:
-    from anki_media import anki_process_running, replace_anki_media
     from cut_audio import cut_long_audio, cut_short_audio, read_srt_cues
     from terminal_ui import (
         ask_cut_ok,
-        ask_return_to_anki,
         cutting_audio,
-        pause_anki_closed,
         pause_to_fix_srt,
         print_warn,
-        show_anki_replaced,
         show_cut_result,
-        show_kept_in_output,
         show_long_cut_result,
-        show_long_ready,
     )
 
     create_tsv, kind, create_zip = resolve_guided_outputs()
@@ -1032,31 +1145,12 @@ def run_guided_cut(
             show_long_cut_result(run_dir, len(jobs), tsv_path, zip_path)
 
         if ask_cut_ok():
-            one_line_from_anki = (
-                len(jobs) == 1 and profile is not None and source_mp3 is not None
+            kept_path = output_audio if len(jobs) == 1 else run_dir
+            offer_copy_cuts(
+                [job["audio_path"] for job in jobs],
+                profile,
+                kept_path,
             )
-            if not one_line_from_anki:
-                if len(jobs) == 1:
-                    show_kept_in_output(output_audio)
-                else:
-                    show_long_ready(run_dir)
-                return
-            if not ask_return_to_anki():
-                show_kept_in_output(output_audio)
-                return
-            if anki_process_running():
-                pause_anki_closed()
-            try:
-                anki_mp3, backup_mp3 = replace_anki_media(
-                    profile,
-                    source_mp3.name,
-                    output_audio,
-                )
-            except RuntimeError as exc:
-                print_warn(str(exc))
-                show_kept_in_output(output_audio)
-                return
-            show_anki_replaced(anki_mp3, backup_mp3, output_audio)
             return
         pause_to_fix_srt(srt_path)
 
@@ -1117,10 +1211,11 @@ def run_batch_flow(args: argparse.Namespace) -> None:
     engine = build_guided_engine(args, kind)
     pysrt = ensure_python_packages()
 
+    cut_mp3s = []
     for mp3_path, srt_path in prepared:
         if not mp3_path.is_file() or not srt_path.is_file():
             fail(f"Después de la pausa faltan el MP3 o el SRT de {mp3_path.name}.")
-        process_pair(
+        stats = process_pair(
             (mp3_path, srt_path),
             args,
             pysrt,
@@ -1129,8 +1224,10 @@ def run_batch_flow(args: argparse.Namespace) -> None:
             create_zip,
             create_tsv,
         )
+        cut_mp3s.extend(cut_mp3s_from_run(Path(stats["run_dir"])))
 
     print_ok(f"[ok]El lote quedó en[/ok] {markup(display_path(output_root))}")
+    offer_copy_cuts(cut_mp3s, None, output_root, batch=True)
 
 
 def run_prepare_flow(args: argparse.Namespace) -> None:
@@ -1187,7 +1284,7 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
         output_root = (
             args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
         )
-        run_guided_cut(args, mp3_path, srt_path, output_root, profile, source_mp3)
+        run_guided_cut(args, mp3_path, srt_path, output_root, profile)
     except RuntimeError as exc:
         fail(str(exc))
 
@@ -1267,6 +1364,7 @@ def run_cut_flow(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     total_audios = 0
     total_failed = 0
+    cut_mp3s = []
     for pair in pairs:
         stats = process_pair(
             pair,
@@ -1279,11 +1377,19 @@ def run_cut_flow(args: argparse.Namespace) -> None:
         )
         total_audios += stats["audios"]
         total_failed += stats["failed"]
+        cut_mp3s.extend(cut_mp3s_from_run(Path(stats["run_dir"])))
 
     if len(pairs) > 1:
         show_total(len(pairs), total_audios, total_failed, time.perf_counter() - started)
     else:
         CONSOLE.print()
+
+    offer_copy_cuts(
+        cut_mp3s,
+        None,
+        output_root.expanduser().resolve(),
+        batch=len(pairs) > 1,
+    )
 
 
 def main() -> None:

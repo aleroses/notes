@@ -6,7 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
-from anki_media import anki_process_running, copy_mp3_to_raw, replace_anki_media, search_mp3s
+from anki_media import copy_mp3_to_raw, search_mp3s
 from cut_audio import cut_short_audio
 from make_srt import load_whisper_model, make_whisper_srt
 from terminal_ui import (
@@ -15,7 +15,6 @@ from terminal_ui import (
     ask_scan_batch_next,
     ask_scan_batch_resume,
     ask_scan_folder,
-    pause_anki_closed,
     pause_to_fix_srt,
     print_muted,
     print_ok,
@@ -389,12 +388,9 @@ def recut_one_file(
     show_cut_result(output_audio)
 
 
-def wait_until_anki_closed() -> None:
-    while anki_process_running():
-        pause_anki_closed()
-
-
 def return_batch_to_anki(work_dir: Path, progress: dict) -> tuple[int, int]:
+    from translate_audios import copy_one_cut
+
     returned = 0
     kept = 0
     profile = progress["profile"]
@@ -403,18 +399,20 @@ def return_batch_to_anki(work_dir: Path, progress: dict) -> tuple[int, int]:
         if state.get("returned"):
             returned += 1
             continue
-        try:
-            replace_anki_media(profile, name, trimmed_path(work_dir, name))
-        except RuntimeError as exc:
+        status, _destination, _backup = copy_one_cut(
+            profile,
+            trimmed_path(work_dir, name),
+        )
+        if status != "copied":
             kept += 1
-            state["error"] = str(exc)
-            print_warn(f"{name}: {exc}")
+            state["error"] = "El recorte se quedó en la carpeta de trabajo."
+            print_warn(f"{name}: el recorte se quedó en la carpeta de trabajo.")
             save_progress(work_dir, progress)
             continue
         state["returned"] = True
         state["error"] = None
         returned += 1
-        print_ok(f"[ok]Devolví[/ok] {name}")
+        print_ok(f"[ok]Copié[/ok] {name}")
         save_progress(work_dir, progress)
     return returned, kept
 
@@ -472,6 +470,8 @@ def run_scan_batch_flow(args) -> None:
     if not ask_return_batch_to_anki():
         show_scan_batch_kept(work_dir)
         return
+
+    from translate_audios import wait_until_anki_closed
 
     wait_until_anki_closed()
     returned, kept = return_batch_to_anki(work_dir, progress)

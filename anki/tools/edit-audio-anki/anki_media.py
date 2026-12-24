@@ -1,4 +1,4 @@
-"""Find Anki profiles, copy one MP3 into data/, and put a trimmed copy back."""
+"""Find Anki profiles, copy one MP3 into data/, and copy a cut back."""
 
 from __future__ import annotations
 
@@ -149,27 +149,60 @@ def old_media_path(original: Path) -> Path:
     return original.with_name(f"{original.stem}_old{original.suffix}")
 
 
-def replace_anki_media(
+class ExistingOldBackup(RuntimeError):
+    """Raised when nombre_old.mp3 already exists and replace was not requested."""
+
+    def __init__(self, backup: Path):
+        self.backup = backup
+        super().__init__(
+            f"Ya existe {backup.name}. "
+            "Puedes reemplazarlo o dejar el recorte para hacerlo a mano."
+        )
+
+
+def copy_cut_to_anki(
     profile: str,
     original_name: str,
     trimmed_mp3: Path,
     anki_root: Path = ANKI_ROOT,
-) -> tuple[Path, Path]:
-    current = find_mp3(profile, original_name, anki_root)
-    if current is None:
-        raise RuntimeError(
-            f"No encuentro {original_name} en el collection.media del perfil {profile}."
-        )
+    replace_old: bool = False,
+) -> tuple[Path, Path | None]:
+    """Copy a cut MP3 into collection.media.
 
-    backup = old_media_path(current)
-    if backup.exists():
-        raise RuntimeError(
-            f"Ya existe {backup.name}. No lo piso. "
-            "El recorte se queda en data/output_files/."
-        )
-
+    A missing name is copied as a new file. An existing name is renamed to
+    nombre_old.mp3 first. If that backup already exists, replace_old must be
+    true or ExistingOldBackup is raised.
+    """
     if not trimmed_mp3.is_file():
         raise RuntimeError(f"No encuentro el recorte: {trimmed_mp3}")
+
+    folder = media_dir(profile, anki_root)
+    if not folder.is_dir():
+        raise RuntimeError(
+            f"No encuentro collection.media del perfil {profile}."
+        )
+
+    filename = normalize_mp3_name(original_name)
+    if not filename:
+        raise RuntimeError("El nombre del MP3 está vacío.")
+
+    current = find_mp3(profile, filename, anki_root)
+    if current is None:
+        destination = folder / filename
+        try:
+            shutil.copy2(trimmed_mp3, destination)
+        except OSError as exc:
+            raise RuntimeError(
+                f"No pude copiar el recorte a Anki: {exc}"
+            ) from exc
+        return destination, None
+
+    backup = old_media_path(current)
+    if backup.exists() and not replace_old:
+        raise ExistingOldBackup(backup)
+
+    if backup.exists():
+        return _replace_existing_old(current, backup, trimmed_mp3)
 
     current.rename(backup)
     destination = current
@@ -183,3 +216,55 @@ def replace_anki_media(
             f"No pude copiar el recorte a Anki: {exc}"
         ) from exc
     return destination, backup
+
+
+def _replace_existing_old(
+    current: Path,
+    backup: Path,
+    trimmed_mp3: Path,
+) -> tuple[Path, Path]:
+    held = backup.with_name(f".{backup.name}.replacing")
+    if held.exists():
+        raise RuntimeError(
+            f"Quedó un archivo temporal de {backup.name}. Revísalo a mano."
+        )
+
+    backup.rename(held)
+    try:
+        current.rename(backup)
+    except OSError as exc:
+        held.rename(backup)
+        raise RuntimeError(
+            f"No pude pasar el archivo actual a {backup.name}: {exc}"
+        ) from exc
+
+    try:
+        shutil.copy2(trimmed_mp3, current)
+    except OSError as exc:
+        if current.exists():
+            current.unlink()
+        backup.rename(current)
+        held.rename(backup)
+        raise RuntimeError(
+            f"No pude copiar el recorte a Anki: {exc}"
+        ) from exc
+
+    held.unlink()
+    return current, backup
+
+
+def replace_anki_media(
+    profile: str,
+    original_name: str,
+    trimmed_mp3: Path,
+    anki_root: Path = ANKI_ROOT,
+    replace_old: bool = False,
+) -> tuple[Path, Path | None]:
+    """Copy a cut into Anki. Kept for callers that used the old name."""
+    return copy_cut_to_anki(
+        profile,
+        original_name,
+        trimmed_mp3,
+        anki_root,
+        replace_old=replace_old,
+    )

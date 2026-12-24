@@ -27,7 +27,7 @@ source .venv/bin/activate
 
 Los menús se usan con flechas y Enter. En las casillas, Espacio marca o desmarca y Enter confirma.
 
-## Qué cambió en la etapa 4
+## Qué cambió en la etapa 5
 
 Estas pruebas cubren lo que ya está hecho:
 
@@ -51,16 +51,23 @@ Estas pruebas cubren lo que ya está hecho:
 - Si el SRT de `--cut` tiene una sola línea, el corte sale con el nombre original.
 - Un solo MP3, sin TSV y sin ZIP, queda suelto en `data/output_files/<nombre>.mp3`.
 - Si hay varios MP3 de un mismo audio, un TSV o un ZIP, todo va dentro de `data/output_files/<nombre>/`.
+- Tras aceptar el corte, un audio, `--cut`, un lote de `data/batches/` y el lote de scan preguntan si se copia el resultado a Anki o se deja en la carpeta de trabajo.
+- Si el audio no vino de Anki, se elige el perfil con flechas.
+- Si el nombre no existe en `collection.media/`, se copia como archivo nuevo.
+- Si el nombre existe, el actual pasa a `nombre_old.mp3` y se copia el recorte.
+- Si `nombre_old.mp3` ya existe, avisa y pregunta si se reemplaza o se deja para hacerlo a mano.
+- Antes de copiar, Anki tiene que estar cerrado.
+- Los archivos `Line_0001`, `Line_0002`, etc. se copian con ese nombre.
+- La copia no mueve el recorte: el archivo de trabajo se queda.
 - El lote de scan sigue dejando cada recorte en su carpeta, dentro de la carpeta del lote.
 
-Todavía no cambian, y no hay que exigirlos ahora:
+Todavía no cambia, y no hay que exigirlo ahora:
 
-- la copia a Anki en todos los flujos
 - el aviso de varias frases en el lote de scan
 
 ## Flujo 1. Un audio: `python3 translate_audios.py`
 
-Este flujo copia o lee un MP3, genera el SRT con Whisper, pausa, corta una o varias líneas y muestra las casillas. Solo pregunta si devolver a Anki cuando el corte deja una línea y el audio vino de Anki.
+Este flujo copia o lee un MP3, genera el SRT con Whisper, pausa, corta una o varias líneas y muestra las casillas. Tras aceptar el corte, pregunta si copiar el resultado a Anki.
 
 ### Arranque
 
@@ -125,22 +132,28 @@ Después de `Continuar` en la pausa:
 - [ ] No crea `nombre_Line_0001.mp3`.
 - [ ] Pregunta `¿El corte quedó bien?`.
 - [ ] Si el corte quedó mal, corriges el SRT, eliges `Repetir solo el corte` y el MP3 nuevo usa los tiempos corregidos.
-- [ ] Si el audio vino de Anki y el corte quedó bien, pregunta si devolverlo a Anki.
-- [ ] Si aceptas devolverlo y Anki está abierto, pide `Ya cerré Anki` o `Salir`.
-- [ ] Si aceptas devolverlo, cierra Anki antes. En `collection.media/` quedan `nombre.mp3` y `nombre_old.mp3`.
-- [ ] Si no aceptas, el recorte se queda en `data/output_files/` y Anki no cambia. Si no pediste TSV ni ZIP, ese recorte es el MP3 suelto.
-- [ ] Si el audio ya estaba en `data/`, no pregunta si devolverlo a Anki. Eso todavía es el comportamiento actual.
+- [ ] Si el corte quedó bien, pregunta `¿Copio el audio a Anki?`.
+- [ ] Si el audio no vino de Anki y aceptas copiarlo, pide el perfil con flechas.
+- [ ] Si aceptas copiarlo y Anki está abierto, pide `Ya cerré Anki` o `Salir`, y no copia hasta que Anki esté cerrado.
+- [ ] Si el nombre no existe en `collection.media/`, lo copia como archivo nuevo. No crea `nombre_old.mp3`.
+- [ ] Si el nombre ya existe, el actual pasa a `nombre_old.mp3` y el recorte queda con el nombre original.
+- [ ] Si `nombre_old.mp3` ya existe, avisa y pregunta si se reemplaza o se deja para hacerlo a mano.
+- [ ] Si eliges reemplazar, el `_old` anterior se sustituye y el recorte queda con el nombre original.
+- [ ] Si eliges dejarlo, Anki no cambia y el recorte se queda en la carpeta de trabajo.
+- [ ] Si no aceptas copiar, el recorte se queda en la carpeta de trabajo y Anki no cambia. Si no pediste TSV ni ZIP, ese recorte es el MP3 suelto.
+- [ ] Después de copiar, el recorte de trabajo sigue en `data/output_files/`.
 
 ### Corte de varias líneas
 
 - [ ] Deja `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, etc. dentro de `data/output_files/<nombre>/`.
 - [ ] Si pediste TSV o ZIP, también quedan en esa carpeta.
-- [ ] No pregunta si devolverlo a Anki. Eso todavía es el comportamiento actual.
+- [ ] Si el corte quedó bien, pregunta si copiar los cortes a Anki.
+- [ ] Si aceptas, cada `Line_0001`, `Line_0002`, etc. se copia a `collection.media/` con ese mismo nombre.
 - [ ] Si el corte quedó mal, repite solo el corte.
 
 ## Flujo 2. Lote: `python3 translate_audios.py` y `Varios archivos`
 
-Este flujo lee `data/batches/`. No copia desde Anki. En esta etapa todavía no pregunta si copiar el resultado a Anki.
+Este flujo lee `data/batches/`. No copia desde Anki al empezar. Al terminar, pregunta si copiar los cortes a Anki.
 
 ### Arranque del lote
 
@@ -163,7 +176,10 @@ Este flujo lee `data/batches/`. No copia desde Anki. En esta etapa todavía no p
 - [ ] Si el lote eran MP3 sueltos de `data/batches/`, el nombre del lote es `batches`.
 - [ ] Dentro de esa carpeta, un archivo de una línea sin TSV ni ZIP puede quedar como `<nombre>.mp3`.
 - [ ] Un archivo de varias líneas, o uno con TSV o ZIP, queda en su propia subcarpeta.
-- [ ] El lote todavía no pregunta si copiar el resultado a Anki.
+- [ ] Al terminar, pregunta `¿Copio los cortes a Anki?`.
+- [ ] Si no aceptas, los recortes se quedan en `data/output_files/<lote>/` y Anki no cambia.
+- [ ] Si aceptas, pide el perfil, espera a que Anki esté cerrado y copia cada MP3 cortado.
+- [ ] Un archivo de una línea se copia con el nombre original. Un archivo de varias líneas copia `Line_0001`, `Line_0002`, etc.
 
 ## Flujo 3. MP3 ya listo: `python3 translate_audios.py --cut`
 
@@ -209,7 +225,11 @@ Ejecuta `--cut` sin flags.
 - [ ] Con `--translator none --no-zip`, `--cut` crea el TSV, así que el resultado queda en `data/output_files/<nombre>/`.
 - [ ] Un corte de varias líneas queda en `data/output_files/<nombre>/`, aunque no pidas TSV ni ZIP.
 - [ ] Con `--start-padding 0.20 --end-padding 0.25`, el panel muestra ese margen.
-- [ ] `--cut` todavía no pregunta si copiar el resultado a Anki.
+- [ ] Al terminar el corte, pregunta si copiar el resultado a Anki o dejarlo en la carpeta de trabajo.
+- [ ] Si no aceptas, Anki no cambia.
+- [ ] Si aceptas, pide el perfil, espera a que Anki esté cerrado y copia el MP3 o los `Line_0001`.
+- [ ] Si el nombre no existe, lo copia como archivo nuevo. Si existe, el actual pasa a `nombre_old.mp3`.
+- [ ] Si `nombre_old.mp3` ya existe, avisa y deja elegir entre reemplazar o hacerlo a mano.
 
 ### Varios archivos en `--cut`
 
@@ -219,7 +239,7 @@ Ejecuta `--cut` sin flags.
 
 ## Flujo 4. Lote desde scan-deck-silence: `python3 translate_audios.py --from-scan`
 
-Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`. En esta etapa el lote sigue igual.
+Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`. La copia a Anki ya usa las reglas nuevas. El aviso de varias frases todavía no.
 
 ### Arranque
 
@@ -241,13 +261,16 @@ Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 - [ ] `Parar y guardar` no cambia Anki. Al volver a entrar, ofrece `Retomar donde se dejó`.
 - [ ] Todavía no avisa si un clip parece tener varias frases.
 
-### Devolver la tanda
+### Copiar la tanda
 
-- [ ] Si la tanda quedó bien, pregunta si devolverla a Anki o dejarla en la carpeta de trabajo.
-- [ ] Si aceptas y Anki está abierto, pide `Ya cerré Anki` o `Salir`.
-- [ ] Si aceptas, cada original pasa a `nombre_old.mp3` y el recorte queda con el nombre original.
-- [ ] Si ya existe `nombre_old.mp3`, no lo pisa y ese recorte se queda en la carpeta de trabajo.
+- [ ] Si la tanda quedó bien, pregunta si copiar los cortes a Anki o dejarlos en la carpeta de trabajo.
+- [ ] Si aceptas y Anki está abierto, pide `Ya cerré Anki` o `Salir`, y no copia hasta que Anki esté cerrado.
+- [ ] Si el nombre ya existe, el original pasa a `nombre_old.mp3` y el recorte queda con el nombre original.
+- [ ] Si el nombre no existe, el recorte se copia como archivo nuevo.
+- [ ] Si ya existe `nombre_old.mp3`, avisa y pregunta si se reemplaza o se deja para hacerlo a mano.
+- [ ] Si eliges dejarlo, ese recorte se queda en la carpeta de trabajo.
 - [ ] Si no aceptas, Anki no cambia.
+- [ ] Después de copiar, los recortes de trabajo siguen en la carpeta del lote.
 
 ## Pruebas comunes
 
