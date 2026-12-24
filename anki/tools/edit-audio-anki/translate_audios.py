@@ -316,7 +316,7 @@ def show_summary(stats: dict) -> None:
     table.add_row("Traducidas", str(stats["translated"]))
     table.add_row("Sin traducción", str(failed))
     table.add_row("Tiempo", format_elapsed(stats["elapsed"]))
-    table.add_row("Carpeta", markup(display_path(stats["run_dir"])))
+    table.add_row("Salida", markup(display_path(stats["run_dir"])))
     if stats["tsv_path"] is None:
         table.add_row("TSV", "[muted]no creado[/muted]")
     else:
@@ -612,8 +612,14 @@ def plan_cuts(subs, start_padding: float, end_padding: float) -> list[dict]:
     return jobs
 
 
+def uses_parent_folder(audio_count: int, create_tsv: bool, create_zip: bool) -> bool:
+    return audio_count > 1 or create_tsv or create_zip
+
+
 def prepare_run_dir(output_root: Path, base_name: str, inputs: list[Path]) -> tuple[Path, bool]:
-    root = output_root.expanduser().resolve()
+    from cut_audio import clear_previous_output, ensure_output_root
+
+    root = ensure_output_root(output_root)
     run_dir = (root / base_name).resolve()
     if root != run_dir.parent:
         fail(f"No puedo usar este nombre de salida: {base_name}")
@@ -626,12 +632,29 @@ def prepare_run_dir(output_root: Path, base_name: str, inputs: list[Path]) -> tu
                 "Muévelo fuera de data/output_files/ y vuelve a ejecutar."
             )
 
-    replaced = run_dir.exists()
-    if replaced:
-        shutil.rmtree(run_dir)
-
+    replaced = clear_previous_output(root, base_name)
     run_dir.mkdir(parents=True)
     return run_dir, replaced
+
+
+def prepare_loose_run(output_root: Path, mp3_file: Path, inputs: list[Path]) -> tuple[Path, bool]:
+    from cut_audio import clear_previous_output, ensure_output_root
+
+    root = ensure_output_root(output_root)
+    output_audio = (root / mp3_file.name).resolve()
+    if root != output_audio.parent:
+        fail(f"No puedo usar este nombre de salida: {mp3_file.name}")
+
+    for src in inputs:
+        if src.resolve() == output_audio:
+            fail(
+                "El archivo de entrada coincide con la salida suelta.\n"
+                f"    {src}\n"
+                "Usa otra carpeta de salida y vuelve a ejecutar."
+            )
+
+    replaced = clear_previous_output(root, mp3_file.stem)
+    return output_audio, replaced
 
 
 def cut_line(mp3_file: Path, start: float, duration: float, output_audio: Path, index: int) -> None:
@@ -703,14 +726,24 @@ def process_pair(
         engine["kind"],
     )
 
-    run_dir, replaced = prepare_run_dir(output_root, base_name, [mp3_file, srt_file])
+    loose = not uses_parent_folder(len(jobs), create_tsv, create_zip)
+    if loose:
+        output_audio, replaced = prepare_loose_run(
+            output_root,
+            mp3_file,
+            [mp3_file, srt_file],
+        )
+        run_dir = output_audio
+    else:
+        run_dir, replaced = prepare_run_dir(output_root, base_name, [mp3_file, srt_file])
+        output_audio = None
     if replaced:
         CONSOLE.print(
             f"[warn]Reemplacé la salida anterior:[/warn] {markup(display_path(run_dir))}"
         )
 
-    tsv_path = run_dir / f"{base_name}_anki.tsv" if create_tsv else None
-    zip_path = run_dir / f"{base_name}_package.zip" if create_zip else None
+    tsv_path = None if loose or not create_tsv else run_dir / f"{base_name}_anki.tsv"
+    zip_path = None if loose or not create_zip else run_dir / f"{base_name}_package.zip"
     tsv_rows: list[list[str]] = []
     failed = 0
     translated_count = 0
@@ -753,7 +786,7 @@ def process_pair(
                 mp3_file,
                 job["start"],
                 job["duration"],
-                run_dir / audio_name,
+                output_audio if loose else run_dir / audio_name,
                 index,
             )
 
@@ -977,8 +1010,9 @@ def run_guided_cut(
                         output_root,
                         args.start_padding,
                         args.end_padding,
+                        loose=not uses_parent_folder(1, create_tsv, create_zip),
                     )
-                    run_dir = output_audio.parent
+                    run_dir = output_audio if not create_tsv and not create_zip else output_audio.parent
                     jobs = [{
                         "index": 1,
                         "text": cues[0]["text"],

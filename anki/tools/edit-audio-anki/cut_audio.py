@@ -94,8 +94,29 @@ def padded_bounds(
     return start, end
 
 
-def prepare_output_dir(output_root: Path, mp3_path: Path, srt_path: Path) -> Path:
+def ensure_output_root(output_root: Path) -> Path:
     root = output_root.expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def previous_output_paths(output_root: Path, stem: str) -> tuple[Path, Path]:
+    root = output_root.expanduser().resolve()
+    return root / stem, root / f"{stem}.mp3"
+
+
+def clear_previous_output(output_root: Path, stem: str) -> bool:
+    folder, loose = previous_output_paths(output_root, stem)
+    replaced = folder.exists() or loose.exists()
+    if folder.exists():
+        shutil.rmtree(folder)
+    if loose.exists():
+        loose.unlink()
+    return replaced
+
+
+def prepare_output_dir(output_root: Path, mp3_path: Path, srt_path: Path) -> Path:
+    root = ensure_output_root(output_root)
     run_dir = (root / mp3_path.stem).resolve()
     if root != run_dir.parent:
         raise RuntimeError(f"No puedo usar este nombre de salida: {mp3_path.stem}")
@@ -109,10 +130,28 @@ def prepare_output_dir(output_root: Path, mp3_path: Path, srt_path: Path) -> Pat
                 "Muévelo fuera de data/output_files/ y vuelve a ejecutar."
             )
 
-    if run_dir.exists():
-        shutil.rmtree(run_dir)
+    clear_previous_output(root, mp3_path.stem)
     run_dir.mkdir(parents=True)
     return run_dir
+
+
+def prepare_loose_output(output_root: Path, mp3_path: Path, srt_path: Path) -> Path:
+    root = ensure_output_root(output_root)
+    output_audio = (root / mp3_path.name).resolve()
+    if root != output_audio.parent:
+        raise RuntimeError(f"No puedo usar este nombre de salida: {mp3_path.name}")
+
+    for source in (mp3_path, srt_path):
+        resolved = source.resolve()
+        if resolved == output_audio:
+            raise RuntimeError(
+                "El archivo de entrada coincide con la salida suelta.\n"
+                f"    {resolved}\n"
+                "Usa otra carpeta de salida y vuelve a ejecutar."
+            )
+
+    clear_previous_output(root, mp3_path.stem)
+    return output_audio
 
 
 def cut_clip(mp3_path: Path, start: float, duration: float, output_audio: Path) -> None:
@@ -148,6 +187,7 @@ def cut_short_audio(
     output_root: Path,
     start_padding: float = START_PADDING,
     end_padding: float = END_PADDING,
+    loose: bool = False,
 ) -> Path:
     if start_padding < 0 or end_padding < 0:
         raise RuntimeError("Los márgenes tienen que ser 0 o mayores.")
@@ -161,8 +201,11 @@ def cut_short_audio(
         start_padding,
         end_padding,
     )
-    run_dir = prepare_output_dir(output_root, mp3_path, srt_path)
-    output_audio = run_dir / mp3_path.name
+    if loose:
+        output_audio = prepare_loose_output(output_root, mp3_path, srt_path)
+    else:
+        run_dir = prepare_output_dir(output_root, mp3_path, srt_path)
+        output_audio = run_dir / mp3_path.name
     cut_clip(mp3_path, start, end - start, output_audio)
     return output_audio
 

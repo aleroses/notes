@@ -25,7 +25,7 @@ source .venv/bin/activate
 
 Los menús se usan con flechas y Enter. En las casillas, Espacio marca o desmarca y Enter confirma.
 
-## Qué cambió en la etapa 2
+## Qué cambió en la etapa 3
 
 Estas pruebas cubren lo que ya está hecho:
 
@@ -38,10 +38,12 @@ Estas pruebas cubren lo que ya está hecho:
 - Una línea deja el MP3 con el nombre original. Varias líneas dejan `Line_0001`, `Line_0002`, etc.
 - El flujo de un audio y `--cut` muestran el menú de casillas: `TSV`, `Traducción en TSV` y `ZIP`.
 - `--cut` sigue exigiendo el `.srt`. Si el SRT tiene una sola línea, el corte sale con el nombre original.
+- Un solo MP3, sin TSV y sin ZIP, queda suelto en `data/output_files/<nombre>.mp3`.
+- Si hay varios MP3, un TSV o un ZIP, todo va dentro de `data/output_files/<nombre>/`.
+- El lote de scan sigue dejando cada recorte en su carpeta, dentro de la carpeta del lote.
 
 Todavía no cambian, y no hay que exigirlos ahora:
 
-- la salida sin carpeta padre
 - `data/batches/`
 - que `--cut` genere el SRT si falta
 - la copia a Anki en todos los flujos
@@ -106,14 +108,17 @@ Después de `Continuar` en la pausa:
 
 ### Corte de una línea
 
-- [ ] Tras aceptar las casillas, deja un MP3 con el nombre original en `data/output_files/<nombre>/`.
+- [ ] Si desmarcas TSV, traducción y ZIP, deja un MP3 suelto en `data/output_files/<nombre>.mp3`.
+- [ ] En ese caso no crea la carpeta `data/output_files/<nombre>/`.
+- [ ] Si marcas TSV o ZIP, el MP3 de una línea queda en `data/output_files/<nombre>/`, junto con el TSV o el ZIP.
+- [ ] El MP3 de una línea conserva el nombre original.
 - [ ] No crea `nombre_Line_0001.mp3`.
 - [ ] Pregunta `¿El corte quedó bien?`.
 - [ ] Si el corte quedó mal, corriges el SRT, eliges `Repetir solo el corte` y el MP3 nuevo usa los tiempos corregidos.
 - [ ] Si el audio vino de Anki y el corte quedó bien, pregunta si devolverlo a Anki.
 - [ ] Si aceptas devolverlo y Anki está abierto, pide `Ya cerré Anki` o `Salir`.
 - [ ] Si aceptas devolverlo, cierra Anki antes. En `collection.media/` quedan `nombre.mp3` y `nombre_old.mp3`.
-- [ ] Si no aceptas, el recorte se queda en `data/output_files/` y Anki no cambia.
+- [ ] Si no aceptas, el recorte se queda en `data/output_files/` y Anki no cambia. Si no pediste TSV ni ZIP, ese recorte es el MP3 suelto.
 - [ ] Si el audio ya estaba en `data/`, no pregunta si devolverlo a Anki. Eso todavía es el comportamiento actual.
 
 ### Corte de varias líneas
@@ -145,9 +150,10 @@ Ejecuta `--cut` sin flags.
 - [ ] Espacio desmarca. Enter confirma.
 - [ ] Si dejas `Traducción en TSV` marcada, pregunta Google o DeepL con flechas.
 - [ ] Si marcas `Traducción en TSV` y desmarcas `TSV`, igual se crea el TSV.
-- [ ] Si desmarcas las tres, quedan solo los MP3 cortados. No hay TSV ni ZIP.
-- [ ] Si marcas solo `TSV`, hay TSV, la columna en español queda vacía y no hay ZIP.
-- [ ] Si marcas solo `ZIP`, hay ZIP con los MP3 y no hay TSV.
+- [ ] Si desmarcas las tres y el SRT tiene una sola línea, queda `data/output_files/<nombre>.mp3` suelto. No hay TSV ni ZIP ni carpeta padre.
+- [ ] Si desmarcas las tres y el SRT tiene varias líneas, los MP3 quedan en `data/output_files/<nombre>/`.
+- [ ] Si marcas solo `TSV`, hay TSV, la columna en español queda vacía y no hay ZIP. Todo queda en `data/output_files/<nombre>/`.
+- [ ] Si marcas solo `ZIP`, hay ZIP con los MP3 y no hay TSV. Todo queda en `data/output_files/<nombre>/`.
 - [ ] Si marcas `TSV` y `ZIP`, el ZIP lleva los MP3 y el TSV.
 - [ ] Si eliges DeepL, pide la clave oculta, salvo que ya exista `DEEPL_API_KEY`.
 
@@ -162,7 +168,8 @@ Ejecuta `--cut` sin flags.
 - [ ] El panel muestra `margen 0.15 s antes y 0.20 s después` si no pasaste flags.
 - [ ] Si el SRT tiene una sola línea, el corte se llama igual que el MP3 original.
 - [ ] Si el SRT tiene varias líneas, salen `nombre_Line_0001.mp3`, `nombre_Line_0002.mp3`, etc.
-- [ ] El resultado sigue dentro de `data/output_files/<nombre>/`.
+- [ ] Con `--translator none --no-zip`, `--cut` crea el TSV, así que el resultado queda en `data/output_files/<nombre>/`.
+- [ ] Un corte de varias líneas queda en `data/output_files/<nombre>/`, aunque no pidas TSV ni ZIP.
 - [ ] Con `--start-padding 0.20 --end-padding 0.25`, el panel muestra ese margen.
 - [ ] `--cut` todavía no pregunta si copiar el resultado a Anki.
 
