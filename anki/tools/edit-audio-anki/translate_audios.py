@@ -36,6 +36,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_RAW_DIR = SCRIPT_DIR / "data"
 DEFAULT_OUTPUT_ROOT = SCRIPT_DIR / "data" / "output_files"
+DEFAULT_BATCH_DIR = SCRIPT_DIR / "data" / "batches"
 
 START_PADDING = 0.15
 END_PADDING = 0.20
@@ -58,6 +59,7 @@ def parse_args() -> argparse.Namespace:
             "examples:\n"
             "  python3 translate_audios.py\n"
             "  python3 translate_audios.py --cut --translator none --no-zip\n"
+            "  python3 translate_audios.py --cut episode.mp3\n"
             "  python3 translate_audios.py --translator deepl --no-zip\n"
             "  python3 translate_audios.py --from-scan\n"
         ),
@@ -133,7 +135,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--cut",
         action="store_true",
-        help="Corta con el MP3 y el SRT que ya están en data/",
+        help="Corta el MP3 de data/. Si falta el SRT, lo genera con Whisper",
     )
     parser.add_argument(
         "--from-scan",
@@ -489,7 +491,7 @@ def list_media(folder: Path, suffix: str) -> list[Path]:
     )
 
 
-def discover_pairs(raw_dir: Path) -> list[tuple[Path, Path]]:
+def discover_mp3s(raw_dir: Path) -> list[Path]:
     raw_dir = raw_dir.expanduser().resolve()
     if not raw_dir.exists():
         raw_dir.mkdir(parents=True, exist_ok=True)
@@ -499,83 +501,65 @@ def discover_pairs(raw_dir: Path) -> list[tuple[Path, Path]]:
     mp3s = list_media(raw_dir, ".mp3")
     srts = list_media(raw_dir, ".srt")
     location = display_path(raw_dir)
-
     if not mp3s and not srts:
         fail(
-            f"No hay audio ni subtítulos en {location}.\n\n"
-            "Copia un archivo .mp3 y un archivo .srt ahí, y vuelve a ejecutar:\n"
-            "    python3 translate_audios.py"
+            f"No hay audio en {location}.\n\n"
+            "Copia un archivo .mp3 ahí, y vuelve a ejecutar:\n"
+            "    python3 translate_audios.py --cut"
         )
     if not mp3s:
         fail(f"En {location} hay subtítulos. Falta el archivo .mp3.")
-    if not srts:
-        fail(f"En {location} hay audio. Falta el archivo .srt.")
+    return mp3s
+
+
+def pair_cut_inputs(mp3s: list[Path], raw_dir: Path) -> list[tuple[Path, Path | None]]:
+    srts = list_media(raw_dir, ".srt")
     if len(mp3s) == 1 and len(srts) == 1:
         return [(mp3s[0], srts[0])]
 
-    seen_mp3: dict[str, Path] = {}
-    for mp3 in mp3s:
-        previous = seen_mp3.get(mp3.stem)
-        if previous is not None:
-            fail(
-                "Hay dos MP3 con el mismo nombre:\n"
-                f"    {previous.name}\n"
-                f"    {mp3.name}"
-            )
-        seen_mp3[mp3.stem] = mp3
-
-    srt_by_stem: dict[str, Path] = {}
-    for srt in srts:
-        previous = srt_by_stem.get(srt.stem)
-        if previous is not None:
-            fail(
-                "Hay dos SRT con el mismo nombre:\n"
-                f"    {previous.name}\n"
-                f"    {srt.name}"
-            )
-        srt_by_stem[srt.stem] = srt
-
+    srt_by_stem = {srt.stem: srt for srt in srts}
     pairs = []
-    missing_srt = []
     for mp3 in mp3s:
-        srt = srt_by_stem.pop(mp3.stem, None)
-        if srt is None:
-            missing_srt.append(mp3.name)
-        else:
-            pairs.append((mp3, srt))
-
-    if missing_srt or srt_by_stem:
-        lines = ["No pude emparejar todos los archivos por el nombre."]
-        if missing_srt:
-            lines.append("MP3 sin SRT: " + ", ".join(missing_srt))
-        if srt_by_stem:
-            lines.append(
-                "SRT sin MP3: " + ", ".join(path.name for path in srt_by_stem.values())
-            )
-        lines.append("Con varios archivos, el .mp3 y el .srt tienen que llamarse igual.")
-        fail("\n".join(lines))
-
+        pairs.append((mp3, srt_by_stem.get(mp3.stem)))
     return pairs
 
 
-def resolve_pairs(args: argparse.Namespace) -> list[tuple[Path, Path]]:
+def resolve_cut_inputs(args: argparse.Namespace) -> list[tuple[Path, Path | None]]:
     has_mp3 = args.mp3 is not None
     has_srt = args.srt is not None
-    if has_mp3 != has_srt:
+    if has_srt and not has_mp3:
         fail(
-            "Pasa el MP3 y el SRT juntos, o no pases ninguno para leer data/.\n"
-            "    python3 translate_audios.py\n"
-            "    python3 translate_audios.py episode.mp3 episode.srt"
+            "Pasa el MP3 junto con el SRT, o no pases ninguno para leer data/.\n"
+            "    python3 translate_audios.py --cut\n"
+            "    python3 translate_audios.py --cut episode.mp3"
         )
-    if has_mp3:
+    if has_mp3 and has_srt:
         mp3_file = require_file(args.mp3, ".mp3", "MP3")
         srt_file = require_file(args.srt, ".srt", "SRT")
         if mp3_file == srt_file:
             fail("El MP3 y el SRT son el mismo archivo.")
         return [(mp3_file, srt_file)]
+    if has_mp3:
+        mp3_file = require_file(args.mp3, ".mp3", "MP3")
+        sibling = mp3_file.with_suffix(".srt")
+        return [(mp3_file, sibling if sibling.is_file() else None)]
 
-    raw_dir = args.raw if args.raw is not None else DEFAULT_RAW_DIR
-    return discover_pairs(raw_dir)
+    raw_dir = (args.raw if args.raw is not None else DEFAULT_RAW_DIR).expanduser().resolve()
+    return pair_cut_inputs(discover_mp3s(raw_dir), raw_dir)
+
+
+def ensure_cut_srt(mp3_file: Path, srt_file: Path | None) -> Path:
+    if srt_file is not None and srt_file.is_file():
+        return srt_file
+    from make_srt import make_work_srt
+    from terminal_ui import generating_srt, print_muted, show_srt
+
+    work_srt = mp3_file.with_suffix(".srt")
+    print_muted(f"No hay SRT para {mp3_file.name}. Lo genero con Whisper.")
+    with generating_srt():
+        make_work_srt(mp3_file, work_srt)
+    show_srt(work_srt)
+    return work_srt
 
 
 def load_subtitles(pysrt, srt_file: Path):
@@ -1077,6 +1061,78 @@ def run_guided_cut(
         pause_to_fix_srt(srt_path)
 
 
+def list_batch_folders(batch_dir: Path) -> list[Path]:
+    folders = []
+    for path in sorted(batch_dir.iterdir(), key=lambda item: item.name.casefold()):
+        if not path.is_dir() or path.name.startswith("."):
+            continue
+        if list_media(path, ".mp3"):
+            folders.append(path)
+    return folders
+
+
+def choose_batch_source(batch_dir: Path) -> tuple[Path, str]:
+    from terminal_ui import ask_select, pause_clean_batches, print_muted, print_warn
+
+    batch_dir.mkdir(parents=True, exist_ok=True)
+    while True:
+        folders = list_batch_folders(batch_dir)
+        loose = list_media(batch_dir, ".mp3")
+        if folders and loose:
+            pause_clean_batches(batch_dir)
+            continue
+        if folders:
+            labels = [folder.name for folder in folders]
+            choice = ask_select("Elige la carpeta del lote:", labels)
+            return batch_dir / choice, choice
+        if loose:
+            print_warn("No hay carpetas en data/batches/. Trabajo con los MP3 sueltos.")
+            return batch_dir, "batches"
+        print_muted("No hay MP3 en data/batches/.")
+        fail(
+            "Copia los MP3 a data/batches/ o a una carpeta dentro de data/batches/, "
+            "y vuelve a ejecutar."
+        )
+
+
+def run_batch_flow(args: argparse.Namespace) -> None:
+    from terminal_ui import pause_for_batch_review, print_ok
+
+    source_dir, batch_name = choose_batch_source(DEFAULT_BATCH_DIR)
+    mp3s = list_media(source_dir, ".mp3")
+    if not mp3s:
+        fail(f"No hay MP3 en {display_path(source_dir)}.")
+
+    prepared = []
+    for mp3_path in mp3s:
+        srt_path = choose_work_srt(mp3_path)
+        prepared.append((mp3_path, srt_path))
+
+    pause_for_batch_review(source_dir, [mp3_path.name for mp3_path, _srt in prepared])
+
+    output_root = (
+        args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
+    ).expanduser().resolve() / batch_name
+    create_tsv, kind, create_zip = resolve_guided_outputs()
+    engine = build_guided_engine(args, kind)
+    pysrt = ensure_python_packages()
+
+    for mp3_path, srt_path in prepared:
+        if not mp3_path.is_file() or not srt_path.is_file():
+            fail(f"Después de la pausa faltan el MP3 o el SRT de {mp3_path.name}.")
+        process_pair(
+            (mp3_path, srt_path),
+            args,
+            pysrt,
+            engine,
+            output_root,
+            create_zip,
+            create_tsv,
+        )
+
+    print_ok(f"[ok]El lote quedó en[/ok] {markup(display_path(output_root))}")
+
+
 def run_prepare_flow(args: argparse.Namespace) -> None:
     from anki_media import (
         copy_mp3_to_raw,
@@ -1097,6 +1153,14 @@ def run_prepare_flow(args: argparse.Namespace) -> None:
     show_prepare_banner()
 
     try:
+        mode = ask_select(
+            "¿Qué quieres procesar?",
+            ["Un solo archivo", "Varios archivos"],
+        )
+        if mode == "Varios archivos":
+            run_batch_flow(args)
+            return
+
         source = ask_select(
             "¿De dónde viene el audio?",
             ["Anki", "Ya está en data"],
@@ -1169,7 +1233,8 @@ def run_cut_flow(args: argparse.Namespace) -> None:
 
     pysrt = ensure_python_packages()
     show_banner(args.source, args.target)
-    pairs = resolve_pairs(args)
+    pending = resolve_cut_inputs(args)
+    pairs = [(mp3_file, ensure_cut_srt(mp3_file, srt_file)) for mp3_file, srt_file in pending]
     output_root = args.output if args.output is not None else DEFAULT_OUTPUT_ROOT
 
     raw_dir = (args.raw if args.raw is not None else DEFAULT_RAW_DIR).expanduser().resolve()
@@ -1240,6 +1305,8 @@ def main() -> None:
             fail(str(exc))
         return
 
+    if args.srt is not None and args.mp3 is None:
+        fail("Pasa también el MP3. El SRT solo no basta.")
     wants_cut = args.cut or (args.mp3 is not None and args.srt is not None)
     if wants_cut:
         run_cut_flow(args)

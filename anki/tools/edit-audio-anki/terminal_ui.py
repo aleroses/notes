@@ -79,9 +79,9 @@ def show_prepare_banner() -> None:
     CONSOLE.print()
     CONSOLE.print(Panel(
         "[bold]Copia el audio, genera el SRT con Whisper y corta una o varias líneas[/bold]\n"
-        "[muted]Una línea puede volver a Anki si el audio vino de Anki. Varias líneas se quedan en data/output_files[/muted]",
+        "[muted]Un archivo se elige en data/. Varios archivos salen de data/batches/.[/muted]",
         title="edit-audio-anki",
-        subtitle="un audio",
+        subtitle="un audio o un lote",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2),
@@ -166,6 +166,35 @@ def ask_which_srt() -> str:
         "¿Qué SRT uso para el corte?",
         ["Usar el SRT anterior", "Usar el SRT nuevo"],
     )
+
+
+def pause_clean_batches(batch_dir: Path) -> None:
+    require_tty()
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[warn]Hay MP3 sueltos y carpetas en[/warn] {markup(display_path(batch_dir))}\n"
+        "[muted]Deja cada lote en su carpeta, o quita los MP3 sueltos. Luego pulsa Enter.[/muted]",
+        title="Ordena data/batches",
+        border_style="yellow",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+    input("Cuando data/batches/ esté ordenada, pulsa Enter: ")
+
+
+def pause_for_batch_review(folder: Path, names: list[str]) -> None:
+    listed = "\n".join(f"[ok]{markup(name)}[/ok]" for name in names)
+    CONSOLE.print()
+    CONSOLE.print(Panel(
+        f"[ok]Carpeta[/ok]  {markup(display_path(folder))}\n"
+        f"{listed}\n"
+        "[muted]Abre los MP3 y los SRT, corrige si hace falta y vuelve aquí.[/muted]",
+        title="Pausa para revisar el lote",
+        border_style="cyan",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
+    ask_select("Cuando termines de revisar:", ["Continuar"])
 
 
 def pause_for_review(mp3_path: Path, srt_path: Path) -> None:

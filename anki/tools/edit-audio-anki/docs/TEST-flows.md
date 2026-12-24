@@ -20,32 +20,41 @@ source .venv/bin/activate
    - un MP3 con más de una frase y una pausa interna de 0,45 s o más
    - un MP3 suelto en `data/` sin `.srt`, para el flujo de un audio
    - un MP3 suelto en `data/` que ya tenga `.srt`, para comparar el SRT anterior y el nuevo
-   - un `.mp3` y un `.srt` sueltos en `data/`, para `--cut`
+   - un `.mp3` suelto en `data/`, con o sin `.srt`, para `--cut`
+   - una carpeta con MP3 dentro de `data/batches/`, para el lote
+   - MP3 sueltos en `data/batches/`, sin subcarpetas, para el otro modo de lote
    - una carpeta de `scan-deck-silence` con `scan-report.json` y MP3 copiados, para `--from-scan`
 
 Los menús se usan con flechas y Enter. En las casillas, Espacio marca o desmarca y Enter confirma.
 
-## Qué cambió en la etapa 3
+## Qué cambió en la etapa 4
 
 Estas pruebas cubren lo que ya está hecho:
 
 - Sin flags, el margen por defecto es 0,15 s al inicio y 0,20 s al final.
-- El flujo de un audio ya no pregunta si el audio es corto o largo.
-- El flujo de un audio ya no pregunta silencio o Whisper. Siempre transcribe con Whisper.
+- El flujo guiado ya no pregunta si el audio es corto o largo.
+- El flujo guiado ya no pregunta silencio o Whisper. Siempre transcribe con Whisper.
 - El SRT de trabajo se genera siempre.
 - Si ya existe un SRT, la consola muestra el anterior y el nuevo, y se elige con flechas.
 - Una pausa interna de 0,45 s o más parte el audio en varias líneas. Una pausa más corta deja una sola línea.
 - Una línea deja el MP3 con el nombre original. Varias líneas dejan `Line_0001`, `Line_0002`, etc.
-- El flujo de un audio y `--cut` muestran el menú de casillas: `TSV`, `Traducción en TSV` y `ZIP`.
-- `--cut` sigue exigiendo el `.srt`. Si el SRT tiene una sola línea, el corte sale con el nombre original.
+- El flujo guiado y `--cut` muestran el menú de casillas: `TSV`, `Traducción en TSV` y `ZIP`.
+- Al empezar, `python3 translate_audios.py` pregunta si procesar un solo archivo o varios.
+- Un solo archivo se busca en `data/`, o se copia desde Anki.
+- Varios archivos salen de `data/batches/`.
+- Si `data/batches/` tiene carpetas y no tiene MP3 sueltos, se listan las carpetas y se elige una con flechas.
+- Si `data/batches/` solo tiene MP3 sueltos, avisa y trabaja con esos MP3.
+- Si hay carpetas y MP3 sueltos a la vez, pide ordenar la carpeta y espera Enter.
+- En un lote, cada archivo se detecta por separado como una línea o varias.
+- El resultado del lote queda en `data/output_files/<lote>/`.
+- `--cut` ya no exige el `.srt`. Si falta, lo genera con Whisper.
+- Si el SRT de `--cut` tiene una sola línea, el corte sale con el nombre original.
 - Un solo MP3, sin TSV y sin ZIP, queda suelto en `data/output_files/<nombre>.mp3`.
-- Si hay varios MP3, un TSV o un ZIP, todo va dentro de `data/output_files/<nombre>/`.
+- Si hay varios MP3 de un mismo audio, un TSV o un ZIP, todo va dentro de `data/output_files/<nombre>/`.
 - El lote de scan sigue dejando cada recorte en su carpeta, dentro de la carpeta del lote.
 
 Todavía no cambian, y no hay que exigirlos ahora:
 
-- `data/batches/`
-- que `--cut` genere el SRT si falta
 - la copia a Anki en todos los flujos
 - el aviso de varias frases en el lote de scan
 
@@ -55,7 +64,8 @@ Este flujo copia o lee un MP3, genera el SRT con Whisper, pausa, corta una o var
 
 ### Arranque
 
-- [ ] `python3 translate_audios.py` abre el panel y pregunta `¿De dónde viene el audio?` con flechas.
+- [ ] `python3 translate_audios.py` abre el panel y pregunta `¿Qué quieres procesar?` con flechas.
+- [ ] `Un solo archivo` sigue a `¿De dónde viene el audio?`.
 - [ ] `Anki` pide perfil, si hay más de uno, y luego el nombre o una parte del nombre.
 - [ ] `Ya está en data` pide el nombre y usa el MP3 suelto de `data/`.
 - [ ] Si el nombre no existe, avisa y deja escribir otra vez.
@@ -128,16 +138,44 @@ Después de `Continuar` en la pausa:
 - [ ] No pregunta si devolverlo a Anki. Eso todavía es el comportamiento actual.
 - [ ] Si el corte quedó mal, repite solo el corte.
 
-## Flujo 2. MP3 y SRT ya listos: `python3 translate_audios.py --cut`
+## Flujo 2. Lote: `python3 translate_audios.py` y `Varios archivos`
 
-Este flujo no copia desde Anki y no genera el SRT. Hoy sigue exigiendo el `.srt`.
+Este flujo lee `data/batches/`. No copia desde Anki. En esta etapa todavía no pregunta si copiar el resultado a Anki.
+
+### Arranque del lote
+
+- [ ] `Varios archivos` mira `data/batches/`, no los MP3 sueltos de `data/`.
+- [ ] Si hay una o más carpetas con MP3 y no hay MP3 sueltos, lista esas carpetas y deja elegir una con flechas.
+- [ ] Si solo hay MP3 sueltos y no hay carpetas, avisa que no hay carpetas y trabaja con esos MP3.
+- [ ] Si hay carpetas y MP3 sueltos a la vez, pide ordenar `data/batches/` y espera Enter.
+- [ ] Después de Enter, vuelve a revisar `data/batches/`.
+- [ ] Si no hay ningún MP3, avisa y no corta.
+- [ ] Una carpeta vacía, sin MP3, no aparece en la lista.
+
+### SRT y corte del lote
+
+- [ ] Genera con Whisper el SRT de cada MP3 que no lo tenga.
+- [ ] Si un MP3 ya tenía `.srt`, muestra el anterior y el nuevo, y deja elegir con flechas.
+- [ ] Pausa una vez para revisar el lote.
+- [ ] Después de `Continuar`, muestra las casillas una sola vez para todo el lote.
+- [ ] Cada archivo se corta según su propio SRT: una línea o varias.
+- [ ] El resultado queda dentro de `data/output_files/<nombre del lote>/`.
+- [ ] Si el lote eran MP3 sueltos de `data/batches/`, el nombre del lote es `batches`.
+- [ ] Dentro de esa carpeta, un archivo de una línea sin TSV ni ZIP puede quedar como `<nombre>.mp3`.
+- [ ] Un archivo de varias líneas, o uno con TSV o ZIP, queda en su propia subcarpeta.
+- [ ] El lote todavía no pregunta si copiar el resultado a Anki.
+
+## Flujo 3. MP3 ya listo: `python3 translate_audios.py --cut`
+
+Este flujo no copia desde Anki. Si falta el `.srt`, lo genera con Whisper.
 
 ### Preparar
 
-- [ ] El `.mp3` y el `.srt` están sueltos en `data/`, no dentro de una subcarpeta.
-- [ ] El SRT está en UTF-8.
+- [ ] El `.mp3` está suelto en `data/`, no dentro de una subcarpeta.
+- [ ] Si hay `.srt`, está en UTF-8.
 - [ ] `python3 translate_audios.py --cut` abre el panel de corte.
-- [ ] Si falta el `.srt`, avisa y no corta. Generar el SRT que falta llega en una etapa posterior.
+- [ ] Si falta el `.srt`, lo genera con Whisper y sigue el corte.
+- [ ] `python3 translate_audios.py --cut episode.mp3` también genera el SRT si ese MP3 no lo tiene.
 - [ ] Un archivo `nombre.generated.srt` o `.nombre.generated.srt` en `data/` no se toma como subtítulo de `--cut`.
 
 ### Casillas
@@ -173,13 +211,13 @@ Ejecuta `--cut` sin flags.
 - [ ] Con `--start-padding 0.20 --end-padding 0.25`, el panel muestra ese margen.
 - [ ] `--cut` todavía no pregunta si copiar el resultado a Anki.
 
-### Varios archivos, como está hoy
+### Varios archivos en `--cut`
 
 - [ ] Con un solo `.mp3` y un solo `.srt`, los usa aunque los nombres no coincidan.
 - [ ] Con varios, empareja por el mismo nombre y procesa todas las parejas.
-- [ ] Si un MP3 no tiene SRT con el mismo nombre, avisa y no corta.
+- [ ] Si un MP3 no tiene SRT con el mismo nombre, genera ese SRT y sigue.
 
-## Flujo 3. Lote desde scan-deck-silence: `python3 translate_audios.py --from-scan`
+## Flujo 4. Lote desde scan-deck-silence: `python3 translate_audios.py --from-scan`
 
 Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`. En esta etapa el lote sigue igual.
 
@@ -227,7 +265,7 @@ Cuando se implemente una etapa nueva, añade aquí sus pruebas y marca las de la
 | 1 | Margen 0,15 / 0,20 y casillas de `--cut` |
 | 2 | Whisper siempre, SRT de trabajo, una línea o varias |
 | 3 | Un solo MP3 suelto, o carpeta si hay TSV, ZIP o varios archivos |
-| 4 | Un archivo desde `data/` y lotes desde `data/batches/` |
+| 4 | Un archivo desde `data/`, lotes desde `data/batches/`, y `--cut` sin SRT obligatorio |
 | 5 | Copiar a Anki, o no, en todos los cortes |
 | 6 | Lote de scan con las reglas nuevas |
 | 7 | README: clonar, flujos separados y comportamiento nuevo |

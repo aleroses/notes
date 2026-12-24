@@ -11,3 +11,6 @@ data/output_files/*
 !data/scan-batches/
 data/scan-batches/*
 !data/scan-batches/.gitkeep
+!data/batches/
+data/batches/*
+!data/batches/.gitkeep
