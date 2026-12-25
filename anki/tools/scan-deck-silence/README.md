@@ -39,7 +39,7 @@ Este README es la guía principal para usar el programa. Los documentos de `docs
 | `python3-pip` | Instala los paquetes de Python dentro de `.venv`. |
 | `ffmpeg` y `ffprobe` | Miden la duración y el silencio. El paquete `ffmpeg` instala los dos. |
 | Anki ya en uso | Tiene que haber un perfil con decks. El programa lee `~/.local/share/Anki2/`. |
-| Anki cerrado | La colección se lee con más seguridad si Anki no está abierto. |
+| Anki cerrado y sin cambios | El programa abre la colección en solo lectura. Si abres Anki mientras `scan_deck_silence.py` sigue en ejecución, Anki no puede abrir la colección. |
 | Paquetes de `requirements.txt` | `rich` y `questionary`, para paneles, tablas y menús. |
 
 Estos comandos son para Pop!_OS, Ubuntu y otras derivadas de Debian.
@@ -151,7 +151,9 @@ El programa busca carpetas con `collection.anki2` dentro de `~/.local/share/Anki
 
 ### 2. Anki cerrado
 
-Si Anki parece abierto, pide `Ya cerré Anki` o `Salir`. Si solo quedan archivos temporales de la colección (`collection.anki2-wal`, `collection.anki2-shm` o `.lock`) y Anki ya está cerrado, avisa e intenta leer igual.
+Anki tiene que estar cerrado y sin cambios. El programa abre `collection.anki2` en solo lectura y la deja abierta mientras corre. Si Anki parece abierto, pide `Ya cerré Anki` o `Salir`. Si solo quedan archivos temporales de la colección (`collection.anki2-wal`, `collection.anki2-shm` o `.lock`) y Anki ya está cerrado, avisa e intenta leer igual.
+
+Si abres Anki mientras `scan_deck_silence.py` sigue abierto o en ejecución, Anki muestra `Anki was unable to open your collection file` y `anki.errors.DBError: Anki already open, or media currently syncing`. Cierra este programa y vuelve a abrir Anki. La colección no está dañada: no hace falta Open Backup.
 
 ### 3. Deck
 
@@ -221,6 +223,10 @@ Si un archivo falla al medirse, queda en errores de medición y la revisión sig
 
 En la terminal solo se muestran los marcados de la tanda o de la revisión, no la lista completa del deck.
 
+Esta captura es de una corrida del deck `Refold English::2.English | Transcription`. Se eligió otro tiempo, `0.5` segundos, y `Revisar todo de una vez`. El aviso de archivos temporales de la colección puede salir aunque Anki ya esté cerrado. Al terminar la medición, la tabla muestra solo los marcados.
+
+![Arranque, medición y primeros marcados del deck 2.English Transcription](img/corrida-2-english-medicion.png)
+
 ### 7. Tandas, pausa y guardado
 
 Tras cada tanda, salvo en `Revisar todo de una vez`, pregunta:
@@ -261,6 +267,10 @@ flowchart TD
     I --> K
     J --> K
 ```
+
+En la misma corrida, la tabla de marcados sigue hasta el archivo 58. El resumen indica 998 MP3, revisión completa y 58 marcados. Después se eligió `Copiar los MP3 marcados`. La copia dejó 58 archivos en `data/Ghost/Refold-English-2.English-|-Transcription/`. Los originales siguen en `collection.media`.
+
+![Final de marcados, resumen y copia de los 58 MP3](img/corrida-2-english-resumen-copia.png)
 
 ## Cómo retomar
 
@@ -370,6 +380,7 @@ scan-deck-silence/
 ├── terminal_ui.py         banner, menús y tablas
 ├── requirements.txt
 ├── README.md
+├── img/                   capturas de la guía
 ├── docs/                  plan y guías de cada etapa
 └── data/                  informes y copias; no van a Git
 ```
@@ -400,6 +411,7 @@ La colección y los medios se leen. Solo `data/` se escribe.
 - **Falta un paquete de Python:** activa `.venv` y repite `python3 -m pip install -r requirements.txt`.
 - **No encontré perfiles:** el programa lee `~/.local/share/Anki2/`. Tiene que haber un perfil de Anki ya en uso, con decks.
 - **Anki está abierto:** ciérralo y confirma en el menú.
+- **Anki muestra `Anki already open, or media currently syncing`:** `scan_deck_silence.py` sigue abierto y tiene la colección. Cierra este programa y vuelve a abrir Anki. No uses Open Backup.
 - **No pude leer la colección:** cierra Anki y vuelve a ejecutar.
 - **No hay decks con ese fragmento:** escribe otra parte del nombre.
 - **Hay demasiadas coincidencias:** escribe un fragmento más largo.
