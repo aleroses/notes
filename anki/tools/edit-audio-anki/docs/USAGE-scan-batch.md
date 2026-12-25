@@ -19,7 +19,7 @@ Guarda el avance. Puedes parar y retomar otro día.
 
 - No modifica `scan-deck-silence`.
 - No cambia `python3 edit_audio_anki.py` ni `--cut`.
-- No parte el audio por líneas. Cada tarjeta de Anki sigue usando el mismo nombre de archivo.
+- Si un clip parece tener varias frases, pregunta si deja el nombre original o lo parte en `Line_0001`.
 - No pisa un `nombre_old.mp3` que ya exista.
 
 ## Qué tienes que tener listo
@@ -72,7 +72,7 @@ python3 edit_audio_anki.py --from-scan '../scan-deck-silence/data/Ghost/Refold-E
 
 5. Si esa tanda ya tenía avance, elige `Retomar donde se dejó` o `Empezar de nuevo`. Empezar de nuevo borra solo la carpeta de trabajo de ese deck. No toca Anki ni `scan-deck-silence`.
 6. Espera a que genere los SRT y recorte todos los MP3. Whisper tarda. El avance se guarda archivo por archivo.
-7. Abre la carpeta de trabajo y escucha los recortes. Los originales de Anki siguen igual hasta que confirmes la devolución.
+7. Abre `output/` y escucha los recortes. Los MP3 están juntos y, si pediste TSV, hay un solo archivo para revisar la tanda. Los originales de Anki siguen igual hasta que confirmes la devolución.
 8. Si uno quedó mal, elige `Corregir un archivo`, escribe el nombre o una parte, corrige el SRT, guarda y pide recortar solo ese.
 9. Cuando la tanda esté bien, elige `La tanda quedó bien`.
 10. Cierra Anki si sigue abierto. Confirma la devolución.
@@ -86,9 +86,12 @@ edit-audio-anki/data/scan-batches/Ghost/Refold-English-1k-English-|-Transcriptio
 ├── nombre.mp3
 ├── nombre.srt
 └── output/
-    └── nombre/
-        └── nombre.mp3
+    ├── nombre.mp3
+    ├── otro.mp3
+    └── Refold-English-1k-English-|-Transcription_anki.tsv
 ```
+
+Todos los MP3 cortados van juntos en `output/`. No hay una carpeta por audio. Si pediste TSV, ese único archivo tiene los textos de toda la tanda.
 
 Los nombres de carpeta cambian espacios y `::` por `-`, igual que en `scan-deck-silence`. El perfil y el deck reales salen de `scan-report.json`.
 

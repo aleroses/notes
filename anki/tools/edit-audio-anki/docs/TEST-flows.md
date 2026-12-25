@@ -81,7 +81,7 @@ Estas pruebas cubren lo que ya está hecho:
 - Un clip de scan de una frase sigue con el nombre original.
 - Si eliges dejar el nombre original, el corte usa el inicio de la primera línea y el final de la última.
 - Si eliges partirlo, salen `Line_0001`, `Line_0002`, etc. y esos nombres se copian a Anki.
-- En el lote de scan, un solo MP3 sin TSV ni ZIP queda suelto en `output/<nombre>.mp3`. Si hay varias líneas, un TSV o un ZIP, va en `output/<nombre>/`.
+- En el lote de scan, todos los MP3 cortados quedan juntos en `output/`. Si pediste TSV, hay un solo archivo con los textos de toda la tanda.
 
 La etapa 6 ya cubre el lote de scan. El README se actualiza en la etapa 7.
 
@@ -291,8 +291,10 @@ Este flujo recorta los MP3 marcados de un deck. No modifica `scan-deck-silence`.
 - [ ] Después de los SRT, muestra el menú `TSV: oración original y [sound:archivo.mp3]`, `TSV + traducción: oración original, traducción al español y [sound:archivo.mp3]`, `ZIP: todo en un comprimido` y `Nada: solo los MP3 cortados` una vez para la tanda. Se elige con flechas y Enter.
 - [ ] Sin flags, el margen es 0,15 s antes y 0,20 s después.
 - [ ] Con `--from-scan --start-padding 0.20 --end-padding 0.25`, usa ese margen.
-- [ ] Si eliges `Nada`, un clip de una línea queda suelto en `output/<nombre>.mp3`.
-- [ ] Si partes el clip, o eliges TSV, TSV + traducción o ZIP, el resultado queda en `output/<nombre>/`.
+- [ ] Todos los MP3 cortados quedan juntos en `output/`, sin una carpeta por audio.
+- [ ] Si partes un clip, sus cortes quedan sueltos como `<nombre>_Line_0001.mp3`, `<nombre>_Line_0002.mp3`, etc.
+- [ ] Si pediste TSV, hay un solo archivo `<nombre de la carpeta del deck>_anki.tsv` con los textos de todos los MP3.
+- [ ] Si pediste ZIP, hay un solo `<nombre de la carpeta del deck>_package.zip`.
 - [ ] Tras el corte, el menú ofrece `La tanda quedó bien`, `Corregir un archivo` y `Parar y guardar`.
 - [ ] `Corregir un archivo` deja corregir el SRT y repetir solo ese corte.
 - [ ] `Parar y guardar` no cambia Anki. Al volver a entrar, ofrece `Retomar donde se dejó`.

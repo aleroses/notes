@@ -18,7 +18,7 @@ Esta carpeta tiene estos flujos.
 	- `python3 edit_audio_anki.py --from-scan`.
 	- Recorta los MP3 marcados de un deck. Si un clip parece tener varias frases, pregunta si deja el nombre original o lo parte.
 
-Los resultados de un audio o de `--cut` aparecen en `data/output_files/`. El lote de `data/batches/` también deja el resultado ahí, dentro de la carpeta del lote: todos los MP3 cortados y un solo TSV. El lote de scan trabaja en `data/scan-batches/`.
+Los resultados de un audio o de `--cut` aparecen en `data/output_files/`. El lote de `data/batches/` también deja el resultado ahí, dentro de la carpeta del lote: todos los MP3 cortados y un solo TSV. El lote de scan trabaja en `data/scan-batches/` y deja todos los MP3 juntos en `output/`, con un solo TSV.
 
 Los planes y las notas de etapa siguen en `docs/`. El uso diario está en este README.
 
@@ -610,7 +610,7 @@ Whisper tarda. Un clip de una frase conserva el nombre original. Si un clip pare
 | `Dejarlo con el nombre original` | Corta un solo MP3, desde el inicio de la primera línea hasta el final de la última |
 | `Partirlo en Line_0001, Line_0002, etc.` | Deja un MP3 por línea, con esos nombres |
 
-Después muestra el menú de archivos extra una vez para la tanda. Cuando termina el corte, abre `output/` y escucha. Los originales de Anki siguen igual hasta que aceptes copiar.
+Después muestra el menú de archivos extra una vez para la tanda. Cuando termina el corte, abre `output/` y escucha. Todos los MP3 están juntos en esa carpeta. Si pediste TSV, hay un solo archivo con los textos de toda la tanda. Los originales de Anki siguen igual hasta que aceptes copiar.
 
 Después de escuchar, el menú ofrece `La tanda quedó bien`, `Corregir un archivo` o `Parar y guardar`. Si uno quedó mal, elige `Corregir un archivo`, escribe el nombre o una parte, corrige el SRT y pide repetir solo ese corte. Si el SRT corregido tiene varias líneas, vuelve a preguntar si dejas el nombre original o partes el clip.
 
@@ -641,7 +641,7 @@ Arriba ves el panel del lote. Si no pasaste la carpeta, eliges el deck con las f
 
 #### Resultado
 
-Cada archivo de la tanda queda en la carpeta de trabajo de ese deck. Un clip de una línea, sin TSV ni ZIP, queda suelto:
+El resultado queda en la carpeta de trabajo de ese deck. Todos los MP3 cortados van juntos en `output/`. No se crea una subcarpeta por cada audio. Si pediste TSV, hay un solo archivo, `<nombre de la carpeta del deck>_anki.tsv`, con los textos de todos los MP3. Si un audio tiene varias líneas y lo partes, sus cortes se llaman `<nombre>_Line_0001.mp3`, `<nombre>_Line_0002.mp3`, etc. Si pediste ZIP, hay un solo comprimido, `<nombre de la carpeta del deck>_package.zip`.
 
 ```text
 edit-audio-anki/data/scan-batches/Ghost/Refold-English-1k-English-|-Transcription/
@@ -649,10 +649,10 @@ edit-audio-anki/data/scan-batches/Ghost/Refold-English-1k-English-|-Transcriptio
 ├── nombre.mp3
 ├── nombre.srt
 └── output/
-    └── nombre.mp3
+    ├── nombre.mp3
+    ├── otro.mp3
+    └── Refold-English-1k-English-|-Transcription_anki.tsv
 ```
-
-Si partes el clip, o eliges TSV, TSV + traducción o ZIP, el resultado queda en `output/<nombre>/`.
 
 Los nombres de carpeta cambian espacios y `::` por `-`, igual que en `scan-deck-silence`. El perfil y el deck reales salen de `scan-report.json`.
 
