@@ -1,6 +1,7 @@
 .venv/
 .env
 .env.*
+.deepl_key
 __pycache__/
 salida/
 data/*

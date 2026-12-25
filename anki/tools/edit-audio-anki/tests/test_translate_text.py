@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -12,6 +15,8 @@ from translate_text import (
     deepl_source,
     deepl_target,
     error_line,
+    load_deepl_key,
+    save_deepl_key,
     scrub,
 )
 
@@ -55,6 +60,25 @@ class TranslateHelperTests(unittest.TestCase):
             engine = build_engine("deepl", "en", "es", "dummy-key:fx")
         self.assertEqual(engine["kind"], "deepl")
         self.assertEqual(engine["client"].key, "dummy-key:fx")
+
+    def test_saved_deepl_key_is_reused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / ".deepl_key"
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("DEEPL_API_KEY", None)
+                save_deepl_key("dummy-key:fx", path)
+                os.environ.pop("DEEPL_API_KEY", None)
+                self.assertEqual(load_deepl_key(path), "dummy-key:fx")
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                os.environ.pop("DEEPL_API_KEY", None)
+
+    def test_environment_key_wins_over_saved_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / ".deepl_key"
+            save_deepl_key("saved-key:fx", path)
+            with patch.dict(os.environ, {"DEEPL_API_KEY": "env-key:fx"}):
+                self.assertEqual(load_deepl_key(path), "env-key:fx")
+            os.environ.pop("DEEPL_API_KEY", None)
 
 
 if __name__ == "__main__":

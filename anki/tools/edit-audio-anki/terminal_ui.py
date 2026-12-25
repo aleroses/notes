@@ -328,13 +328,13 @@ def ask_zip() -> bool:
 
 
 def ask_deepl_key() -> str:
-    import os
+    from translate_text import load_deepl_key, save_deepl_key
 
-    key = os.environ.get("DEEPL_API_KEY", "").strip()
+    key = load_deepl_key()
     if key:
         print_muted(
-            "DeepL usará DEEPL_API_KEY del entorno. "
-            "Este script no la escribe en ningún archivo."
+            "DeepL usará la clave ya indicada. "
+            "No hace falta escribirla otra vez."
         )
         return key
 
@@ -349,9 +349,10 @@ def ask_deepl_key() -> str:
     key = answer.strip()
     if not key:
         raise RuntimeError("La clave de DeepL está vacía.")
+    save_deepl_key(key)
     print_muted(
-        "La clave solo vive en esta ejecución. "
-        "No se guarda en disco y desaparece al terminar."
+        "La clave queda guardada en esta carpeta, fuera de Git. "
+        "Las siguientes traducciones con DeepL la reutilizan."
     )
     return key
 

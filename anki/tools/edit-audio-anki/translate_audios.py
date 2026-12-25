@@ -10,7 +10,7 @@ Reads data/ and writes data/output_files/<name>/.
 A MP3 and an SRT can also be passed on the command line.
 
 Translation is optional: --translator none, google, or deepl.
-Google needs no key. A DeepL key stays in memory for this run and is never written to disk.
+Google needs no key. A DeepL key is asked once and then reused from a local file that Git ignores.
 The ZIP is optional. Without --zip or --no-zip, the script asks in the terminal.
 
 TSV columns, without a header:
@@ -403,20 +403,21 @@ def ask_translator() -> str:
 
 def deepl_api_key() -> str:
     from rich.prompt import Prompt
+    from translate_text import load_deepl_key, save_deepl_key
 
-    key = os.environ.get("DEEPL_API_KEY", "").strip()
+    key = load_deepl_key()
     if key:
         CONSOLE.print(
-            "[muted]DeepL usará DEEPL_API_KEY del entorno. "
-            "Este script no la escribe en ningún archivo.[/muted]"
+            "[muted]DeepL usará la clave ya indicada. "
+            "No hace falta escribirla otra vez.[/muted]"
         )
         return key
 
     if not sys.stdin.isatty():
         fail(
             "Para DeepL hace falta escribir la clave en la terminal, "
-            "o definir DEEPL_API_KEY en el entorno.\n"
-            "El script no guarda la clave en un archivo."
+            "definir DEEPL_API_KEY en el entorno, "
+            "o tener la clave guardada de una ejecución anterior."
         )
 
     CONSOLE.print()
@@ -430,9 +431,10 @@ def deepl_api_key() -> str:
         fail("La clave de DeepL no llegó.")
     if not key:
         fail("La clave de DeepL está vacía.")
+    save_deepl_key(key)
     CONSOLE.print(
-        "[muted]La clave solo vive en esta ejecución. "
-        "No se guarda en disco y desaparece al terminar.[/muted]"
+        "[muted]La clave queda guardada en esta carpeta, fuera de Git. "
+        "Las siguientes traducciones con DeepL la reutilizan.[/muted]"
     )
     return key
 
@@ -1192,7 +1194,83 @@ def choose_batch_source(batch_dir: Path) -> tuple[Path, str]:
         )
 
 
+def batch_tsv_path(output_dir: Path, batch_name: str) -> Path:
+    return output_dir / f"{batch_name}_anki.tsv"
+
+
+def batch_zip_path(output_dir: Path, batch_name: str) -> Path:
+    return output_dir / f"{batch_name}_package.zip"
+
+
+def prepare_batch_output(output_dir: Path, inputs: list[Path]) -> bool:
+    """Replace the batch result folder. Inputs must stay outside it."""
+    resolved = output_dir.expanduser().resolve()
+    for src in inputs:
+        source = src.resolve()
+        if source == resolved or resolved in source.parents:
+            fail(
+                "El archivo de entrada está dentro de la carpeta de salida.\n"
+                f"    {source}\n"
+                "Muévelo fuera de la carpeta del lote y vuelve a ejecutar."
+            )
+    replaced = resolved.exists()
+    if resolved.is_dir():
+        shutil.rmtree(resolved)
+    elif resolved.exists():
+        resolved.unlink()
+    resolved.mkdir(parents=True)
+    return replaced
+
+
+def cut_batch_file(
+    mp3_path: Path,
+    srt_path: Path,
+    output_dir: Path,
+    args: argparse.Namespace,
+    engine: dict,
+    create_tsv: bool,
+) -> tuple[list[Path], list[list[str]], int]:
+    """Cut one batch MP3 into the shared result folder and return its TSV rows."""
+    from anki_export import cut_audio_name
+    from cut_audio import cut_clip, padded_bounds, read_srt_cues
+    from make_srt import audio_duration
+
+    cues = read_srt_cues(srt_path)
+    duration = audio_duration(mp3_path)
+    jobs = []
+    cue_count = len(cues)
+    for cue in cues:
+        start, end = padded_bounds(
+            cue["start"],
+            cue["end"],
+            duration,
+            args.start_padding,
+            args.end_padding,
+        )
+        audio_name = cut_audio_name(mp3_path.stem, cue["index"], cue_count)
+        output_audio = output_dir / audio_name
+        if output_audio.exists():
+            fail(
+                f"El lote ya tiene {audio_name}. "
+                "Dos audios no pueden dejar el mismo nombre de corte."
+            )
+        cut_clip(mp3_path, start, end - start, output_audio)
+        jobs.append({
+            "index": cue["index"],
+            "text": cue["text"],
+            "audio_name": audio_name,
+            "audio_path": output_audio,
+        })
+
+    rows: list[list[str]] = []
+    failed = 0
+    if create_tsv:
+        rows, failed = translate_jobs(engine, jobs, args.source, args.target)
+    return [job["audio_path"] for job in jobs], rows, failed
+
+
 def run_batch_flow(args: argparse.Namespace) -> None:
+    from anki_export import write_tsv, write_zip
     from terminal_ui import pause_for_batch_review, print_ok
 
     source_dir, batch_name = choose_batch_source(DEFAULT_BATCH_DIR)
@@ -1212,22 +1290,44 @@ def run_batch_flow(args: argparse.Namespace) -> None:
     ).expanduser().resolve() / batch_name
     create_tsv, kind, create_zip = resolve_guided_outputs()
     engine = build_guided_engine(args, kind)
-    pysrt = ensure_python_packages()
+
+    inputs = [path for pair in prepared for path in pair]
+    if prepare_batch_output(output_root, inputs):
+        print_ok(
+            f"[warn]Reemplacé la salida anterior del lote:[/warn] "
+            f"{markup(display_path(output_root))}"
+        )
 
     cut_mp3s = []
+    tsv_rows: list[list[str]] = []
+    failed = 0
     for mp3_path, srt_path in prepared:
         if not mp3_path.is_file() or not srt_path.is_file():
             fail(f"Después de la pausa faltan el MP3 o el SRT de {mp3_path.name}.")
-        stats = process_pair(
-            (mp3_path, srt_path),
-            args,
-            pysrt,
-            engine,
+        file_mp3s, rows, file_failed = cut_batch_file(
+            mp3_path,
+            srt_path,
             output_root,
-            create_zip,
+            args,
+            engine,
             create_tsv,
         )
-        cut_mp3s.extend(cut_mp3s_from_run(Path(stats["run_dir"])))
+        cut_mp3s.extend(file_mp3s)
+        tsv_rows.extend(rows)
+        failed += file_failed
+
+    tsv_path = None
+    if create_tsv:
+        tsv_path = batch_tsv_path(output_root, batch_name)
+        write_tsv(tsv_path, tsv_rows)
+        print_ok(f"[ok]TSV del lote[/ok] {markup(display_path(tsv_path))}")
+    zip_path = None
+    if create_zip:
+        zip_path = batch_zip_path(output_root, batch_name)
+        write_zip(zip_path, output_root, tsv_path)
+        print_ok(f"[ok]ZIP del lote[/ok] {markup(display_path(zip_path))}")
+    if failed:
+        print_ok(f"[warn]Líneas sin traducción:[/warn] {failed}")
 
     print_ok(f"[ok]El lote quedó en[/ok] {markup(display_path(output_root))}")
     offer_copy_cuts(cut_mp3s, None, output_root, batch=True)

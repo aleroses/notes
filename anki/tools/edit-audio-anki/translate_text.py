@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
+DEEPL_KEY_PATH = Path(__file__).resolve().parent / ".deepl_key"
+
 
 def error_line(exc: Exception) -> str:
     detail = str(exc).splitlines()[0].strip() if str(exc).strip() else exc.__class__.__name__
@@ -45,6 +50,34 @@ def load_google_translator():
             "    python3 -m pip install deep-translator==1.11.4"
         ) from exc
     return GoogleTranslator
+
+
+def load_deepl_key(path: Path | None = None) -> str:
+    """Return the DeepL key from the environment or the local saved file."""
+    env_key = os.environ.get("DEEPL_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    key_path = path or DEEPL_KEY_PATH
+    try:
+        saved = key_path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    if saved:
+        os.environ["DEEPL_API_KEY"] = saved
+    return saved
+
+
+def save_deepl_key(key: str, path: Path | None = None) -> None:
+    """Keep the DeepL key in a local file that Git ignores."""
+    cleaned = key.strip()
+    if not cleaned:
+        raise RuntimeError("La clave de DeepL está vacía.")
+    key_path = path or DEEPL_KEY_PATH
+    fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(cleaned + "\n")
+    os.chmod(key_path, 0o600)
+    os.environ["DEEPL_API_KEY"] = cleaned
 
 
 def load_deepl():

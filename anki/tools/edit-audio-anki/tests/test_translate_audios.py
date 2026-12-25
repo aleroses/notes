@@ -10,10 +10,14 @@ from unittest.mock import patch
 import pysrt
 
 from translate_audios import (
+    batch_tsv_path,
+    batch_zip_path,
+    cut_batch_file,
     list_batch_folders,
     list_media,
     pair_cut_inputs,
     plan_cuts,
+    prepare_batch_output,
     uses_parent_folder,
 )
 
@@ -75,6 +79,110 @@ class LayoutTests(unittest.TestCase):
             touch(ready / "episode.mp3")
             folders = list_batch_folders(batch)
         self.assertEqual([path.name for path in folders], ["lesson"])
+
+    def test_batch_uses_one_tsv_and_one_zip_name(self):
+        output = Path("/tmp/output_files/lesson")
+        self.assertEqual(batch_tsv_path(output, "lesson"), output / "lesson_anki.tsv")
+        self.assertEqual(batch_zip_path(output, "lesson"), output / "lesson_package.zip")
+
+    def test_batch_output_replaces_old_per_file_folders(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "batches"
+            old = output / "episode"
+            old.mkdir(parents=True)
+            touch(old / "episode.mp3")
+            touch(old / "episode_anki.tsv")
+            source = root / "episode.mp3"
+            touch(source)
+            replaced = prepare_batch_output(output, [source])
+            leftovers = list(output.iterdir())
+        self.assertTrue(replaced)
+        self.assertEqual(leftovers, [])
+
+    def test_batch_input_inside_output_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "batches"
+            output.mkdir()
+            source = output / "episode.mp3"
+            touch(source)
+            with self.assertRaises(SystemExit):
+                prepare_batch_output(output, [source])
+
+
+class BatchCutTests(unittest.TestCase):
+    def test_two_files_share_one_folder_and_one_tsv(self):
+        from argparse import Namespace
+
+        from anki_export import write_tsv
+
+        one_line = "1\n00:00:00,100 --> 00:00:00,400\nHello there\n"
+        two_lines = (
+            "1\n00:00:00,100 --> 00:00:00,300\nFirst line\n\n"
+            "2\n00:00:00,400 --> 00:00:00,600\nSecond line\n"
+        )
+
+        def fake_cut(_src, _start, _duration, output_audio):
+            output_audio.write_bytes(b"mp3")
+
+        def fake_translate(_engine, jobs, _source, _target):
+            rows = [[job["text"], "", f"[sound:{job['audio_name']}]"] for job in jobs]
+            return rows, 0
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "batches"
+            output.mkdir()
+            first_mp3 = root / "alpha.mp3"
+            second_mp3 = root / "beta.mp3"
+            first_srt = root / "alpha.srt"
+            second_srt = root / "beta.srt"
+            touch(first_mp3)
+            touch(second_mp3)
+            first_srt.write_text(one_line, encoding="utf-8")
+            second_srt.write_text(two_lines, encoding="utf-8")
+            args = Namespace(
+                start_padding=0.15,
+                end_padding=0.20,
+                source="en",
+                target="es",
+            )
+            with (
+                patch("cut_audio.cut_clip", side_effect=fake_cut),
+                patch("make_srt.audio_duration", return_value=2.0),
+                patch("translate_audios.translate_jobs", side_effect=fake_translate),
+            ):
+                first_cuts, first_rows, _failed = cut_batch_file(
+                    first_mp3, first_srt, output, args, {"kind": "none"}, True
+                )
+                second_cuts, second_rows, _failed = cut_batch_file(
+                    second_mp3, second_srt, output, args, {"kind": "none"}, True
+                )
+            tsv_path = batch_tsv_path(output, "batches")
+            write_tsv(tsv_path, first_rows + second_rows)
+            names = sorted(path.name for path in output.iterdir())
+            tsv_text = tsv_path.read_text(encoding="utf-8")
+            cut_names = [path.name for path in first_cuts + second_cuts]
+
+        self.assertEqual(
+            names,
+            [
+                "alpha.mp3",
+                "batches_anki.tsv",
+                "beta_Line_0001.mp3",
+                "beta_Line_0002.mp3",
+            ],
+        )
+        self.assertEqual(
+            cut_names,
+            ["alpha.mp3", "beta_Line_0001.mp3", "beta_Line_0002.mp3"],
+        )
+        self.assertEqual(
+            tsv_text,
+            "Hello there\t\t[sound:alpha.mp3]\n"
+            "First line\t\t[sound:beta_Line_0001.mp3]\n"
+            "Second line\t\t[sound:beta_Line_0002.mp3]\n",
+        )
 
 
 class PlanCutsTests(unittest.TestCase):
