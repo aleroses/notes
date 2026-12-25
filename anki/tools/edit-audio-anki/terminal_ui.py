@@ -508,7 +508,7 @@ def show_scan_batch_summary(
         f"[ok]Marcados[/ok]  {total}\n"
         f"[ok]Recortados[/ok]  {ready}\n"
         f"[ok]Omitidos[/ok]  {skipped}\n"
-        "[muted]Abre los recortes de output/ y escucha. Los originales de Anki siguen igual.[/muted]",
+        "[muted]Abre output/: los MP3 están juntos y, si pediste TSV, hay un solo archivo. Los originales de Anki siguen igual.[/muted]",
         title="Tanda recortada",
         border_style="cyan",
         box=box.ROUNDED,

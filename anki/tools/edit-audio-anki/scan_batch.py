@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import shutil
 from pathlib import Path
 
 from anki_media import copy_mp3_to_raw, search_mp3s
-from cut_audio import cut_long_audio, cut_short_audio, read_srt_cues
+from cut_audio import read_srt_cues
 from make_srt import (
     generated_srt_path,
     leftover_generated_srt_path,
@@ -68,12 +69,34 @@ def output_root_for(work_dir: Path) -> Path:
     return work_dir / "output"
 
 
+def scan_tsv_path(work_dir: Path) -> Path:
+    return output_root_for(work_dir) / f"{work_dir.name}_anki.tsv"
+
+
+def scan_zip_path(work_dir: Path) -> Path:
+    return output_root_for(work_dir) / f"{work_dir.name}_package.zip"
+
+
 def trimmed_path(work_dir: Path, filename: str) -> Path:
     outputs = cut_outputs(work_dir, filename)
     if outputs:
         return outputs[0]
-    mp3_path = work_dir / filename
-    return output_root_for(work_dir) / mp3_path.stem / mp3_path.name
+    return output_root_for(work_dir) / filename
+
+
+def line_cut_paths(root: Path, stem: str) -> list[Path]:
+    if not root.is_dir():
+        return []
+    prefix = f"{stem}_Line_"
+    return sorted(
+        (
+            path for path in root.iterdir()
+            if path.is_file()
+            and path.suffix.lower() == ".mp3"
+            and path.name.startswith(prefix)
+        ),
+        key=lambda path: path.name.casefold(),
+    )
 
 
 def cut_outputs(work_dir: Path, filename: str) -> list[Path]:
@@ -82,6 +105,7 @@ def cut_outputs(work_dir: Path, filename: str) -> list[Path]:
     loose = root / filename
     if loose.is_file():
         found.append(loose)
+    found.extend(line_cut_paths(root, Path(filename).stem))
     folder = root / Path(filename).stem
     if folder.is_dir():
         found.extend(
@@ -94,6 +118,122 @@ def cut_outputs(work_dir: Path, filename: str) -> list[Path]:
             )
         )
     return found
+
+
+def clear_scan_cut(work_dir: Path, filename: str) -> None:
+    """Remove the previous cut of one scan file, including the old per-file folder."""
+    root = output_root_for(work_dir)
+    stem = Path(filename).stem
+    folder = root / stem
+    if folder.is_dir():
+        shutil.rmtree(folder)
+    loose = root / filename
+    if loose.is_file():
+        loose.unlink()
+    for path in line_cut_paths(root, stem):
+        path.unlink()
+
+
+def read_tsv_rows(tsv_path: Path) -> list[list[str]]:
+    if not tsv_path.is_file():
+        return []
+    with tsv_path.open(encoding="utf-8", newline="") as handle:
+        return [row for row in csv.reader(handle, delimiter="\t") if row]
+
+
+def old_file_tsv_path(work_dir: Path, filename: str) -> Path:
+    stem = Path(filename).stem
+    return output_root_for(work_dir) / stem / f"{stem}_anki.tsv"
+
+
+def migrate_old_scan_layout(work_dir: Path, progress: dict) -> bool:
+    """Move an old per-file scan result into the shared output folder."""
+    root = output_root_for(work_dir)
+    if not root.is_dir():
+        return False
+    moved = False
+    for name, state in progress.get("files", {}).items():
+        folder = root / Path(name).stem
+        if not folder.is_dir():
+            continue
+        for mp3_path in sorted(
+            (
+                path for path in folder.iterdir()
+                if path.is_file() and path.suffix.lower() == ".mp3"
+            ),
+            key=lambda path: path.name.casefold(),
+        ):
+            destination = root / mp3_path.name
+            if destination.exists():
+                raise RuntimeError(
+                    f"No pude juntar {mp3_path.name}: ya existe en {root}."
+                )
+            mp3_path.replace(destination)
+            moved = True
+        if not state.get("rows"):
+            rows = read_tsv_rows(old_file_tsv_path(work_dir, name))
+            if rows:
+                state["rows"] = rows
+        shutil.rmtree(folder)
+        moved = True
+    if moved:
+        save_progress(work_dir, progress)
+    return moved
+
+
+def scan_tsv_rows(progress: dict) -> list[list[str]]:
+    rows = []
+    for state in progress.get("files", {}).values():
+        if not state.get("cut") or state.get("error"):
+            continue
+        file_rows = state.get("rows")
+        if isinstance(file_rows, list):
+            rows.extend(file_rows)
+    return rows
+
+
+def inferred_scan_outputs(work_dir: Path, progress: dict) -> tuple[bool, str, bool]:
+    saved = progress.get("outputs")
+    if isinstance(saved, dict) and "tsv" in saved and "zip" in saved:
+        return bool(saved["tsv"]), str(saved.get("translator") or "none"), bool(saved["zip"])
+    root = output_root_for(work_dir)
+    create_tsv = scan_tsv_path(work_dir).is_file()
+    create_zip = scan_zip_path(work_dir).is_file()
+    if root.is_dir():
+        for name in progress.get("files", {}):
+            stem = Path(name).stem
+            folder = root / stem
+            if (folder / f"{stem}_anki.tsv").is_file():
+                create_tsv = True
+            if (folder / f"{stem}_package.zip").is_file():
+                create_zip = True
+    return create_tsv, "none", create_zip
+
+
+def finish_scan_outputs(work_dir: Path, progress: dict) -> None:
+    """Write the shared scan result: loose MP3s, one TSV, and one optional ZIP."""
+    from anki_export import write_tsv, write_zip
+
+    create_tsv, _kind, create_zip = inferred_scan_outputs(work_dir, progress)
+    migrate_old_scan_layout(work_dir, progress)
+    if not create_tsv and scan_tsv_rows(progress):
+        create_tsv = True
+    root = output_root_for(work_dir)
+    if not root.is_dir():
+        return
+    tsv_path = None
+    if create_tsv:
+        tsv_path = scan_tsv_path(work_dir)
+        write_tsv(tsv_path, scan_tsv_rows(progress))
+        print_ok(f"[ok]TSV del lote[/ok] {tsv_path}")
+    zip_path = scan_zip_path(work_dir)
+    if create_zip:
+        write_zip(zip_path, root, tsv_path)
+        print_ok(f"[ok]ZIP del lote[/ok] {zip_path}")
+    elif zip_path.is_file():
+        zip_path.unlink()
+    if any(cut_outputs(work_dir, name) for name in progress.get("files", {})):
+        print_ok(f"[ok]El lote quedó en[/ok] {root}")
 
 
 def progress_path(work_dir: Path) -> Path:
@@ -381,11 +521,16 @@ def cut_one_file(
     start_padding: float,
     end_padding: float,
     create_tsv: bool,
-    create_zip: bool,
     engine: dict,
     args,
-) -> list[Path]:
-    from translate_audios import write_guided_outputs
+) -> tuple[list[Path], list[list[str]], int]:
+    from anki_export import cut_audio_name
+    from cut_audio import cut_clip, padded_bounds, read_srt_bounds
+    from make_srt import audio_duration
+    from translate_audios import translate_jobs
+
+    if start_padding < 0 or end_padding < 0:
+        raise RuntimeError("Los márgenes tienen que ser 0 o mayores.")
 
     mp3_path = work_dir / name
     srt_path = mp3_path.with_suffix(".srt")
@@ -396,42 +541,62 @@ def cut_one_file(
     split = progress_split(work_dir, name)
     use_lines = len(cues) > 1 and split == "lines"
     output_root = output_root_for(work_dir)
+    output_root.mkdir(parents=True, exist_ok=True)
+    clear_scan_cut(work_dir, name)
+    duration = audio_duration(mp3_path)
+    jobs = []
     if use_lines:
-        run_dir, jobs = cut_long_audio(
-            mp3_path,
-            srt_path,
-            output_root,
-            start_padding,
-            end_padding,
-        )
+        cue_count = len(cues)
+        for cue in cues:
+            start, end = padded_bounds(
+                cue["start"],
+                cue["end"],
+                duration,
+                start_padding,
+                end_padding,
+            )
+            audio_name = cut_audio_name(mp3_path.stem, cue["index"], cue_count)
+            output_audio = output_root / audio_name
+            if output_audio.exists():
+                raise RuntimeError(
+                    f"El lote ya tiene {audio_name}. "
+                    "Dos audios no pueden dejar el mismo nombre de corte."
+                )
+            cut_clip(mp3_path, start, end - start, output_audio)
+            jobs.append({
+                "index": cue["index"],
+                "text": cue["text"],
+                "audio_name": audio_name,
+                "audio_path": output_audio,
+            })
     else:
-        loose = not create_tsv and not create_zip
-        output_audio = cut_short_audio(
-            mp3_path,
-            srt_path,
-            output_root,
+        cue_start, cue_end = read_srt_bounds(srt_path)
+        start, end = padded_bounds(
+            cue_start,
+            cue_end,
+            duration,
             start_padding,
             end_padding,
-            loose=loose,
         )
-        run_dir = output_audio if loose else output_audio.parent
-        jobs = [{
+        output_audio = output_root / mp3_path.name
+        if output_audio.exists():
+            raise RuntimeError(
+                f"El lote ya tiene {output_audio.name}. "
+                "Dos audios no pueden dejar el mismo nombre de corte."
+            )
+        cut_clip(mp3_path, start, end - start, output_audio)
+        jobs.append({
             "index": 1,
             "text": cues[0]["text"],
             "audio_name": output_audio.name,
             "audio_path": output_audio,
-        }]
-    if create_tsv or create_zip:
-        write_guided_outputs(
-            run_dir,
-            mp3_path,
-            jobs,
-            engine,
-            args,
-            create_tsv,
-            create_zip,
-        )
-    return [job["audio_path"] for job in jobs]
+        })
+
+    rows: list[list[str]] = []
+    failed = 0
+    if create_tsv:
+        rows, failed = translate_jobs(engine, jobs, args.source, args.target)
+    return [job["audio_path"] for job in jobs], rows, failed
 
 
 def progress_split(work_dir: Path, name: str) -> str:
@@ -458,23 +623,24 @@ def cut_batch_files(
 
     if not pending:
         print_muted("Los recortes de esta tanda ya estaban hechos.")
+        finish_scan_outputs(work_dir, progress)
         return
 
-    create_tsv, kind, create_zip = batch_output_choices(work_dir, progress)
+    create_tsv, kind, _create_zip = batch_output_choices(work_dir, progress)
     from translate_audios import build_guided_engine
 
     engine = build_guided_engine(args, kind)
     print_muted(f"Voy a recortar {len(pending)} MP3.")
+    failed = 0
     for index, name in enumerate(pending, start=1):
         print_muted(f"Corte {index}/{len(pending)}: {name}")
         try:
-            cut_one_file(
+            _outputs, rows, file_failed = cut_one_file(
                 work_dir,
                 name,
                 args.start_padding,
                 args.end_padding,
                 create_tsv,
-                create_zip,
                 engine,
                 args,
             )
@@ -485,8 +651,13 @@ def cut_batch_files(
             save_progress(work_dir, progress)
             continue
         progress["files"][name]["cut"] = True
+        progress["files"][name]["rows"] = rows
         progress["files"][name]["error"] = None
+        failed += file_failed
         save_progress(work_dir, progress)
+    if failed:
+        print_warn(f"Líneas sin traducción: {failed}")
+    finish_scan_outputs(work_dir, progress)
 
 
 def ready_names(work_dir: Path, progress: dict) -> list[str]:
@@ -521,18 +692,17 @@ def recut_one_file(
     pause_to_fix_srt(srt_path)
     progress["files"][mp3_path.name]["split"] = None
     decide_scan_split(work_dir, mp3_path.name, progress)
-    create_tsv, kind, create_zip = batch_output_choices(work_dir, progress)
+    create_tsv, kind, _create_zip = batch_output_choices(work_dir, progress)
     from translate_audios import build_guided_engine
 
     engine = build_guided_engine(args, kind)
     try:
-        outputs = cut_one_file(
+        outputs, rows, _failed = cut_one_file(
             work_dir,
             mp3_path.name,
             args.start_padding,
             args.end_padding,
             create_tsv,
-            create_zip,
             engine,
             args,
         )
@@ -542,9 +712,11 @@ def recut_one_file(
         save_progress(work_dir, progress)
         raise
     progress["files"][mp3_path.name]["cut"] = True
+    progress["files"][mp3_path.name]["rows"] = rows
     progress["files"][mp3_path.name]["returned"] = False
     progress["files"][mp3_path.name]["error"] = None
     save_progress(work_dir, progress)
+    finish_scan_outputs(work_dir, progress)
     show_cut_result(outputs[0])
 
 
