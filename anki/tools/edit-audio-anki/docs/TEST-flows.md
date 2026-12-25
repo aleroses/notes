@@ -63,7 +63,7 @@ Estas pruebas cubren lo que ya está hecho:
 - Si `data/batches/` solo tiene MP3 sueltos, avisa y trabaja con esos MP3.
 - Si hay carpetas y MP3 sueltos a la vez, pide ordenar la carpeta y espera Enter.
 - En un lote, cada archivo se detecta por separado como una línea o varias.
-- El resultado del lote queda en `data/output_files/<lote>/`.
+- El resultado del lote queda en `data/output_files/<lote>/`, con todos los MP3 cortados juntos y, si pediste TSV, un solo `<lote>_anki.tsv`.
 - `--cut` ya no exige el `.srt`. Si falta, lo genera con Whisper.
 - Si el SRT de `--cut` tiene una sola línea, el corte sale con el nombre original.
 - Un solo MP3, sin TSV y sin ZIP, queda suelto en `data/output_files/<nombre>.mp3`.
@@ -133,8 +133,9 @@ Después de `Continuar` en la pausa:
 - [ ] Si eliges `TSV: oración original y [sound:archivo.mp3]`, hay TSV, la columna de traducción queda vacía y no hay ZIP.
 - [ ] Si eliges `TSV + traducción`, pregunta Google o DeepL con flechas, crea el TSV y no crea ZIP.
 - [ ] Si eliges `ZIP: todo en un comprimido`, pregunta Google o DeepL, crea el TSV traducido y el ZIP lleva los MP3 y el TSV.
-- [ ] Si eliges DeepL, pide la clave oculta, salvo que ya exista `DEEPL_API_KEY`.
+- [ ] Si eliges DeepL y todavía no hay clave guardada, pide la clave oculta, salvo que ya exista `DEEPL_API_KEY`.
 - [ ] Con una clave válida, DeepL traduce y no sale `module 'deepl' has no attribute 'Translator'`.
+- [ ] Si vuelves a traducir con DeepL, no pide la clave otra vez.
 - [ ] Si el corte quedó mal, `Repetir solo el corte` no vuelve a preguntar ese menú.
 
 ### Margen
@@ -175,11 +176,15 @@ Después de `Continuar` en la pausa:
 
 Este flujo lee `data/batches/`. No copia desde Anki al empezar. Al terminar, pregunta si copiar los cortes a Anki.
 
+`data/batches/` es la entrada: ahí copias los MP3 originales y ahí queda el SRT de trabajo. `data/output_files/<lote>/` es la salida: cortes, TSV y ZIP. Si el lote eran MP3 sueltos, el nombre del lote es `batches` y la salida es `data/output_files/batches/`. Si el lote era una carpeta, por ejemplo `data/batches/lesson/`, la salida es `data/output_files/lesson/`.
+
 ### Arranque del lote
 
 - [ ] `Varios archivos` mira `data/batches/`, no los MP3 sueltos de `data/`.
 - [ ] Si hay una o más carpetas con MP3 y no hay MP3 sueltos, lista esas carpetas y deja elegir una con flechas.
 - [ ] Si solo hay MP3 sueltos y no hay carpetas, avisa que no hay carpetas y trabaja con esos MP3.
+- [ ] En ese modo, el nombre del lote es `batches` y el resultado queda en `data/output_files/batches/`.
+- [ ] Esa carpeta tiene los MP3 cortados juntos y, si pediste TSV, solo `batches_anki.tsv`.
 - [ ] Si hay carpetas y MP3 sueltos a la vez, pide ordenar `data/batches/` y espera Enter.
 - [ ] Después de Enter, vuelve a revisar `data/batches/`.
 - [ ] Si no hay ningún MP3, avisa y no corta.
@@ -188,14 +193,20 @@ Este flujo lee `data/batches/`. No copia desde Anki al empezar. Al terminar, pre
 ### SRT y corte del lote
 
 - [ ] Siempre genera un SRT de trabajo con Whisper, aunque el MP3 ya tuviera `.srt`.
+- [ ] Ese SRT queda al lado del MP3 original, en `data/batches/` o en la carpeta del lote.
+- [ ] Los MP3 originales se quedan en `data/batches/`. El programa no los mueve.
 - [ ] Si un MP3 ya tenía `.srt`, muestra el anterior y el nuevo, y deja elegir con flechas.
 - [ ] Pausa una vez para revisar el lote.
 - [ ] Después de `Continuar`, muestra el menú de archivos extra una sola vez para todo el lote.
 - [ ] Cada archivo se corta según su propio SRT: una línea o varias.
 - [ ] El resultado queda dentro de `data/output_files/<nombre del lote>/`.
-- [ ] Si el lote eran MP3 sueltos de `data/batches/`, el nombre del lote es `batches`.
-- [ ] Dentro de esa carpeta, un archivo de una línea sin TSV ni ZIP puede quedar como `<nombre>.mp3`.
-- [ ] Un archivo de varias líneas, o uno con TSV o ZIP, queda en su propia subcarpeta.
+- [ ] Si el lote eran MP3 sueltos de `data/batches/`, el nombre del lote es `batches` y la salida es `data/output_files/batches/`.
+- [ ] Si el lote era una carpeta, por ejemplo `data/batches/lesson/`, la salida es `data/output_files/lesson/`.
+- [ ] Todos los MP3 cortados quedan juntos en esa carpeta. No hay una subcarpeta por cada audio.
+- [ ] Un audio de varias líneas deja `<nombre>_Line_0001.mp3`, `<nombre>_Line_0002.mp3`, etc. en esa misma carpeta.
+- [ ] Si pediste TSV, hay un solo archivo `<nombre del lote>_anki.tsv` con los textos de todos los MP3.
+- [ ] Si pediste ZIP, hay un solo `<nombre del lote>_package.zip` con todos los MP3 y el TSV.
+- [ ] Los resultados no quedan dentro de `data/batches/`.
 - [ ] Al terminar, pregunta `¿Copio los cortes a Anki?`.
 - [ ] Si no aceptas, los recortes se quedan en `data/output_files/<lote>/` y Anki no cambia.
 - [ ] Si aceptas, pide el perfil, espera a que Anki esté cerrado y copia cada MP3 cortado.
@@ -227,8 +238,9 @@ Ejecuta `--cut` sin flags.
 - [ ] Si eliges `TSV: oración original y [sound:archivo.mp3]`, hay TSV, la columna de traducción queda vacía y no hay ZIP. Todo queda en `data/output_files/<nombre>/`.
 - [ ] Si eliges `TSV + traducción`, pregunta Google o DeepL, crea el TSV y no crea ZIP. Todo queda en `data/output_files/<nombre>/`.
 - [ ] Si eliges `ZIP: todo en un comprimido`, pregunta Google o DeepL, crea el TSV traducido y el ZIP lleva los MP3 y el TSV. Todo queda en `data/output_files/<nombre>/`.
-- [ ] Si eliges DeepL, pide la clave oculta, salvo que ya exista `DEEPL_API_KEY`.
+- [ ] Si eliges DeepL y todavía no hay clave guardada, pide la clave oculta, salvo que ya exista `DEEPL_API_KEY`.
 - [ ] Con una clave válida, DeepL traduce y no sale `module 'deepl' has no attribute 'Translator'`.
+- [ ] Si vuelves a traducir con DeepL, no pide la clave otra vez.
 
 ### Flags que saltan la pregunta
 

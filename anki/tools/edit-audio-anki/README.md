@@ -18,7 +18,7 @@ Esta carpeta tiene estos flujos.
 	- `python3 edit_audio_anki.py --from-scan`.
 	- Recorta los MP3 marcados de un deck. Si un clip parece tener varias frases, pregunta si deja el nombre original o lo parte.
 
-Los resultados de un audio o de `--cut` aparecen en `data/output_files/`. El lote de `data/batches/` también deja el resultado ahí, dentro de la carpeta del lote. El lote de scan trabaja en `data/scan-batches/`.
+Los resultados de un audio o de `--cut` aparecen en `data/output_files/`. El lote de `data/batches/` también deja el resultado ahí, dentro de la carpeta del lote: todos los MP3 cortados y un solo TSV. El lote de scan trabaja en `data/scan-batches/`.
 
 Los planes y las notas de etapa siguen en `docs/`. El uso diario está en este README.
 
@@ -36,7 +36,7 @@ Hace falta:
 
 Los comandos de instalación son para Pop!_OS, Ubuntu y otras derivadas de Debian.
 
-En la terminal, las decisiones se eligen con las flechas y Enter. El nombre del MP3 se escribe para buscarlo. La clave de DeepL se escribe oculta. `--translator`, `--zip` y `--no-zip` pueden saltarse parte de la pregunta de `--cut`.
+En la terminal, las decisiones se eligen con las flechas y Enter. El nombre del MP3 se escribe para buscarlo. La clave de DeepL se escribe oculta y, después de la primera vez, el programa la reutiliza. `--translator`, `--zip` y `--no-zip` pueden saltarse parte de la pregunta de `--cut`.
 
 ## 1. Instalar
 
@@ -184,7 +184,7 @@ flowchart TD
     J -->|No| K[Corriges el SRT y repites solo el corte]
     K --> J
     J -->|Sí| L{¿Copio el audio a collection.media/?}
-    L -->|No| M[El corte se queda en la carpeta de trabajo]
+    L -->|No| M[El corte se queda en data/output_files]
     L -->|Sí| N[Copia a collection.media]
 ```
 
@@ -268,7 +268,7 @@ El TSV no lleva id ni cabecera. Cada fila tiene la oración original, la traducc
 | `Nada: solo los MP3 cortados` | Ningún archivo extra. Solo quedan los MP3 cortados |
 
 - `Google`: usa internet y no pide clave.
-- `DeepL`: pide la clave y no la muestra mientras la escribes. Esa clave no se guarda en un archivo. Si en esa terminal ya existe `DEEPL_API_KEY`, el programa la usa y no vuelve a pedirla.
+- `DeepL`: pide la clave y no la muestra mientras la escribes. La primera vez la guarda en `.deepl_key`, un archivo local que Git ignora. Las siguientes traducciones la reutilizan y no la vuelven a pedir. Si en esa terminal ya existe `DEEPL_API_KEY`, el programa usa esa clave. Para cambiarla, borra `.deepl_key` o define otra `DEEPL_API_KEY`.
 
 #### Copiar el corte a Anki
 
@@ -336,6 +336,17 @@ python3 edit_audio_anki.py
 
 Elige `Un solo archivo` y después `Ya está en data`. El MP3 tiene que estar suelto en `data/`. El programa genera el SRT de trabajo, pausa, muestra el menú de archivos extra y corta. Al final pregunta si copiar el resultado a Anki. Como el audio no vino de Anki, pide el perfil.
 
+```mermaid
+flowchart TD
+    A[Dejas el MP3 suelto en data] --> B[Un solo archivo y Ya está en data]
+    B --> C[El SRT de trabajo queda en data]
+    C --> D[Pausa, menú de extras y corte]
+    D --> E[El resultado queda en data/output_files]
+    E --> F{¿Copiar a collection.media/?}
+    F -->|No| G[El corte se queda en data/output_files]
+    F -->|Sí| H[Pide el perfil y copia a collection.media]
+```
+
 #### Varios archivos
 
 Elige `Varios archivos`. El programa mira `data/batches/`, no los MP3 sueltos de `data/`.
@@ -347,15 +358,76 @@ Elige `Varios archivos`. El programa mira `data/batches/`, no los MP3 sueltos de
 | Carpetas y MP3 sueltos a la vez | Pide ordenar la carpeta y espera Enter. Después vuelve a revisarla |
 | Ningún MP3 | Avisa y no corta |
 
+#### Dónde van los archivos del lote
+
+`data/batches/` es la entrada. Ahí copias tú los MP3 originales. El programa no mueve esos MP3. El SRT de trabajo también queda ahí, al lado de cada MP3.
+
+`data/output_files/` es la salida. Ahí el programa escribe los MP3 cortados, el TSV y, si lo pediste, el ZIP.
+
+| Cómo dejas los MP3 | Nombre del lote | Dónde queda el resultado |
+| --- | --- | --- |
+| Sueltos en `data/batches/`, sin carpetas | `batches` | `data/output_files/batches/` |
+| Dentro de una carpeta, por ejemplo `data/batches/lesson/` | `lesson` | `data/output_files/lesson/` |
+
+`data/output_files/batches/` solo aparece cuando el lote eran MP3 sueltos. No copies ahí los MP3 que quieres procesar. Esos van en `data/batches/`.
+
+```mermaid
+flowchart TD
+    A[Copias los MP3 a data/batches] --> B[Varios archivos]
+    B --> C{¿Qué hay en data/batches?}
+    C -->|Carpetas| D[Eliges data/batches/lesson]
+    C -->|MP3 sueltos| E[El lote se llama batches]
+    C -->|Las dos cosas| F[Ordenas y pulsas Enter]
+    F --> C
+    D --> G[El SRT queda junto al MP3 original]
+    E --> G
+    G --> H[Pausa, menú de extras y corte]
+    H --> I{¿De dónde salió el lote?}
+    I -->|Carpeta lesson| J[Resultado en data/output_files/lesson]
+    I -->|MP3 sueltos| K[Resultado en data/output_files/batches]
+    J --> L{¿Copiar a collection.media/?}
+    K --> L
+    L -->|No| M[Los cortes se quedan en la carpeta de salida]
+    L -->|Sí| N[Pide el perfil y copia a collection.media]
+```
+
 Cada archivo genera su SRT de trabajo. Si ya tenía `.srt`, muestra el anterior y el nuevo. Después hay una pausa para revisar el lote. El menú de archivos extra se pregunta una vez para todo el lote. Cada archivo se corta según su propio SRT: una línea o varias.
 
-El resultado queda en `data/output_files/<nombre del lote>/`. Dentro de esa carpeta, un archivo de una línea, sin TSV y sin ZIP, puede quedar suelto como `<nombre>.mp3`. Un archivo de varias líneas, o uno con TSV o ZIP, queda en su propia subcarpeta.
+El resultado queda en `data/output_files/<nombre del lote>/`. Todos los MP3 cortados van juntos en esa carpeta. No se crea una subcarpeta por cada audio. Si pediste TSV, hay un solo archivo, `<nombre del lote>_anki.tsv`, con los textos de todos los MP3 del lote. Si un audio tiene varias líneas, sus cortes se llaman `<nombre>_Line_0001.mp3`, `<nombre>_Line_0002.mp3`, etc. Si pediste ZIP, hay un solo comprimido, `<nombre del lote>_package.zip`, con todos los MP3 y el TSV.
+
+Si el lote eran MP3 sueltos de `data/batches/`, el nombre del lote es `batches`:
+
+```text
+data/
+└── output_files/
+    └── batches/
+        ├── 1 - You can get ahead in life by working hard.mp3
+        ├── 1 - The spaceship will blast off in 30 minutes.mp3
+        ├── 1-The-commercial-was-aimed-at-children-ages-4-8-years-old.mp3
+        └── batches_anki.tsv
+```
+
+Los resultados no se escriben dentro de `data/batches/`. Esa carpeta es la entrada. Si los cortes quedaran ahí, la siguiente corrida podría tomarlos como audios nuevos. Por eso el lote usa `data/output_files/<nombre del lote>/`, no otra carpeta dentro de `batches`.
 
 El lote no pregunta si cada corte quedó bien. Si uno quedó mal, corrige su SRT y vuelve a lanzar el lote, o corta ese MP3 con `--cut`.
 
 Al terminar, pregunta si copiar los cortes a Anki. Si aceptas, pide el perfil.
 
 `Varios archivos` lee siempre `data/batches/`. `--raw` no cambia esa carpeta.
+
+#### Qué debes ver en un lote de MP3 sueltos
+
+Esta corrida usó tres MP3 sueltos en `data/batches/`, sin subcarpetas. El programa avisó que no había carpetas y trabajó con esos MP3. Cada archivo generó su SRT de una línea. Después hubo una pausa para revisar el lote.
+
+![Lote de MP3 sueltos en data/batches, con los SRT y la pausa de revisión](img/lote-batches-sueltos-srt.png)
+
+Después de `Continuar` se eligió `TSV + traducción` y DeepL. En esa corrida la clave se pidió una sola vez para todo el lote. La captura todavía muestra un TSV por archivo y el aviso antiguo de que la clave solo vivía en esa ejecución. Ahora el lote deja un solo TSV, `batches_anki.tsv`, y la clave se guarda para las siguientes traducciones.
+
+![Lote traducido con DeepL. La captura es anterior al TSV único](img/lote-batches-sueltos-deepl.png)
+
+Al terminar, el lote quedó en `data/output_files/batches`. Se eligió copiar los cortes a Anki, con el perfil `Ghost`. Se copiaron 3 archivos y los recortes de trabajo se quedaron. La captura todavía muestra la salida anterior, con una carpeta por audio. Ahora todos los MP3 y el TSV único quedan juntos en `data/output_files/batches/`.
+
+![Lote copiado a Anki después de traducir los tres archivos](img/lote-batches-sueltos-anki.png)
 
 ### 3. Cortar un MP3 ya listo
 
@@ -428,7 +500,7 @@ python3 edit_audio_anki.py --cut --translator deepl
 | `google` | Google Translate, sin clave. Usa internet |
 | `deepl` | DeepL. Pide la clave y no la muestra mientras la escribes |
 
-La clave de DeepL no se guarda en un archivo. Solo existe en la memoria mientras corre este comando. Si en esa terminal ya existe `DEEPL_API_KEY`, el script la usa y no vuelve a pedirla. Esa variable se pierde al cerrar la terminal. No pongas la clave en un archivo de esta carpeta ni en el comando, porque el historial de la terminal sí puede conservarla.
+La primera vez que eliges DeepL, el programa pide la clave y la guarda en `.deepl_key`. Ese archivo se queda en esta carpeta, Git lo ignora y no se sube. Las siguientes ejecuciones reutilizan esa clave y no la vuelven a pedir. Si en esa terminal ya existe `DEEPL_API_KEY`, el script usa esa clave. No pongas la clave en el comando, porque el historial de la terminal sí puede conservarla. Para dejar de usarla, borra `.deepl_key`.
 
 `--zip` y `--no-zip` no se pueden usar juntos. Si falta `--translator` o la flag del ZIP, todavía puede aparecer el menú de archivos extra.
 
@@ -455,6 +527,8 @@ Si una línea no se puede traducir, el MP3 se corta igual y la celda en español
 Al terminar, pregunta si copiar el resultado a `collection.media/`. Como `--cut` no copia desde Anki al empezar, pide el perfil. Las reglas de la copia son las de [[#Copiar el corte a Anki]].
 
 ### 4. Lote desde scan-deck-silence
+
+Anki tiene que estar cerrado y sin cambios. `scan-deck-silence.py` abre la colección para leerla. Si abres Anki mientras ese programa sigue abierto o en ejecución, Anki muestra `Anki was unable to open your collection file` y `anki.errors.DBError: Anki already open, or media currently syncing`. Cierra `scan-deck-silence.py` y vuelve a abrir Anki. La colección no está dañada: no hace falta Open Backup.
 
 Este flujo recorta los MP3 que `scan-deck-silence` marcó en un deck. Usa el SRT de trabajo, el menú de archivos extra y la copia a Anki. No modifica `scan-deck-silence` y no copia MP3 desde Anki al empezar. El lote solo arranca con `--from-scan`.
 
@@ -511,13 +585,13 @@ flowchart TD
     H -->|Sí| J[Pausa y pregunta: nombre original o Line_0001]
     I --> K[Menú de archivos extra y corte]
     J --> K
-    K --> L[Escuchas los recortes de output]
+    K --> L[Escuchas los recortes de data/scan-batches]
     L --> M{¿La tanda quedó bien?}
     M -->|Corregir un archivo| N[Corriges el SRT y repites solo ese corte]
     N --> L
     M -->|Parar y guardar| O[Anki no cambia]
     M -->|Sí| P{¿Copiar los cortes a collection.media/?}
-    P -->|No| Q[Los recortes se quedan en la carpeta de trabajo]
+    P -->|No| Q[Los recortes se quedan en data/scan-batches]
     P -->|Sí| R[Copia a collection.media]
 ```
 
@@ -666,6 +740,7 @@ python3 edit_audio_anki.py --cut --end-padding 1
 - **`--cut` procesó más de un audio.** Ese comando corta todos los MP3 sueltos de `data/`. Deja solo el que quieres cortar, o pasa el MP3 en el comando.
 - **El SRT no se lee.** Guárdalo como UTF-8.
 - **Líneas sin traducción.** Con Google, el servicio a veces rechaza la petición. Con DeepL, revisa la clave y la conexión. Puedes volver a ejecutar el mismo audio.
+- **DeepL sigue usando una clave vieja.** Borra `.deepl_key` y vuelve a ejecutar. El programa pedirá la clave otra vez.
 - **Falta `deepl`.** Activa `.venv` y ejecuta `python3 -m pip install -r requirements.txt`. Hace falta solo si eliges DeepL.
 - **Sale `module 'deepl' has no attribute 'Translator'`.** DeepL 2 quitó `Translator` y usa `DeepLClient`. Este programa ya llama a `DeepLClient`. Si el error sigue, activa `.venv` y ejecuta `python3 -m pip install -r requirements.txt`.
 - **Sale `metadata_errors` al generar el SRT con Whisper.** Activa `.venv` y ejecuta `python3 -m pip install "av<19"`.
@@ -700,7 +775,8 @@ python3 edit_audio_anki.py --cut --end-padding 1
 | `terminal_ui.py` | Paneles y menús |
 | `requirements.txt` | Paquetes de Python |
 | `data/` | Entrada, resultados y lotes. No se sube a git, salvo los `.gitkeep` |
-| `data/batches/` | Lotes de varios archivos |
+| `data/batches/` | Entrada de `Varios archivos`: MP3 originales y SRT de trabajo |
+| `data/output_files/` | Resultados de un audio, de `--cut` y del lote de `data/batches/` |
 | `data/scan-batches/` | Trabajo del lote de `scan-deck-silence` |
 | `tests/` | Pruebas unitarias |
 | `docs/` | Planes, notas de etapa y la guía de pruebas |

@@ -32,7 +32,7 @@ source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
 
-Google y DeepL usan internet. DeepL pide la clave y no la muestra mientras la escribes. Esa clave no se guarda en un archivo.
+Google y DeepL usan internet. DeepL pide la clave y no la muestra mientras la escribes. La primera vez la guarda en `.deepl_key`, fuera de Git, y las siguientes traducciones la reutilizan.
 
 ## Pasos
 

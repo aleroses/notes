@@ -91,7 +91,7 @@ En el audio largo, la traducción se elige así:
 
 - `Ninguna`: la columna en español queda vacía.
 - `Google: sin clave`: usa internet y no pide clave.
-- `DeepL: con clave`: pide la clave y no la muestra mientras la escribes. Esa clave no se guarda en un archivo. Si en esa terminal ya existe `DEEPL_API_KEY`, el programa la usa y no vuelve a pedirla.
+- `DeepL: con clave`: pide la clave y no la muestra mientras la escribes. La primera vez la guarda en `.deepl_key`, fuera de Git, y las siguientes traducciones la reutilizan. Si en esa terminal ya existe `DEEPL_API_KEY`, el programa usa esa clave.
 
 El ZIP del audio largo se elige con `Sí, crear el ZIP` o `No, dejar solo los MP3 y el TSV`. Si el corte no quedó bien, al repetirlo no vuelve a preguntar traducción ni ZIP.
 
