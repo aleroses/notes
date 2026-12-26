@@ -52,7 +52,7 @@ from silence_detect import (
     measure_edge_silence,
     set_min_silence_seconds,
 )
-from folder_source import ensure_input_dir, list_input_mp3s
+from folder_source import INPUT_DECK, INPUT_DIR, INPUT_PROFILE, ensure_input_dir, list_input_mp3s
 from terminal_ui import (
     ask_deck_fragment,
     choose_continue_or_stop,
@@ -138,8 +138,19 @@ def choose_deck_interactive(decks):
         return choose_deck(matches)
 
 
-def measure_batch(profile: str, batch: list[Mp3Ref], batch_number: int) -> list[SilenceMeasure]:
-    media_folder = media_dir(profile)
+def source_media_folder(profile: str, media_folder: Path | None) -> Path:
+    if media_folder is not None:
+        return media_folder
+    return media_dir(profile)
+
+
+def measure_batch(
+    profile: str,
+    batch: list[Mp3Ref],
+    batch_number: int,
+    media_folder: Path | None = None,
+) -> list[SilenceMeasure]:
+    folder = source_media_folder(profile, media_folder)
     measures: list[SilenceMeasure] = []
     with measure_progress() as progress:
         task = progress.add_task(
@@ -151,7 +162,7 @@ def measure_batch(profile: str, batch: list[Mp3Ref], batch_number: int) -> list[
                 task,
                 description=f"Tanda {batch_number}: {index}/{len(batch)} {item.filename}",
             )
-            measures.append(measure_edge_silence(media_folder / item.filename, item.filename))
+            measures.append(measure_edge_silence(folder / item.filename, item.filename))
             progress.advance(task)
     return measures
 
@@ -193,6 +204,8 @@ def prepare_review_state(
     profile: str,
     deck_name: str,
     mp3s: list[Mp3Ref],
+    *,
+    from_input: bool = False,
 ) -> tuple[list[str], dict[str, SilenceMeasure]]:
     if progress_is_corrupt(profile, deck_name):
         print_warn("No pude leer el progreso guardado. Se empieza de nuevo.")
@@ -220,20 +233,33 @@ def prepare_review_state(
     flagged_count = sum(
         1 for filename in reviewed if measures.get(filename) and measures[filename].flagged
     )
-    mode = choose_resume_mode(len(reviewed), len(pending), flagged_count)
+    mode = choose_resume_mode(
+        len(reviewed),
+        len(pending),
+        flagged_count,
+        from_input=from_input,
+    )
     if mode == "exit":
         print_muted("No se cambió nada.")
         raise SystemExit(0)
     if mode == "restart":
         clear_progress(profile, deck_name)
-        print_ok(
-            "Se borró solo el progreso de este deck. "
-            "Los audios de Anki y las copias de trabajo no cambian."
-        )
+        if from_input:
+            print_ok(
+                "Se borró solo el progreso de input/. "
+                "Los originales de input/ y las copias de trabajo no cambian."
+            )
+        else:
+            print_ok(
+                "Se borró solo el progreso de este deck. "
+                "Los audios de Anki y las copias de trabajo no cambian."
+            )
         return [], {}
 
     if pending:
         print_ok("Se retoma la revisión. Los MP3 ya revisados se omiten.")
+    elif from_input:
+        print_ok("input/ ya estaba revisado por completo. Se muestra el informe anterior.")
     else:
         print_ok("Este deck ya estaba revisado por completo. Se muestra el informe anterior.")
     return reviewed, measures
@@ -249,6 +275,7 @@ def finish_scan(
     stopped: bool,
     batch_size: int,
     review_all: bool,
+    copy_after: bool = True,
 ) -> None:
     json_path, md_path, saved_progress = save_scan_state(
         profile=profile,
@@ -275,11 +302,12 @@ def finish_scan(
             "de silencio al inicio o al final."
         ),
     )
-    copy_note = (
-        "La copia espera a que la revisión esté completa."
-        if pending
-        else "Después de este resumen se pueden copiar los MP3 marcados."
-    )
+    if not copy_after:
+        copy_note = "Esta etapa todavía no copia los MP3 marcados."
+    elif pending:
+        copy_note = "La copia espera a que la revisión esté completa."
+    else:
+        copy_note = "Después de este resumen se pueden copiar los MP3 marcados."
     show_summary(
         profile=profile,
         deck_name=deck_name,
@@ -294,6 +322,9 @@ def finish_scan(
         stopped=stopped,
         copy_note=copy_note,
     )
+    if not copy_after:
+        return
+
     offer_copy(
         profile=profile,
         deck_name=deck_name,
@@ -429,8 +460,21 @@ def apply_measures(
         reviewed.append(item.filename)
 
 
-def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
-    reviewed, measures = prepare_review_state(profile, deck_name, mp3s)
+def scan_in_batches(
+    profile: str,
+    deck_name: str,
+    mp3s: list[Mp3Ref],
+    media_folder: Path | None = None,
+    copy_after: bool = True,
+    from_input: bool = False,
+) -> None:
+    folder = source_media_folder(profile, media_folder)
+    reviewed, measures = prepare_review_state(
+        profile,
+        deck_name,
+        mp3s,
+        from_input=from_input,
+    )
     pending_at_start = pending_filenames(mp3s, reviewed)
     if not pending_at_start:
         payload = load_progress(profile, deck_name) or {}
@@ -443,6 +487,7 @@ def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
             stopped=False,
             batch_size=int(payload.get("batch_size") or 0),
             review_all=bool(payload.get("review_all")),
+            copy_after=copy_after,
         )
         return
 
@@ -469,7 +514,7 @@ def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
                     task,
                     description=f"Midiendo {index}/{len(pending_names)} {item.filename}",
                 )
-                result = measure_edge_silence(media_dir(profile) / item.filename, item.filename)
+                result = measure_edge_silence(folder / item.filename, item.filename)
                 measured_in_pass.append(result)
                 apply_measures([result], reviewed, measures)
                 progress.advance(task)
@@ -520,7 +565,7 @@ def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
                 reviewed_count=len(reviewed),
                 pending_count=len(pending_names),
             )
-            batch_measures = measure_batch(profile, batch, batch_number)
+            batch_measures = measure_batch(profile, batch, batch_number, folder)
             apply_measures(batch_measures, reviewed, measures)
 
             # Save the completed batch before asking whether to continue.
@@ -571,11 +616,12 @@ def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
         stopped=stopped,
         batch_size=batch_size,
         review_all=review_all,
+        copy_after=copy_after,
     )
 
 
-def run_input_listing() -> int:
-    """List loose MP3 files from input/. Stage 1 does not measure silence."""
+def run_input_scan() -> int:
+    """Measure loose MP3 files from input/ and write reports. Copying comes later."""
     folder = ensure_input_dir()
     show_input_folder(relative_to_tool(folder))
     mp3s = list_input_mp3s(folder)
@@ -584,8 +630,28 @@ def run_input_listing() -> int:
         return 0
 
     show_input_mp3s(mp3s)
-    print_muted("Esta etapa solo lista los MP3. Todavía no mide silencios.")
     print_muted("Los originales se quedan en input/.")
+
+    min_silence = choose_min_silence()
+    set_min_silence_seconds(min_silence)
+    show_min_silence(min_silence)
+
+    try:
+        scan_in_batches(
+            INPUT_PROFILE,
+            INPUT_DECK,
+            mp3s,
+            media_folder=folder,
+            copy_after=False,
+            from_input=True,
+        )
+    except KeyboardInterrupt:
+        print_warn(
+            "Se detuvo el programa. Si una tanda ya había terminado, ese avance quedó guardado. "
+            "Los MP3 de input/ no se movieron."
+        )
+        print_muted(f"Progreso: {relative_to_tool(progress_path(INPUT_PROFILE, INPUT_DECK))}")
+        return 1
     return 0
 
 
@@ -667,7 +733,7 @@ def main() -> int:
 
     source = choose_source()
     if source == "input":
-        return run_input_listing()
+        return run_input_scan()
     return run_anki_scan()
 
 

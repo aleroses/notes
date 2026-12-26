@@ -45,7 +45,7 @@ class MainRoutingTest(unittest.TestCase):
             patch.object(app, "ffmpeg_available", return_value=False),
             patch.object(app, "print_error") as error,
             patch.object(app, "choose_source") as choose,
-            patch.object(app, "run_input_listing") as listing,
+            patch.object(app, "run_input_scan") as listing,
             patch.object(app, "run_anki_scan") as anki,
         ):
             self.assertEqual(app.main(), 1)
@@ -61,7 +61,7 @@ class MainRoutingTest(unittest.TestCase):
             patch.object(app, "show_banner"),
             patch.object(app, "ffmpeg_available", return_value=True),
             patch.object(app, "choose_source", return_value="input"),
-            patch.object(app, "run_input_listing", return_value=0) as listing,
+            patch.object(app, "run_input_scan", return_value=0) as listing,
             patch.object(app, "run_anki_scan", return_value=0) as anki,
         ):
             self.assertEqual(app.main(), 0)
@@ -75,7 +75,7 @@ class MainRoutingTest(unittest.TestCase):
             patch.object(app, "show_banner"),
             patch.object(app, "ffmpeg_available", return_value=True),
             patch.object(app, "choose_source", return_value="anki"),
-            patch.object(app, "run_input_listing", return_value=0) as listing,
+            patch.object(app, "run_input_scan", return_value=0) as listing,
             patch.object(app, "run_anki_scan", return_value=0) as anki,
         ):
             self.assertEqual(app.main(), 0)
@@ -98,7 +98,7 @@ class InputListingTest(unittest.TestCase):
                 patch.object(app, "list_profiles") as profiles,
                 patch.object(app, "scan_in_batches") as scan,
             ):
-                self.assertEqual(app.run_input_listing(), 0)
+                self.assertEqual(app.run_input_scan(), 0)
 
         warn.assert_called_once()
         show_mp3s.assert_not_called()
@@ -106,7 +106,7 @@ class InputListingTest(unittest.TestCase):
         profiles.assert_not_called()
         scan.assert_not_called()
 
-    def test_input_listing_shows_loose_mp3s_without_measuring(self) -> None:
+    def test_input_scan_measures_loose_mp3s_without_copying(self) -> None:
         with tempfile.TemporaryDirectory() as raw_folder:
             folder = Path(raw_folder)
             (folder / "clip.mp3").write_bytes(b"mp3")
@@ -121,19 +121,29 @@ class InputListingTest(unittest.TestCase):
                 patch.object(app, "show_input_mp3s") as show_mp3s,
                 patch.object(app, "print_warn") as warn,
                 patch.object(app, "print_muted"),
-                patch.object(app, "measure_edge_silence") as measure,
+                patch.object(app, "choose_min_silence", return_value=0.3),
+                patch.object(app, "set_min_silence_seconds"),
+                patch.object(app, "show_min_silence"),
                 patch.object(app, "list_profiles") as profiles,
                 patch.object(app, "scan_in_batches") as scan,
+                patch.object(app, "offer_copy") as offer_copy,
             ):
-                self.assertEqual(app.run_input_listing(), 0)
+                self.assertEqual(app.run_input_scan(), 0)
 
         show_folder.assert_called_once()
         shown = show_mp3s.call_args.args[0]
         self.assertEqual(shown, [Mp3Ref(filename="clip.mp3", exists=True)])
         warn.assert_not_called()
-        measure.assert_not_called()
         profiles.assert_not_called()
-        scan.assert_not_called()
+        offer_copy.assert_not_called()
+        scan.assert_called_once()
+        args, kwargs = scan.call_args
+        self.assertEqual(args[0], "output-files")
+        self.assertEqual(args[1], "input")
+        self.assertEqual(args[2], [Mp3Ref(filename="clip.mp3", exists=True)])
+        self.assertEqual(kwargs["media_folder"], folder)
+        self.assertFalse(kwargs["copy_after"])
+        self.assertTrue(kwargs["from_input"])
 
 
 class AnkiScanGuardTest(unittest.TestCase):

@@ -188,19 +188,21 @@ def choose_resume_mode(
     reviewed_count: int,
     pending_count: int,
     flagged_count: int = 0,
+    from_input: bool = False,
 ) -> str:
     complete = pending_count == 0
+    subject = "input/" if from_input else "Este deck"
     if complete:
         body = (
-            "Este deck ya se revisó por completo.\n"
+            f"{subject} ya se revisó por completo.\n"
             f"Revisados: [info]{reviewed_count}[/info]\n"
             f"Pendientes: [info]{pending_count}[/info]\n"
             f"Marcados: [warn]{flagged_count}[/warn]\n"
             "[muted]Retomar muestra el informe anterior, sin volver a medir.[/muted]\n"
-            "[muted]Empezar de nuevo mide otra vez todos los MP3 de este deck.[/muted]"
+            f"[muted]Empezar de nuevo mide otra vez todos los MP3 de {subject}.[/muted]"
         )
         title = "Revisión completa"
-        question = "Este deck ya estaba revisado. Qué quieres hacer"
+        question = f"{subject} ya estaba revisado. Qué quieres hacer"
         choices = ["Retomar donde se dejó", "Empezar de nuevo", "Salir"]
     else:
         body = (
@@ -209,7 +211,7 @@ def choose_resume_mode(
             "[muted]Los ya revisados no se vuelven a medir si retomas.[/muted]"
         )
         title = "Avance guardado"
-        question = "Este deck ya tiene una revisión empezada"
+        question = f"{subject} ya tiene una revisión empezada"
         choices = ["Retomar donde se dejó", "Empezar de nuevo"]
 
     console.print(Panel(body, title=title, border_style="cyan"))
