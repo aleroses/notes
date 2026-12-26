@@ -52,6 +52,7 @@ from silence_detect import (
     measure_edge_silence,
     set_min_silence_seconds,
 )
+from folder_source import ensure_input_dir, list_input_mp3s
 from terminal_ui import (
     ask_deck_fragment,
     choose_continue_or_stop,
@@ -62,6 +63,7 @@ from terminal_ui import (
     choose_profile,
     choose_resume_mode,
     choose_review_mode,
+    choose_source,
     confirm_anki_closed,
     measure_progress,
     print_error,
@@ -75,6 +77,8 @@ from terminal_ui import (
     show_copy_summary,
     show_deck,
     show_flagged_table,
+    show_input_folder,
+    show_input_mp3s,
     show_min_silence,
     show_profile,
     show_summary,
@@ -570,14 +574,22 @@ def scan_in_batches(profile: str, deck_name: str, mp3s: list[Mp3Ref]) -> None:
     )
 
 
-def main() -> int:
-    require_tty()
-    show_banner()
+def run_input_listing() -> int:
+    """List loose MP3 files from input/. Stage 1 does not measure silence."""
+    folder = ensure_input_dir()
+    show_input_folder(relative_to_tool(folder))
+    mp3s = list_input_mp3s(folder)
+    if not mp3s:
+        print_warn("No hay MP3 sueltos en input/. Copia los archivos ahí y vuelve a ejecutar.")
+        return 0
 
-    if not ffmpeg_available():
-        print_error("Hace falta ffmpeg y ffprobe para medir los silencios.")
-        return 1
+    show_input_mp3s(mp3s)
+    print_muted("Esta etapa solo lista los MP3. Todavía no mide silencios.")
+    print_muted("Los originales se quedan en input/.")
+    return 0
 
+
+def run_anki_scan() -> int:
     profiles = list_profiles()
     if not profiles:
         print_error(f"No encontré perfiles en {ANKI_ROOT}.")
@@ -643,6 +655,20 @@ def main() -> int:
         print_muted(f"Progreso: {relative_to_tool(progress_path(profile, selected.human_name))}")
         return 1
     return 0
+
+
+def main() -> int:
+    require_tty()
+    show_banner()
+
+    if not ffmpeg_available():
+        print_error("Hace falta ffmpeg y ffprobe para medir los silencios.")
+        return 1
+
+    source = choose_source()
+    if source == "input":
+        return run_input_listing()
+    return run_anki_scan()
 
 
 if __name__ == "__main__":

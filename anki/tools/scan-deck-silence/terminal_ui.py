@@ -103,6 +103,42 @@ def print_error(message: str) -> None:
     console.print(f"[red]{message}[/red]")
 
 
+def choose_source() -> str:
+    selected = questionary.select(
+        "¿De dónde salen los MP3?",
+        choices=["Anki", "Carpeta input"],
+        style=MENU_STYLE,
+    ).ask()
+    if selected == "Anki":
+        return "anki"
+    if selected == "Carpeta input":
+        return "input"
+    raise SystemExit(1)
+
+
+def show_input_folder(folder: str) -> None:
+    console.print(
+        Panel(
+            (
+                f"[info]{folder}[/info]\n"
+                "[muted]Solo se leen los MP3 sueltos de esta carpeta.[/muted]"
+            ),
+            title="Carpeta input",
+            border_style="cyan",
+        )
+    )
+
+
+def show_input_mp3s(mp3s: list[Mp3Ref]) -> None:
+    table = Table(title="MP3 de input", border_style="cyan", show_lines=False)
+    table.add_column("#", style="muted", justify="right")
+    table.add_column("Archivo")
+    for index, item in enumerate(mp3s, start=1):
+        table.add_row(str(index), item.filename)
+    console.print(table)
+    print_ok(f"Encontré {len(mp3s)} MP3 en input/.")
+
+
 def choose_profile(profiles: list[str]) -> str:
     selected = questionary.select(
         "Elige el perfil de Anki",
