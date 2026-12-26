@@ -52,7 +52,7 @@ class InputMeasureTest(unittest.TestCase):
                         Mp3Ref(filename="lead.mp3", exists=True),
                     ],
                     media_folder=input_dir,
-                    copy_after=False,
+                    copy_after=True,
                     from_input=True,
                 )
 
@@ -67,8 +67,9 @@ class InputMeasureTest(unittest.TestCase):
             self.assertIn("lead.mp3", markdown)
             self.assertTrue((input_dir / "lead.mp3").is_file())
             self.assertTrue((input_dir / "clean.mp3").is_file())
-            self.assertFalse((report_folder / "lead.mp3").exists())
-            offer_copy.assert_not_called()
+            offer_copy.assert_called_once()
+            self.assertEqual(offer_copy.call_args.kwargs["media_folder"], input_dir)
+            self.assertTrue(offer_copy.call_args.kwargs["from_input"])
             copy_files.assert_not_called()
 
     def test_anki_scan_still_reads_collection_media(self) -> None:

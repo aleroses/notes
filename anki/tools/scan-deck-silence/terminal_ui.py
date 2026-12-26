@@ -329,13 +329,18 @@ def choose_copy_flagged(flagged_count: int) -> str:
     raise SystemExit(1)
 
 
-def choose_existing_copy_action(existing_count: int) -> str:
+def choose_existing_copy_action(existing_count: int, from_input: bool = False) -> str:
+    original_note = (
+        "El original de input/ no cambia."
+        if from_input
+        else "El original de Anki no cambia."
+    )
     console.print(
         Panel(
             (
                 f"Ya hay [warn]{existing_count}[/warn] de esos MP3 en la carpeta de trabajo.\n"
                 "[muted]Omitir deja esas copias como están.[/muted]\n"
-                "[muted]Reemplazar pisa solo la copia de trabajo. El original de Anki no cambia.[/muted]"
+                f"[muted]Reemplazar pisa solo la copia de trabajo. {original_note}[/muted]"
             ),
             title="Archivos ya copiados",
             border_style="yellow",
@@ -365,7 +370,9 @@ def show_copy_summary(
     skipped_count: int,
     error_count: int,
     destination: str,
+    from_input: bool = False,
 ) -> None:
+    originals = "input/" if from_input else "collection.media"
     console.print(
         Panel(
             (
@@ -373,7 +380,7 @@ def show_copy_summary(
                 f"Omitidos: [info]{skipped_count}[/info]\n"
                 f"Errores: [warn]{error_count}[/warn]\n"
                 f"Carpeta: [muted]{destination}[/muted]\n"
-                "[muted]Los originales siguen en collection.media.[/muted]"
+                f"[muted]Los originales siguen en {originals}.[/muted]"
             ),
             title="Copia",
             border_style="green",

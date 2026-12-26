@@ -106,7 +106,7 @@ class InputListingTest(unittest.TestCase):
         profiles.assert_not_called()
         scan.assert_not_called()
 
-    def test_input_scan_measures_loose_mp3s_without_copying(self) -> None:
+    def test_input_scan_measures_loose_mp3s_and_offers_copy(self) -> None:
         with tempfile.TemporaryDirectory() as raw_folder:
             folder = Path(raw_folder)
             (folder / "clip.mp3").write_bytes(b"mp3")
@@ -142,7 +142,7 @@ class InputListingTest(unittest.TestCase):
         self.assertEqual(args[1], "input")
         self.assertEqual(args[2], [Mp3Ref(filename="clip.mp3", exists=True)])
         self.assertEqual(kwargs["media_folder"], folder)
-        self.assertFalse(kwargs["copy_after"])
+        self.assertTrue(kwargs["copy_after"])
         self.assertTrue(kwargs["from_input"])
 
 

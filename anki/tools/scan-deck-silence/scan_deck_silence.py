@@ -276,6 +276,8 @@ def finish_scan(
     batch_size: int,
     review_all: bool,
     copy_after: bool = True,
+    media_folder: Path | None = None,
+    from_input: bool = False,
 ) -> None:
     json_path, md_path, saved_progress = save_scan_state(
         profile=profile,
@@ -335,6 +337,8 @@ def finish_scan(
         review_all=review_all,
         pending=pending,
         flagged_names=flagged_names,
+        media_folder=media_folder,
+        from_input=from_input,
     )
 
 
@@ -349,7 +353,11 @@ def offer_copy(
     review_all: bool,
     pending: list[str],
     flagged_names: list[str],
+    media_folder: Path | None = None,
+    from_input: bool = False,
 ) -> None:
+    folder = source_media_folder(profile, media_folder)
+    source_name = "input" if from_input else "collection.media"
     if pending:
         save_scan_state(
             profile=profile,
@@ -397,7 +405,7 @@ def offer_copy(
     replace_existing = False
     existing = existing_flagged_copies(profile, deck_name, flagged_names)
     if existing:
-        action = choose_existing_copy_action(len(existing))
+        action = choose_existing_copy_action(len(existing), from_input=from_input)
         if action == "cancel":
             save_scan_state(
                 profile=profile,
@@ -424,10 +432,11 @@ def offer_copy(
         report = copy_flagged_files(
             profile=profile,
             deck_name=deck_name,
-            media_folder=media_dir(profile),
+            media_folder=folder,
             filenames=flagged_names,
             replace_existing=replace_existing,
             on_progress=on_progress,
+            source_name=source_name,
         )
 
     json_path, md_path, _saved_progress = save_scan_state(
@@ -445,6 +454,7 @@ def offer_copy(
         skipped_count=report.skipped_count,
         error_count=report.error_count,
         destination=relative_to_tool(report.destination),
+        from_input=from_input,
     )
     print_muted(f"JSON: {relative_to_tool(json_path)}")
     print_muted(f"Markdown: {relative_to_tool(md_path)}")
@@ -488,6 +498,8 @@ def scan_in_batches(
             batch_size=int(payload.get("batch_size") or 0),
             review_all=bool(payload.get("review_all")),
             copy_after=copy_after,
+            media_folder=folder,
+            from_input=from_input,
         )
         return
 
@@ -617,11 +629,13 @@ def scan_in_batches(
         batch_size=batch_size,
         review_all=review_all,
         copy_after=copy_after,
+        media_folder=folder,
+        from_input=from_input,
     )
 
 
 def run_input_scan() -> int:
-    """Measure loose MP3 files from input/ and write reports. Copying comes later."""
+    """Measure loose MP3 files from input/, write reports, and offer to copy flagged files."""
     folder = ensure_input_dir()
     show_input_folder(relative_to_tool(folder))
     mp3s = list_input_mp3s(folder)
@@ -642,7 +656,7 @@ def run_input_scan() -> int:
             INPUT_DECK,
             mp3s,
             media_folder=folder,
-            copy_after=False,
+            copy_after=True,
             from_input=True,
         )
     except KeyboardInterrupt:

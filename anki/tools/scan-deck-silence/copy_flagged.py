@@ -76,8 +76,9 @@ def copy_flagged_files(
     filenames: list[str],
     replace_existing: bool,
     on_progress=None,
+    source_name: str = "collection.media",
 ) -> CopyReport:
-    """Copy flagged MP3s into the work folder and leave the Anki originals."""
+    """Copy flagged MP3s into the work folder and leave the originals."""
     destination = work_destination(profile, deck_name)
     destination.mkdir(parents=True, exist_ok=True)
     media_root = media_folder.resolve()
@@ -90,6 +91,7 @@ def copy_flagged_files(
                 media_root=media_root,
                 destination=destination,
                 replace_existing=replace_existing,
+                source_name=source_name,
             )
         )
         if on_progress is not None:
@@ -130,6 +132,7 @@ def _copy_one(
     media_root: Path,
     destination: Path,
     replace_existing: bool,
+    source_name: str = "collection.media",
 ) -> CopyItem:
     safe_name = _safe_mp3_name(filename)
     if safe_name is None:
@@ -138,9 +141,9 @@ def _copy_one(
     source = (media_root / safe_name).resolve()
     target = destination / safe_name
     if not _is_inside(source, media_root):
-        return CopyItem(filename, "error", None, "el origen queda fuera de collection.media")
+        return CopyItem(filename, "error", None, f"el origen queda fuera de {source_name}")
     if not source.is_file():
-        return CopyItem(filename, "error", None, "el original ya no está en collection.media")
+        return CopyItem(filename, "error", None, f"el original ya no está en {source_name}")
     if target.is_file() and not replace_existing:
         return CopyItem(filename, "skipped", str(target), None)
 
