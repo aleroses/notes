@@ -4,11 +4,13 @@ Apuntes para esta máquina: **Pop!_OS 24.04** (basada en Ubuntu), con **PostgreS
 
 Fuentes: [Qué es PostgreSQL](https://www.postgresql.org/docs/16/intro-whatis.html), [descarga para Ubuntu](https://www.postgresql.org/download/linux/ubuntu/), [autenticación peer](https://www.postgresql.org/docs/16/auth-peer.html), [puerto y escucha](https://www.postgresql.org/docs/16/runtime-config-connection.html), [quién puede entrar](https://www.postgresql.org/docs/16/auth-pg-hba-conf.html), [cómo entrar a la base](https://www.postgresql.org/docs/16/tutorial-accessdb.html), [crear una base](https://www.postgresql.org/docs/16/tutorial-createdb.html), [`CREATE DATABASE`](https://www.postgresql.org/docs/16/sql-createdatabase.html), [`psql`](https://www.postgresql.org/docs/16/app-psql.html), [pgAdmin](https://www.pgadmin.org/), [DBeaver](https://dbeaver.io/), [TablePlus](https://tableplus.com/) y [DataGrip](https://www.jetbrains.com/datagrip/).
 
-## Qué es
+## Módulo 1: Introducción
 
-PostgreSQL (se dice «Postgres») es una base de datos **relacional**. La documentación la llama objeto-relacional: sigue siendo relacional, y además deja definir tipos de datos propios. No es una base no relacional.
+### Qué es
 
-### Qué significa que sea relacional
+PostgreSQL (se dice «Postgres») es una base de datos **relacional**. La documentación la llama objeto-relacional: sigue siendo relacional, y además deja definir tipos de datos propios.
+
+#### Qué significa que sea relacional
 
 «Relacional» describe **cómo se organizan los datos**. En este modelo cada tabla es una relación: un conjunto de filas con las mismas columnas. Las tablas se enlazan con un número compartido, no copiando el mismo texto en todos lados.
 
@@ -28,7 +30,7 @@ Ana está escrita **una vez**. Los pedidos 10 y 11 no repiten su nombre: `client
 
 Antes de guardar nada se decide la forma: qué tablas hay, qué columnas, y de qué tipo es cada una (texto, número, fecha). Después cada fila nueva tiene que caber en esa forma. Para leer y cruzar tablas se usa SQL.
 
-### Qué sería no relacional
+#### Qué sería no relacional
 
 Una base no relacional no parte de tablas enlazadas. Cada registro suele llevar consigo todo lo que necesita. El mismo ejemplo, como documentos sueltos:
 
@@ -44,15 +46,23 @@ Postgres puede guardar un JSON dentro de una columna. El sitio de los datos sigu
 
 Es de código abierto: se puede usar, modificar y repartir sin pagar, para uso personal, de clase o de trabajo. Sirve para una lista pequeña o para una aplicación grande. Un cambio se confirma entero o no se confirma, y varias personas pueden escribir a la vez sin pisarse.
 
-### Servidor y cliente
+## Arquitectura general
+
+La arquitectura general explica cómo está organizado PostgreSQL: qué programas participan, qué procesos se ejecutan, qué memoria usan y dónde se guardan los datos.
+
+### 1. Cliente y servidor
 
 En el día a día hay dos programas. Uno guarda los datos y el otro sirve para pedirlos. Aquí «cliente» es ese programa, no la persona de la tabla `clientes`.
 
-El **servidor** es el programa de PostgreSQL que queda encendido en segundo plano. En esta máquina lo arranca el servicio `postgresql`. Es el único que abre los archivos de `/var/lib/postgresql/16/main/`. Escucha por el enchufe local y por el puerto **5432**. Si el servicio está parado, los archivos siguen en el disco, pero nadie puede consultarlos.
+- El **servidor** es el programa de PostgreSQL que queda encendido en segundo plano. En esta máquina lo arranca el servicio `postgresql`.  
+	
+	Es el único que abre los archivos de `/var/lib/postgresql/16/main/`. Escucha por el enchufe (socket) local y por el puerto **5432**. Si el servicio está parado, los archivos siguen en el disco, pero nadie puede consultarlos.
+	
+	El servidor no es el ordenador. El ordenador puede llamarse servidor cuando otros equipos se conectan a él. En estos apuntes, servidor es el programa. Cliente y servidor están los dos en este Pop!_OS.
 
-El servidor no es el ordenador. El ordenador puede llamarse servidor cuando otros equipos se conectan a él. En estos apuntes, servidor es el programa. Cliente y servidor están los dos en este Pop!_OS.
-
-El **cliente** es cualquier programa que se conecta al servidor, le manda una orden SQL y muestra la respuesta. No abre los archivos de datos. El cliente de la terminal se llama `psql`: por eso el trabajo de cada día empieza con `sudo -u postgres psql`. Una aplicación hecha en otro lenguaje, o un programa con ventanas, también son clientes. Varios pueden hablar con el mismo servidor a la vez.
+- El **cliente** es cualquier programa que se conecta al servidor, le manda una orden SQL y muestra la respuesta.  
+	
+	El cliente de la terminal se llama `psql`: por eso el trabajo de cada día empieza con `sudo -u postgres psql`. Una aplicación hecha en otro lenguaje, o un programa con ventanas, también son clientes. Varios pueden hablar con el mismo servidor a la vez.
 
 ```mermaid
 flowchart LR
@@ -66,6 +76,7 @@ flowchart LR
 El comando del diagrama, de izquierda a derecha:
 
 ```bash
+# Cómo entrar
 sudo -u postgres psql
 ```
 
@@ -80,6 +91,41 @@ El nombre que lee `-u`. Es la cuenta de Linux que se creó al instalar PostgreSQ
 
 `psql`
 El programa que `sudo` pone en marcha. Es el cliente de la terminal: se conecta al servidor que ya está encendido y deja el prompt para escribir SQL.
+
+### 2. Procesos
+
+- **Proceso principal (postmaster):** escucha las conexiones y arranca los demás procesos.
+- **Backend:** uno por cada conexión. Ejecuta las consultas de ese cliente.
+- **Procesos de fondo:** *checkpointer*, *background writer* y *WAL writer* escriben en disco; *autovacuum* limpia las filas obsoletas.
+
+Para verlos, dentro de `psql`:
+
+```sql
+SELECT pid, backend_type FROM pg_stat_activity;
+```
+
+### 3. Memoria
+
+- **Compartida:** la usan todos los procesos. Lo principal es `shared_buffers`, la caché de páginas de tablas e índices.
+- **Privada:** propia de cada proceso. Por ejemplo, `work_mem` se usa para ordenar y combinar datos.
+
+### 4. Almacenamiento
+
+En `/var/lib/postgresql/16/main/` están los archivos de datos y el **WAL** (*Write-Ahead Log*), un diario donde se anotan los cambios.
+
+### 5. Qué pasa en un UPDATE
+
+1. El cliente envía la orden.
+2. El backend busca la página en memoria; si no está, la lee del disco.
+3. Modifica la página en memoria y anota el cambio en el WAL.
+4. Al hacer `COMMIT`, el WAL se asegura en disco (configuración por defecto).
+5. El archivo de datos se actualiza más tarde.
+
+Si se corta la luz, PostgreSQL usa el WAL para recuperar los cambios confirmados.
+
+### Resumen
+
+El cliente pide y el servidor atiende cada conexión con un proceso propio. Trabaja en memoria para ir más rápido y protege los cambios con el WAL.
 
 ## Cómo se instala en Linux
 
