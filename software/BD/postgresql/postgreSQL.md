@@ -2,6 +2,8 @@
 
 Apuntes para esta máquina: **Pop!_OS 24.04** (basada en Ubuntu), con **PostgreSQL 16** ya instalado y el servicio en marcha.
 
+[Curso de Postgresql - Youtube](https://youtu.be/XCzVovZUm60)
+
 Fuentes: [Qué es PostgreSQL](https://www.postgresql.org/docs/16/intro-whatis.html), [descarga para Ubuntu](https://www.postgresql.org/download/linux/ubuntu/), [autenticación peer](https://www.postgresql.org/docs/16/auth-peer.html), [puerto y escucha](https://www.postgresql.org/docs/16/runtime-config-connection.html), [quién puede entrar](https://www.postgresql.org/docs/16/auth-pg-hba-conf.html), [cómo entrar a la base](https://www.postgresql.org/docs/16/tutorial-accessdb.html), [crear una base](https://www.postgresql.org/docs/16/tutorial-createdb.html), [`CREATE DATABASE`](https://www.postgresql.org/docs/16/sql-createdatabase.html), [`psql`](https://www.postgresql.org/docs/16/app-psql.html), [pgAdmin](https://www.pgadmin.org/), [DBeaver](https://dbeaver.io/), [TablePlus](https://tableplus.com/) y [DataGrip](https://www.jetbrains.com/datagrip/).
 
 ## Módulo 1: Introducción
@@ -46,11 +48,11 @@ Postgres puede guardar un JSON dentro de una columna. El sitio de los datos sigu
 
 Es de código abierto: se puede usar, modificar y repartir sin pagar, para uso personal, de clase o de trabajo. Sirve para una lista pequeña o para una aplicación grande. Un cambio se confirma entero o no se confirma, y varias personas pueden escribir a la vez sin pisarse.
 
-## Arquitectura general
+### Arquitectura general
 
 La arquitectura general explica cómo está organizado PostgreSQL: qué programas participan, qué procesos se ejecutan, qué memoria usan y dónde se guardan los datos.
 
-### 1. Cliente y servidor
+#### 1. Cliente y servidor
 
 En el día a día hay dos programas. Uno guarda los datos y el otro sirve para pedirlos. Aquí «cliente» es ese programa, no la persona de la tabla `clientes`.
 
@@ -92,7 +94,7 @@ El nombre que lee `-u`. Es la cuenta de Linux que se creó al instalar PostgreSQ
 `psql`
 El programa que `sudo` pone en marcha. Es el cliente de la terminal: se conecta al servidor que ya está encendido y deja el prompt para escribir SQL.
 
-### 2. Procesos
+#### 2. Procesos
 
 - **Proceso principal (postmaster):** escucha las conexiones y arranca los demás procesos.
 - **Backend:** uno por cada conexión. Ejecuta las consultas de ese cliente.
@@ -104,16 +106,16 @@ Para verlos, dentro de `psql`:
 SELECT pid, backend_type FROM pg_stat_activity;
 ```
 
-### 3. Memoria
+#### 3. Memoria
 
 - **Compartida:** la usan todos los procesos. Lo principal es `shared_buffers`, la caché de páginas de tablas e índices.
 - **Privada:** propia de cada proceso. Por ejemplo, `work_mem` se usa para ordenar y combinar datos.
 
-### 4. Almacenamiento
+#### 4. Almacenamiento
 
 En `/var/lib/postgresql/16/main/` están los archivos de datos y el **WAL** (*Write-Ahead Log*), un diario donde se anotan los cambios.
 
-### 5. Qué pasa en un UPDATE
+#### 5. Qué pasa en un UPDATE
 
 1. El cliente envía la orden.
 2. El backend busca la página en memoria; si no está, la lee del disco.
@@ -123,11 +125,11 @@ En `/var/lib/postgresql/16/main/` están los archivos de datos y el **WAL** (*Wr
 
 Si se corta la luz, PostgreSQL usa el WAL para recuperar los cambios confirmados.
 
-### Resumen
+#### Resumen
 
 El cliente pide y el servidor atiende cada conexión con un proceso propio. Trabaja en memoria para ir más rápido y protege los cambios con el WAL.
 
-## Cómo se instala en Linux
+## Módulo 2: Instalación y configuración en Linux
 
 En Pop!_OS y Ubuntu el paquete ya viene en los repositorios del sistema. Con esto basta:
 
@@ -138,17 +140,20 @@ sudo apt install postgresql postgresql-contrib
 
 `postgresql` instala el servidor. `postgresql-contrib` añade utilidades extra que casi siempre conviene tener. Al terminar, el sistema crea el servicio, lo arranca y deja un clúster listo. No hace falta configurar nada para empezar.
 
-Comprobar que está vivo:
-
 ```bash
+# Comprobar que está vivo:
 pg_lsclusters
+
+$ pg_lsclusters
+Ver Cluster Port Status Owner    Data directory              Log file
+16  main    5432 online postgres /var/lib/postgresql/16/main /var/log/postgresql/postgresql-16-main.log
 ```
 
 En esta máquina la salida es un clúster `16 / main`, puerto `5432`, estado `online`.
 
 Si más adelante quieres una versión distinta de la que trae Pop!_OS, el proyecto publica su propio repositorio: [postgresql.org/download/linux/ubuntu](https://www.postgresql.org/download/linux/ubuntu/). Para estos apuntes no hace falta; la 16 del sistema es la que se usa aquí.
 
-## Dónde se empieza a trabajar
+### Dónde se empieza a trabajar
 
 No se editan los archivos de datos a mano. Se entra con `psql` y se escriben órdenes SQL. Los archivos del disco solo importan para saber dónde está cada cosa.
 
@@ -165,7 +170,7 @@ Hay tres sitios. La versión y el nombre del clúster (`16` y `main`) salen en l
         ├── pg_ctl.conf
         ├── pg_hba.conf
         ├── pg_ident.conf
-        ├── postgresql.conf
+        ├── postgresql.conf 👈️👀
         └── start.conf
 ```
 
@@ -200,7 +205,68 @@ sudo systemctl start postgresql
 sudo systemctl stop postgresql
 ```
 
-## Cómo entrar: `sudo -u postgres psql`
+#### pg_hba.conf
+
+HBA significa _Host-Based Authentication_. El archivo controla **quién puede conectarse, a qué base de datos, desde dónde y cómo debe demostrar su identidad**.
+
+En Pop!_OS, con PostgreSQL 16 y el clúster `main`, está aquí:
+
+```bash
+# 1. Ir a la carpeta que contiene el archivo
+cd /etc/postgresql/16/main
+
+# 2. Comprobar dónde estás
+pwd
+
+# 3. Ver los archivos de la carpeta
+tree -L 2
+
+# 4. Leer el contenido de pg_hba.conf
+sudo cat pg_hba.conf
+```
+
+Puedes confirmarlo y verlo así:
+
+```bash
+sudo -u postgres psql -c "SHOW hba_file;"
+sudo cat /etc/postgresql/16/main/pg_hba.conf
+```
+
+Cada línea es una regla:
+
+```
+# TYPE  DATABASE  USER      ADDRESS        METHOD
+local   all       postgres                 peer
+local   all       all                      peer
+host    all       all       127.0.0.1/32   scram-sha-256
+```
+
+|Campo|Significado|
+|---|---|
+|`TYPE`|`local` es por socket; `host` es por red (TCP/IP)|
+|`DATABASE`|A qué base de datos se aplica|
+|`USER`|A qué usuario de PostgreSQL|
+|`ADDRESS`|Desde qué IP (solo en conexiones de red)|
+|`METHOD`|Cómo se verifica la identidad|
+
+Los métodos más comunes son:
+
+- `peer`: tu usuario de Linux debe llamarse igual que el de PostgreSQL. Por eso usas `sudo -u postgres psql`.
+- `scram-sha-256`: pide contraseña.
+- `reject`: rechaza la conexión.
+- `trust`: deja entrar sin comprobar nada, así que conviene evitarlo.
+
+PostgreSQL lee las reglas de arriba abajo y usa **la primera que coincide**, por lo que el orden importa. Si la autenticación falla con esa regla, no prueba con las siguientes.
+
+Si lo editas, haz antes una copia y recarga la configuración:
+
+```bash
+sudo cp /etc/postgresql/16/main/pg_hba.conf /etc/postgresql/16/main/pg_hba.conf.bak
+sudoedit /etc/postgresql/16/main/pg_hba.conf
+sudo systemctl reload postgresql
+```
+
+### Primer acceso con `psql`
 
 ```bash
 sudo -u postgres psql
@@ -228,55 +294,7 @@ SELECT version();
 
 `SELECT version();` muestra la versión. `\l` lista las bases. `\q` cierra `psql`.
 
-## Crear una base de datos
-
-Un servidor guarda varias bases. Cada proyecto suele tener la suya. Al instalar ya existen tres: `postgres` (a la que entra `psql` si no dices otra), `template1` y `template0`. Una base nueva es una copia de `template1`.
-
-El nombre empieza por una letra y puede tener hasta 63 bytes. En este ejemplo se llama `store`.
-
-Dentro de `psql`, con el prompt `postgres=#`:
-
-```sql
-CREATE DATABASE store;
-```
-
-El punto y coma cierra la orden. Si sale `CREATE DATABASE`, ya está creada. Para verla y entrar en ella:
-
-```text
-\l
-\c store
-```
-
-`\l` lista las bases. `\c store` cambia a esa. El prompt pasa a `store=#`. Las órdenes SQL que escribas a partir de ahí ocurren dentro de `store`.
-
-Lo mismo, desde la terminal, sin abrir `psql` antes. `createdb` es el programa que envía ese `CREATE DATABASE` por ti:
-
-```bash
-sudo -u postgres createdb store
-sudo -u postgres psql store
-```
-
-La segunda línea abre `psql` ya dentro de `store`. Si la base ya existe, `createdb` responde que `store` está duplicada.
-
-Lo mismo desde pgAdmin: clic derecho en el servidor `local` → **Create** → **Database…**. Los campos están en «Crear una base desde pgAdmin».
-
-## Comillas simples y dobles
-
-La comilla simple guarda un valor de texto. La doble guarda un nombre (tabla, columna o base) y distingue mayúsculas.
-
-```sql
-SELECT * FROM clients WHERE name = 'Ann';
-```
-
-`'Ann'` es el texto que se compara. `clients` y `name` van sin comillas: PostgreSQL los guarda en minúsculas. `"clients"` es el mismo nombre. `"Clients"` es otro, porque las comillas dobles no pasan el nombre a minúsculas.
-
-`"Ann"` no es el texto Ann. Es un nombre, y Postgres lo busca como tabla o columna.
-
-Para meter una comilla simple dentro del valor se escribe dos veces: `'Ann''s order'`. Eso no es una comilla doble.
-
-Fuente: [PostgreSQL 16 — Lexical Structure](https://www.postgresql.org/docs/16/sql-syntax-lexical.html), consultado 2026-12-10.
-
-## Por qué al instalar no hay contraseña
+### Por qué al instalar no hay contraseña
 
 Hay dos «postgres» distintos, y ninguno recibe una contraseña el día de la instalación.
 
@@ -293,13 +311,13 @@ ALTER USER postgres PASSWORD 'a_password';
 
 Hasta que no hagas eso, la forma normal de trabajar en esta máquina es `sudo -u postgres psql`.
 
-## Puerto por defecto
+### Puerto por defecto
 
 **5432.** Es el puerto TCP que escucha el servidor. En esta instalación está escrito en `/etc/postgresql/16/main/postgresql.conf` (`port = 5432`) y `pg_lsclusters` lo confirma.
 
 Por defecto solo acepta conexiones desde la propia máquina (`localhost`). Cambiar el puerto obliga a reiniciar el servicio.
 
-## Conexiones desde otra máquina
+### Conexiones desde otra máquina
 
 Hoy el servidor solo acepta clientes de esta laptop. Para que entre otro equipo (el celular, pgAdmin en otra computadora) hay que abrir dos puertas: dónde escucha, y a quién se le deja pasar. Abrir la primera no abre la segunda.
 
@@ -333,7 +351,9 @@ sudo systemctl reload postgresql
 
 Antes de probar, el rol tiene que tener clave (`ALTER USER postgres PASSWORD '...'`). Si el cortafuegos de Pop!_OS está activo, también tiene que permitir el puerto `5432`. Conviene autorizar la IP del cliente o la red de casa, y no la red entera de internet.
 
-## Clientes y herramientas
+## Módulo 3: Herramientas de PostgreSQL
+
+### Clientes y herramientas
 
 El servidor es uno. El cliente es el programa que se conecta, manda SQL y muestra la respuesta. `psql` es el que ya viene con la instalación. Los demás hacen el mismo trabajo con ventanas, o desde el código de una aplicación.
 
@@ -349,9 +369,62 @@ El servidor es uno. El cliente es el programa que se conecta, manda SQL y muestr
 
 **Aplicaciones externas.** Una web, un script o el programa de un celular también son clientes. No abren los archivos de `/var/lib/postgresql/16/main/`: usan una librería que habla con el servidor. Para conectar les hace falta el equipo (`localhost` si están en esta máquina), el puerto `5432`, el nombre de la base, el usuario y, si la conexión va por red, la contraseña del rol. En esta instalación la vía local sigue siendo `peer`, así que una aplicación que entre por el puerto necesita la clave creada con `ALTER USER`.
 
-## Instalar pgAdmin 4
+### `psql`
+
+#### Crear una base de datos
+
+Un servidor guarda varias bases. Cada proyecto suele tener la suya. Al instalar ya existen tres: `postgres` (a la que entra `psql` si no dices otra), `template1` y `template0`. Una base nueva es una copia de `template1`.
+
+El nombre empieza por una letra y puede tener hasta 63 bytes. En este ejemplo se llama `store`.
+
+Dentro de `psql`, con el prompt `postgres=#`:
+
+```sql
+CREATE DATABASE store;
+```
+
+El punto y coma cierra la orden. Si sale `CREATE DATABASE`, ya está creada. Para verla y entrar en ella:
+
+```text
+\l
+\c store
+```
+
+`\l` lista las bases. `\c store` cambia a esa. El prompt pasa a `store=#`. Las órdenes SQL que escribas a partir de ahí ocurren dentro de `store`.
+
+Lo mismo, desde la terminal, sin abrir `psql` antes. `createdb` es el programa que envía ese `CREATE DATABASE` por ti:
+
+```bash
+sudo -u postgres createdb store
+sudo -u postgres psql store
+```
+
+La segunda línea abre `psql` ya dentro de `store`. Si la base ya existe, `createdb` responde que `store` está duplicada.
+
+Lo mismo desde pgAdmin: clic derecho en el servidor `local` → **Create** → **Database…**. Los campos están en «Crear una base desde pgAdmin».
+
+#### Comillas simples y dobles
+
+La comilla simple guarda un valor de texto. La doble guarda un nombre (tabla, columna o base) y distingue mayúsculas.
+
+```sql
+SELECT * FROM clients WHERE name = 'Ann';
+```
+
+`'Ann'` es el texto que se compara. `clients` y `name` van sin comillas: PostgreSQL los guarda en minúsculas. `"clients"` es el mismo nombre. `"Clients"` es otro, porque las comillas dobles no pasan el nombre a minúsculas.
+
+`"Ann"` no es el texto Ann. Es un nombre, y Postgres lo busca como tabla o columna.
+
+Para meter una comilla simple dentro del valor se escribe dos veces: `'Ann''s order'`. Eso no es una comilla doble.
+
+Fuente: [PostgreSQL 16 — Lexical Structure](https://www.postgresql.org/docs/16/sql-syntax-lexical.html), consultado 2026-12-10.
+
+
+### pgAdmin 4
 
 La que se usa aquí es la **aplicación de escritorio**. Se abre desde el menú, como cualquier programa. No hace falta Apache ni un sitio web.
+
+#### Instalación
 
 pgAdmin publica tres paquetes distintos. Conviene instalar solo el primero:
 
@@ -359,9 +432,9 @@ pgAdmin publica tres paquetes distintos. Conviene instalar solo el primero:
 - `pgadmin4` instala el escritorio y el modo web.
 - `pgadmin4-web` es solo el modo web. Instala Apache y, al configurarlo, pide un correo y una contraseña. Esa cuenta sirve para entrar a pgAdmin en el navegador. No es el usuario de Linux ni el rol de PostgreSQL.
 
-Al pegar de una vez el bloque de la documentación se ejecutaron las tres instalaciones, porque en esta zsh una línea que empieza por `#` no se trata como comentario. Apache quedó instalado y `setup-web.sh` se detuvo pidiendo ese correo. Se canceló quitando el modo web. La app de escritorio no pide ese correo.
+Nota: Si revisas la instalación de la web y pegas de una vez el bloque de la documentación se ejecutarán las tres instalaciones, porque en esta zsh una línea que empieza por `#` no se trata como comentario. Apache queda instalado y `setup-web.sh` se detiene pidiendo un correo. Se cancela quitando el modo web. La app de escritorio no pide ese correo.
 
-Pop!\_OS 24.04 no aparece en la [página APT de pgAdmin](https://www.pgadmin.org/download/pgadmin-4-apt/), pero Ubuntu 24.04 (Noble) sí, desde la versión 8.7. La documentación dice que los comandos valen en derivadas que guardan esa base en `/etc/os-release`. El equipo de pgAdmin no prueba las derivadas, así que el primer paso es comprobar el nombre:
+Pop!\_OS 24.04 no aparece en la [página APT de pgAdmin](https://www.pgadmin.org/download/pgadmin-4-apt/), pero Ubuntu 24.04 (Noble Numbat) sí, desde la versión 8.7. La documentación dice que los comandos valen en derivadas que guardan esa base en `/etc/os-release`. El equipo de pgAdmin no prueba las derivadas, así que el primer paso es comprobar el nombre:
 
 ```bash
 . /etc/os-release && echo ${UBUNTU_CODENAME:-$VERSION_CODENAME}
@@ -406,7 +479,7 @@ sudo apt remove apache2
 sudo apt autoremove
 ```
 
-### Registrar el servidor local
+#### Registrar el servidor local
 
 Al abrir pgAdmin, **Servers** sale vacío. No falta ningún servidor: una instalación nueva no trae ninguno. Los «PostgreSQL 12» y «PostgreSQL 18» de un tutorial ya estaban registrados en el pgAdmin de ese curso. Aquí el motor es PostgreSQL 16 y hay que añadirlo a mano.
 
@@ -433,7 +506,7 @@ El panel de la izquierda es el **Object Explorer**. Si no se ve, el icono **Show
    - Marcar **Save password** si no se quiere escribirla cada vez
 4. **Save**.
 
-### Conectarse al servidor `local`
+#### Conectarse al servidor `local`
 
 El servidor ya registrado sigue en el Object Explorer. Con el mismo icono **Show/hide object explorer** se abre el panel si estaba oculto.
 
