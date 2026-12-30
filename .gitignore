@@ -142,3 +142,7 @@ software/**/sketch
 # ===== Python =====
 __pycache__/
 *.pyc
+.obsidian/types.json
+.obsidian/workspace.json
+.obsidian/appearance.json
+.obsidian/community-plugins.json
