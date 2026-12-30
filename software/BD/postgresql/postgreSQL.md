@@ -272,7 +272,7 @@ sudo systemctl reload postgresql
 sudo -u postgres psql
 ```
 
-Cada parte hace una cosa. El detalle está debajo del diagrama de «Servidor y cliente».
+Cada parte hace una cosa. El detalle está debajo del diagrama de «Cliente y Servidor».
 
 - `sudo` ejecuta el programa final con otra identidad.
 - `-u` avisa que lo siguiente es el nombre de esa cuenta.
@@ -488,6 +488,7 @@ Al abrir pgAdmin, **Servers** sale vacío. No falta ningún servidor: una instal
 pgAdmin entra por TCP, así que `peer` no aplica y el rol necesita contraseña. Si `postgres` no tiene una:
 
 ```bash
+# Si olvidas la contraseña usa este mismo comando para reescribirla
 sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'your_password';"
 ```
 
@@ -515,7 +516,7 @@ El servidor ya registrado sigue en el Object Explorer. Con el mismo icono **Show
 3. Despliega `local`. Aparecen **Databases**, **Login/Group Roles** y **Tablespaces**. Dentro de **Databases** está la base `postgres`.
 4. Clic derecho en `postgres` → **Query Tool** abre el editor para escribir SQL.
 
-Para ejecutar una orden nueva, se subraya ese texto en el editor. El botón **Ejecutar script**, o `F5`, manda al servidor lo subrayado. Si no hay nada subrayado, corre el editor entero.
+Nota: Para ejecutar una orden nueva, se subraya ese texto en el editor. El botón **Ejecutar script**, o `F5`, manda al servidor lo subrayado. Si no hay nada subrayado, corre el editor entero.
 
 Fuente: [pgAdmin 4 — Query Tool Toolbar](https://www.pgadmin.org/docs/pgadmin4/latest/query_tool_toolbar.html), consultado 2026-12-10.
 
