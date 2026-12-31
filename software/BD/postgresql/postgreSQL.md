@@ -711,3 +711,111 @@ INSERT INTO orders (status) VALUES ('shipped');
 ```
 
 Si intentas insertar un valor que no está en la lista (por ejemplo `'lost'`), PostgreSQL rechaza la orden con un error.
+
+### Claves primarias y foráneas
+
+Estas claves son las que permiten **enlazar tablas entre sí**, en vez de repetir la misma información en todos lados. Es la idea central de que una base de datos sea "relacional".
+
+#### Clave primaria (PRIMARY KEY)
+
+Es la columna (o conjunto de columnas) que identifica **de forma única** a cada fila de una tabla. Dos filas nunca pueden tener el mismo valor de clave primaria, y ese valor no puede quedar vacío (`NULL`).
+
+```sql
+CREATE TABLE clients (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(150)
+);
+```
+
+`id SERIAL PRIMARY KEY` hace dos cosas a la vez: `SERIAL` genera el número automáticamente al insertar, y `PRIMARY KEY` asegura que ese número sea único y obligatorio. PostgreSQL crea un índice automático sobre esa columna, lo que hace mucho más rápido buscar una fila por su `id`.
+
+Si intentas insertar dos filas con el mismo `id`:
+
+```sql
+INSERT INTO clients (id, name, email) VALUES (1, 'Ana', 'ana@test.com');
+INSERT INTO clients (id, name, email) VALUES (1, 'Luis', 'luis@test.com');
+```
+
+La segunda falla, porque el `1` ya está en uso.
+
+#### Clave foránea (FOREIGN KEY)
+
+Es una columna en una tabla que **apunta a la clave primaria de otra tabla**. Así es como se enlazan dos tablas: en vez de repetir el nombre del cliente en cada pedido, el pedido solo guarda el `id` del cliente.
+
+```sql
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    client_id INTEGER REFERENCES clients(id),
+    total NUMERIC(10, 2)
+);
+```
+
+`client_id INTEGER REFERENCES clients(id)` dice: esta columna guarda un número que debe existir como `id` en la tabla `clients`. Esto se llama una **relación uno a muchos**: un cliente puede tener muchos pedidos, pero cada pedido pertenece a un solo cliente.
+
+Si intentas insertar un pedido con un `client_id` que no existe en `clients`:
+
+```sql
+INSERT INTO orders (client_id, total) VALUES (999, 50.00);
+```
+
+PostgreSQL lo rechaza con un error, porque `999` no es un `id` real de la tabla `clients`. Esto se llama **integridad referencial**: la base de datos no deja que se rompa el enlace entre las tablas.
+
+#### Qué pasa al borrar una fila referenciada
+
+Por defecto, si intentas borrar un cliente que ya tiene pedidos asociados, PostgreSQL lo impide:
+
+```sql
+DELETE FROM clients WHERE id = 1;
+-- ERROR: update or delete on table "clients" violates foreign key constraint
+```
+
+Se puede cambiar ese comportamiento al crear la clave foránea:
+
+```sql
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE,
+    total NUMERIC(10, 2)
+);
+```
+
+- `ON DELETE CASCADE`: si se borra el cliente, se borran automáticamente todos sus pedidos.
+- `ON DELETE SET NULL`: si se borra el cliente, `client_id` pasa a `NULL` en sus pedidos (el pedido queda, pero sin cliente).
+- Sin ninguna de las dos (el valor por defecto, `NO ACTION`): no deja borrar el cliente mientras tenga pedidos.
+
+Este diagrama muestra cómo `client_id` en `orders` enlaza con `id` en `clients`:
+
+```mermaid
+erDiagram
+    clients ||--o{ orders : "places"
+
+    clients {
+        int id PK
+        varchar name
+        varchar email
+    }
+
+    orders {
+        int id PK
+        int client_id FK
+        numeric total
+    }
+```
+
+Cómo leerlo:
+
+- **`clients { int id PK ... }`**: dentro de las llaves van las columnas de la tabla. `PK` marca la clave primaria, `FK` marca la clave foránea.
+- **`clients ||--o{ orders : "places"`**: esta línea es la relación entre las dos tablas.
+    - `||` (del lado de `clients`): significa "exactamente uno". Un pedido pertenece a **un solo** cliente.
+    - `o{` (del lado de `orders`): significa "cero o muchos". Un cliente puede tener **cero o varios** pedidos.
+    - `"places"` es solo una etiqueta para describir la relación (el cliente "realiza" pedidos).
+
+Esto representa la relación **uno a muchos** de la que hablamos: un cliente → muchos pedidos, un pedido → un solo cliente.
+
+#### Cuándo se usan
+
+- La clave primaria se define **siempre** al crear una tabla: toda tabla debería tener una, aunque sea solo para poder identificar y actualizar filas concretas más adelante.
+- La clave foránea se usa **cuando una tabla depende de otra**, es decir, cuando sus filas no tienen sentido sin una fila de la otra tabla (un pedido sin cliente, una fila `products` sin la tabla `categories` a la que pertenece, etc.).
+
+Fuente: [PostgreSQL 16 — Constraints: Primary Keys](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS), [PostgreSQL 16 — Constraints: Foreign Keys](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK), consultado 2026-12-30.
