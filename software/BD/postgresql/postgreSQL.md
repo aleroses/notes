@@ -516,11 +516,11 @@ El servidor ya registrado sigue en el Object Explorer. Con el mismo icono **Show
 3. Despliega `local`. Aparecen **Databases**, **Login/Group Roles** y **Tablespaces**. Dentro de **Databases** está la base `postgres`.
 4. Clic derecho en `postgres` → **Query Tool** abre el editor para escribir SQL.
 
-Nota: Para ejecutar una orden nueva, se subraya ese texto en el editor. El botón **Ejecutar script**, o `F5`, manda al servidor lo subrayado. Si no hay nada subrayado, corre el editor entero.
+![[query-tool.png]]
 
-Fuente: [pgAdmin 4 — Query Tool Toolbar](https://www.pgadmin.org/docs/pgadmin4/latest/query_tool_toolbar.html), consultado 2026-12-10.
+## Módulo 4: Fundamentos de Bases de Datos
 
-### Crear una base desde pgAdmin
+### Crear una base de datos
 
 Con `local` conectado, en el Object Explorer: clic derecho en **local** → **Create** → **Database…**. pgAdmin abre un formulario y, al guardar, ejecuta un `CREATE DATABASE` como el de la terminal. La base nueva es una copia de `template1`.
 
@@ -533,7 +533,11 @@ La base aparece dentro de **Databases**, debajo de `local`. Si no sale, clic der
 
 Para trabajar en ella: clic derecho en `store` → **Query Tool**. El editor queda abierto sobre esa base, igual que `\c store` en `psql`.
 
-## Crear una tabla e insertar filas
+![[data-base.png]]
+
+![[db-query.png]]
+
+### Crear una tabla e insertar filas
 
 Hay que estar dentro de `store`. En `psql` el prompt es `store=#`. En pgAdmin, el Query Tool es el que se abre con clic derecho en `store`.
 
@@ -541,9 +545,9 @@ Hay que estar dentro de `store`. En `psql` el prompt es `store=#`. En pgAdmin, e
 
 ```sql
 CREATE TABLE clients (
-    id INTEGER,
-    name VARCHAR(100),
-    email VARCHAR(150)
+    id INTEGER, -- Columna id
+    name VARCHAR(100), -- Columna name de 100 caracteres
+    email VARCHAR(150) -- Columna email de 150 caracteres
 );
 
 INSERT INTO clients (id, name, email) VALUES
@@ -559,4 +563,151 @@ En `psql`, `\dt` la lista en el esquema `public`.
 
 Si el editor estaba abierto sobre `postgres` y no sobre `store`, la tabla se crea en `postgres`, por el mismo camino **Schemas** → **public** → **Tables**, y no aparece dentro de `store`.
 
+![[table.png]]
+
+Nota: Para ejecutar una orden nueva, se subraya ese texto en el editor. El botón **Ejecutar script**, o `F5`, manda al servidor lo subrayado. Si no hay nada subrayado, corre el editor entero.
+
+Fuente: [pgAdmin 4 — Query Tool Toolbar](https://www.pgadmin.org/docs/pgadmin4/latest/query_tool_toolbar.html), consultado 2026-12-10.
+
 Fuente: [PostgreSQL 16 — Schemas, The Public Schema](https://www.postgresql.org/docs/16/ddl-schemas.html), consultado 2026-12-10.
+
+### Tipos de datos
+
+Antes de crear una tabla hay que decidir qué tipo de dato va en cada columna. El tipo limita qué se puede guardar ahí y qué operaciones se pueden hacer con esos datos.
+
+#### Numéricos
+
+- `INTEGER` (o `INT`): números enteros, sin decimales. Rango hasta unos 2 mil millones.
+- `BIGINT`: enteros más grandes, para IDs que crecen mucho o cantidades grandes.
+- `SMALLINT`: enteros pequeños, ocupa menos espacio.
+- `NUMERIC(precisión, escala)` o `DECIMAL`: decimales exactos. Se usa para dinero, porque no pierde precisión.
+- `REAL` y `DOUBLE PRECISION`: decimales aproximados (de punto flotante), más rápidos pero pueden tener pequeños errores de redondeo. No usar para dinero.
+- `SERIAL` / `BIGSERIAL`: un entero que se autoincrementa solo. Útil para columnas `id`.
+
+```sql
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    stock INTEGER,
+    price NUMERIC(10, 2)
+);
+```
+
+`NUMERIC(10, 2)` significa hasta 10 dígitos en total, 2 de ellos después del punto decimal (por ejemplo `12345678.90`).
+
+#### Texto
+
+- `VARCHAR(n)`: texto con un límite máximo de `n` caracteres.
+- `CHAR(n)`: texto de longitud fija; si escribes menos, rellena con espacios hasta `n`. Poco usado hoy en día.
+- `TEXT`: texto sin límite de longitud. En PostgreSQL no hay penalización de rendimiento frente a `VARCHAR`, así que es común usar `TEXT` salvo que de verdad quieras poner un límite.
+
+```sql
+CREATE TABLE notes (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(100),
+    body TEXT
+);
+```
+
+#### Fecha y hora
+
+- `DATE`: solo fecha (`2026-12-30`).
+- `TIME`: solo hora (`14:30:00`).
+- `TIMESTAMP`: fecha y hora juntas, sin zona horaria.
+- `TIMESTAMPTZ` (`TIMESTAMP WITH TIME ZONE`): fecha y hora, guardando también la zona. Es la opción recomendada casi siempre, porque evita ambigüedades si el servidor o los clientes cambian de zona horaria.
+- `INTERVAL`: una duración (`'2 days'`, `'3 hours'`), no un punto en el tiempo.
+
+```sql
+CREATE TABLE events (
+    id SERIAL PRIMARY KEY,
+    starts_at TIMESTAMPTZ,
+    duration INTERVAL
+);
+
+INSERT INTO events (starts_at, duration)
+VALUES (now(), '2 hours');
+```
+
+`now()` devuelve la fecha y hora actual del servidor.
+
+#### Boolean
+
+- `BOOLEAN`: solo dos valores posibles, `TRUE` o `FALSE` (también acepta `'t'`/`'f'`, `1`/`0`, `'yes'`/`'no'` al insertar, pero PostgreSQL los normaliza a `TRUE`/`FALSE`).
+
+```sql
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    is_active BOOLEAN DEFAULT TRUE
+);
+```
+
+#### UUID
+
+- `UUID`: un identificador único de 128 bits (`550e8400-e29b-41d4-a716-446655440000`). Se usa como alternativa a `SERIAL` cuando no quieres que los IDs sean predecibles o secuenciales (por ejemplo, para no revelar cuántos registros tienes, o para generar IDs desde varios servidores sin que choquen).
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE sessions (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id INTEGER
+);
+```
+
+`gen_random_uuid()` necesita la extensión `pgcrypto` (o `uuid-ossp` en versiones más viejas) para generar el valor automáticamente.
+
+#### JSON y JSONB
+
+Ambos guardan datos en formato JSON dentro de una sola columna, para cuando la forma del dato varía de una fila a otra.
+
+- `JSON`: guarda el texto tal cual, respetando el orden original y los espacios. Se vuelve a leer y procesar cada vez que se consulta.
+- `JSONB`: guarda el dato en un formato binario ya interpretado. Es más eficiente de consultar y permite crear índices sobre su contenido. Es la opción recomendada en casi todos los casos.
+
+```sql
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    attributes JSONB
+);
+
+INSERT INTO products (name, attributes)
+VALUES ('Shirt', '{"color": "blue", "size": "M"}');
+
+SELECT attributes->>'color' FROM products;
+```
+
+`->>` extrae un valor del JSON como texto.
+
+#### Arrays
+
+PostgreSQL permite que una columna guarde una **lista de valores** del mismo tipo, en vez de solo un valor.
+
+```sql
+CREATE TABLE posts (
+    id SERIAL PRIMARY KEY,
+    tags TEXT[]
+);
+
+INSERT INTO posts (tags) VALUES
+('{"sql", "postgres", "tutorial"}');
+
+SELECT * FROM posts WHERE 'sql' = ANY(tags);
+```
+
+`TEXT[]` indica un array de texto. También se puede usar con `INTEGER[]`, `UUID[]`, etc.
+
+#### Enums
+
+Un `ENUM` define de antemano una lista cerrada de valores válidos para una columna, como una lista de opciones fijas.
+
+```sql
+CREATE TYPE order_status AS ENUM ('pending', 'shipped', 'delivered', 'cancelled');
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    status order_status DEFAULT 'pending'
+);
+
+INSERT INTO orders (status) VALUES ('shipped');
+```
+
+Si intentas insertar un valor que no está en la lista (por ejemplo `'lost'`), PostgreSQL rechaza la orden con un error.
