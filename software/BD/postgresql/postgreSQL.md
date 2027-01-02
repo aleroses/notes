@@ -946,3 +946,242 @@ Esto representa la relación **uno a muchos** de la que hablamos: un cliente →
 - La clave foránea se usa **cuando una tabla depende de otra**, es decir, cuando sus filas no tienen sentido sin una fila de la otra tabla (un pedido sin cliente, una fila `products` sin la tabla `categories` a la que pertenece, etc.).
 
 Fuente: [PostgreSQL 16 — Constraints: Primary Keys](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS), [PostgreSQL 16 — Constraints: Foreign Keys](https://www.postgresql.org/docs/16/ddl-constraints.html#DDL-CONSTRAINTS-FK), consultado 2026-12-30.
+
+## Módulo 5: Lenguaje SQL - Nivel Básico
+
+### `CREATE DATABASE`
+
+La creación de una base ya se vio en el **Módulo 4: Fundamentos de Bases de Datos → Crear una base de datos**, usando el clic derecho en pgAdmin (**Create → Database…**), como se ve en la imagen de esa sección. [[postgreSQL#Módulo 4 Fundamentos de Bases de Datos#Crear una base de datos]]
+
+Esa misma acción se puede hacer escribiendo el comando SQL directamente, sin pasar por el formulario gráfico:
+
+```sql
+CREATE DATABASE online_store;
+```
+
+Para ejecutarlo hace falta estar conectado al servidor (`local`), pero **no** hace falta tener ninguna base en particular seleccionada: `CREATE DATABASE` se ejecuta desde cualquier Query Tool abierto sobre ese servidor (por ejemplo, el de `postgres`).
+
+Una vez creada, aparece en el árbol dentro de **Databases**. Para empezar a trabajar en ella: clic derecho sobre `online_store` → **Query Tool**. A partir de ahí, todo lo que seleccionemos, insertemos o creemos (tablas, filas) ocurre dentro de `online_store`.
+
+---
+
+### `CREATE TABLE`
+
+La sintaxis base ya se explicó en el **Módulo 4 → Crear una tabla e insertar filas** y en **Claves primarias y foráneas**. Aquí se agregan opciones nuevas que no se habían usado todavía.
+
+```sql
+CREATE TABLE users (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    age INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+Lo nuevo aquí:
+
+- `NOT NULL`: obliga a que la columna siempre tenga un valor. No se puede dejar vacía al insertar.
+- `UNIQUE`: no permite valores repetidos en esa columna entre distintas filas (similar a `PRIMARY KEY`, pero sin ser la clave principal de la tabla, y sí se permite `NULL` salvo que también se combine con `NOT NULL`).
+- `VARCHAR(n)`: texto con un límite máximo de caracteres (ver **Tipos de datos → Texto**).
+- `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`: guarda fecha y hora, y si no se indica un valor al insertar, PostgreSQL usa automáticamente la fecha y hora del momento de la inserción.
+
+---
+
+### `INSERT`
+
+Con `id GENERATED ALWAYS AS IDENTITY` (ver **Claves primarias y foráneas → `SERIAL` vs `GENERATED ALWAYS AS IDENTITY`**) y `created_at DEFAULT CURRENT_TIMESTAMP`, ninguna de esas dos columnas necesita que se le pase un valor manualmente: PostgreSQL las completa solo.
+
+```sql
+-- Insertar un solo registro
+INSERT INTO users (name, email, age)
+VALUES ('Ana Torres', 'ana@test.com', 28);
+
+-- Insertar varios registros a la vez
+INSERT INTO users (name, email, age) VALUES
+('Luis Pérez', 'luis@test.com', 34),
+('Mary Guns', 'mary@test.com', 22);
+```
+
+`id` y `created_at` no aparecen en ninguna de las dos órdenes, y aun así cada fila los recibe automáticamente.
+
+#### Qué pasa si se repite un `INSERT` con datos únicos ya existentes
+
+Si se vuelve a ejecutar (subrayar y correr de nuevo) el mismo `INSERT` con el mismo `email`, falla, porque `email` es `UNIQUE`:
+
+```sql
+INSERT INTO users (name, email, age)
+VALUES ('Ana Torres', 'ana@test.com', 28);
+-- ERROR: duplicate key value violates unique constraint "users_email_key"
+```
+
+Esto no es un error que "arregle Postgres", sino una señal de que esa fila ya existe. Las opciones normales son:
+
+1. **Cambiar el dato repetido**, por ejemplo usar otro `email`, si en verdad se trata de una persona distinta.
+2. **Actualizar la fila existente** con `UPDATE` (ver la sección siguiente), si lo que cambió es algún otro dato de esa misma persona.
+3. **Borrar la fila existente y volver a insertarla**, con `DELETE` + `INSERT`, solo si de verdad se quiere reemplazarla entera.
+
+> La opción 3 (borrar y volver a crear) es poco común en la práctica: pierde el `id` original de la fila (se genera uno nuevo) y puede romper referencias si otra tabla tenía una clave foránea apuntando a ese `id`. Normalmente conviene más un `UPDATE`, salvo que realmente quieras empezar esa fila desde cero.
+
+---
+
+### `SELECT`
+
+Trae datos de una tabla. El asterisco (`*`) trae **todas** las columnas:
+
+```sql
+SELECT * FROM users;
+```
+
+| id | name | email | age | created_at |
+|---|---|---|---|---|
+| 1 | Ana Torres | ana@test.com | 28 | 2027-01-02 10:15:00 |
+| 2 | Luis Pérez | luis@test.com | 34 | 2027-01-02 10:15:01 |
+| 3 | Mary Guns | mary@test.com | 22 | 2027-01-02 10:15:01 |
+
+También se puede pedir solo algunas columnas, nombrándolas separadas por coma, en vez de usar `*`:
+
+```sql
+-- Solo una columna
+SELECT name FROM users;
+
+-- Varias columnas
+SELECT name, email FROM users;
+```
+
+| name | email |
+|---|---|
+| Ana Torres | ana@test.com |
+| Luis Pérez | luis@test.com |
+| Mary Guns | mary@test.com |
+
+#### `WHERE`
+
+Filtra: solo devuelve las filas que cumplen una condición, en vez de todas.
+
+```sql
+-- Usuarios mayores de 25 años
+SELECT name, age FROM users WHERE age > 25;
+```
+
+| name | age |
+|---|---|
+| Ana Torres | 28 |
+| Luis Pérez | 34 |
+
+```sql
+-- Un usuario específico por su email
+SELECT * FROM users WHERE email = 'mary@test.com';
+```
+
+| id | name | email | age | created_at |
+|---|---|---|---|---|
+| 3 | Mary Guns | mary@test.com | 22 | 2027-01-02 10:15:01 |
+
+#### `ORDER BY`
+
+Ordena el resultado. `DESC` es de mayor a menor; sin nada (o con `ASC`) es de menor a mayor.
+
+```sql
+-- De mayor a menor edad
+SELECT name, age FROM users ORDER BY age DESC;
+```
+
+| name | age |
+|---|---|
+| Luis Pérez | 34 |
+| Ana Torres | 28 |
+| Mary Guns | 22 |
+
+#### `LIMIT`
+
+Corta el resultado a un número máximo de filas. Útil junto con `ORDER BY`, por ejemplo para "el más reciente" o "el top 3".
+
+```sql
+-- Solo el usuario de mayor edad
+SELECT name, age FROM users ORDER BY age DESC LIMIT 1;
+```
+
+| name | age |
+|---|---|
+| Luis Pérez | 34 |
+
+---
+
+### `UPDATE`
+
+Cambia los valores de filas que ya existen. Lleva la misma cláusula `WHERE` que `SELECT`, y es igual de importante: **sin `WHERE`, el `UPDATE` afecta a todas las filas de la tabla.**
+
+```sql
+-- Actualizar una sola fila, usando el id
+UPDATE users
+SET
+    age = 29,
+    email = 'ana.torres@test.com'
+WHERE id = 1;
+```
+
+Antes de correr un `UPDATE`, conviene correr primero un `SELECT` con el mismo `WHERE`, para confirmar exactamente qué filas se van a tocar:
+
+```sql
+-- 1. Ver qué se va a actualizar
+SELECT * FROM users WHERE id = 1;
+
+-- 2. Si es lo correcto, recién ahí actualizar
+UPDATE users
+SET
+    age = 29,
+    email = 'ana.torres@test.com'
+WHERE id = 1;
+```
+
+Ejemplo actualizando **varias filas a la vez**: sumar un año a la edad de todos los usuarios.
+
+```sql
+-- 1. Ver a quiénes afectaría (sin WHERE, afecta a toda la tabla)
+SELECT id, name, age, age + 1 AS new_age FROM users;
+
+-- 2. Aplicar el cambio
+UPDATE users
+SET age = age + 1;
+```
+
+`age + 1 AS new_age` en el `SELECT` no cambia nada todavía: solo muestra, en una columna calculada (`new_age`), cuál sería la edad nueva, para revisarla antes de confirmar el `UPDATE` real.
+
+---
+
+### `DELETE`
+
+Borra filas. Igual que `UPDATE`, **sin `WHERE` borra todas las filas de la tabla** (aunque la tabla en sí sigue existiendo, solo queda vacía).
+
+```sql
+-- Borrar un usuario puntual
+DELETE FROM users WHERE id = 3;
+
+-- Borrar por una condición, por ejemplo menores de 18 años
+DELETE FROM users WHERE age < 18;
+```
+
+Igual que con `UPDATE`, conviene revisar antes con `SELECT` y el mismo `WHERE`:
+
+```sql
+-- 1. Ver qué se va a borrar
+SELECT * FROM users WHERE age < 18;
+
+-- 2. Si es correcto, borrar
+DELETE FROM users WHERE age < 18;
+```
+
+Borrar **todas las filas**, sin `WHERE` (la tabla queda vacía, pero sigue existiendo):
+
+```sql
+DELETE FROM users;
+```
+
+Borrar la **tabla entera** (estructura y datos, como se vio en el Módulo 4):
+
+```sql
+DROP TABLE users;
+```
+
+`DELETE FROM users;` y `DROP TABLE users;` no son lo mismo: el primero vacía la tabla, el segundo la elimina por completo, junto con sus columnas y restricciones (`PRIMARY KEY`, `UNIQUE`, etc.).
